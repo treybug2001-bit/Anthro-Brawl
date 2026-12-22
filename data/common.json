@@ -1,0 +1,154 @@
+{
+	"Stick": {
+		"axis_deadzone": 0.2875,
+		"smash_x": 0.8,
+		"smash_x_window_frames": 2,
+		"run_x": 0.62,
+		"tap_jump_y": 0.6625,
+		"tap_jump_window_frames": 4,
+		"fast_fall_y": 0.6625,
+		"fast_fall_window_frames": 4,
+		"crouch_y": 0.6125,
+		"drop_y": 0.65,
+		"drop_window_frames": 4,
+		"fall_through_y": 0.7,
+		"ledge_refuse_y": 0.5,
+		"ledge_option": 0.5
+	},
+	"Air dodge": {
+		"airdodge_speed": 3.1,
+		"airdodge_decay": 0.9,
+		"airdodge_decay_frames": 29,
+		"airdodge_total_frames": 49,
+		"airdodge_intangible_start_frame": 4,
+		"airdodge_intangible_end_frame": 29,
+		"airdodge_landing_frames": 10,
+		"airdodge_ledge_low": 0.5
+	},
+	"Ground": {
+		"over_walk_traction_mult": 2.0
+	},
+	"Platforms": {
+		"drop_from_crouch_frame": 4,
+		"drop_fall_speed": 0.5,
+		"drop_frames": 12
+	},
+	"Attack input": {
+		"smash_attack_x": 0.8,
+		"smash_attack_y": 0.6625,
+		"smash_attack_window_frames": 6,
+		"up_attack_angle": 40.0,
+		"hop_attack_window_frames": 2,
+		"special_y": 0.55,
+		"special_x": 0.5,
+		"follow_y": 0.35,
+		"c_stick": 0.6
+	},
+	"Reverse aerial rush": {
+		"rush_run_frames": 12,
+		"rush_dash_frames": 4
+	},
+	"Hits": {
+		"tumble_knockback": 80.0,
+		"hitstun_mult": 0.4,
+		"launch_speed_mult": 0.03,
+		"launch_decay": 0.051,
+		"stale_newest": 0.09,
+		"stale_step": 0.01,
+		"charge_max_frames": 60,
+		"charge_max_mult": 1.37,
+		"sakurai_low_knockback": 32.0,
+		"sakurai_ground_angle": 44.0,
+		"sakurai_air_angle": 45.0,
+		"clash_damage_range": 9.0,
+		"clash_recoil_frames": 14
+	},
+	"Meteors": {
+		"meteor_cancel_frame": 9,
+		"ground_bounce_mult": 0.8
+	},
+	"DI and crouch cancel": {
+		"crouch_knockback_mult": 0.67,
+		"sdi_turn": 4.0,
+		"sdi_distance": 1.0,
+		"sdi_stick": 0.7,
+		"sdi_release": 0.5,
+		"sdi_new_angle": 40.0,
+		"asdi_distance": 1.0,
+		"sdi_max_distance": 3.0,
+		"di_max_angle": 18.0,
+		"floor_hold_y": 0.5
+	},
+	"Shield": {
+		"shield_max": 60.0,
+		"shield_drain": 0.28,
+		"shield_regen": 0.07,
+		"shield_damage_mult": 0.7,
+		"shield_empty_size": 0.4,
+		"shield_tilt": 4.0,
+		"shield_tilt_speed": 0.8,
+		"shield_poke_core": 0.0,
+		"shieldstun_add": 4.45,
+		"shieldstun_divide": 2.235,
+		"shield_push_base": 0.25,
+		"shield_push_mult": 0.05,
+		"shield_recoil_base": 0.2,
+		"shield_recoil_mult": 0.025
+	},
+	"Shield break": {
+		"shield_break_speed": 2.6,
+		"shield_after_break": 30.0,
+		"dizzy_frames": 280,
+		"dizzy_least_frames": 80,
+		"dizzy_mash_frames": 6
+	},
+	"Grabs": {
+		"catch_frames": 8,
+		"hold_frames": 75,
+		"hold_per_percent": 1.2,
+		"hold_mash_frames": 7,
+		"held_hit_frames": 14,
+		"grab_release_frames": 30,
+		"grab_release_speed": 1.1,
+		"throw_stick": 0.5,
+		"collar_height": 0.75
+	},
+	"Techs": {
+		"tech_window_frames": 20,
+		"tech_lockout_frames": 40,
+		"tech_stick": 0.5,
+		"tech_frames": 26,
+		"tech_intangible_frames": 20,
+		"tech_roll_frames": 40,
+		"tech_roll_intangible_frames": 20,
+		"bounce_mult": 0.8
+	},
+	"Wall and ceiling techs": {
+		"wall_tech_frames": 20,
+		"wall_tech_hold_frames": 14,
+		"wall_tech_intangible_frames": 14,
+		"wall_jump_hold_frames": 5,
+		"wall_jump_safe_frames": 10,
+		"wall_jump_mult": 0.8,
+		"wall_jump_x_speed": 1.3
+	},
+	"Knocked down": {
+		"knockdown_frames": 26,
+		"down_wait_frames": 120,
+		"getup_stick": 0.5,
+		"getup_frames": 30,
+		"getup_intangible_frames": 22,
+		"getup_roll_frames": 35,
+		"getup_roll_intangible_frames": 20
+	},
+	"Ledge": {
+		"ledge_invincible_frames": 37,
+		"ledge_regrab_frames": 30
+	},
+	"Camera (looks only)": {
+		"camera_near_height": 134.0,
+		"camera_launch_height": 160.0,
+		"camera_ko_height": 84.0,
+		"camera_launch_lead": 14.0
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"name": "Airstrip",
+	"solids": [
+		{"left": -70, "right": 70, "top": 0, "bottom": -26, "ledges": true}
+	],
+	"platforms": [
+		{"left": -58, "right": -22, "y": 27},
+		{"left": 22, "right": 58, "y": 27},
+		{"left": -18, "right": 18, "y": 54}
+	],
+	"blast": {"left": -190, "right": 190, "top": 170, "bottom": -110},
+	"spawns": [[0, 70, 1], [30, 70, -1]]
+}

@@ -1,0 +1,149 @@
+extends RefCounted
+## What fighters let go of: needles and bullets in flight, and the blast of a vanishing act. They keep moving
+## while their owner is frozen, and freeze nobody but whoever they hit.
+
+const Combat := preload("res://sim/combat.gd")
+## Things small enough to be swatted out of the air or sent back.
+const SMALL := ["needle", "bullet"]
+
+var world
+## {id, kind, owner, move, x, y, px, py, vx, vy, age, life, box, stale, volley, hit}
+var list: Array = []
+var _made := 0
+
+
+func _init(w) -> void:
+	world = w
+
+
+## `from` is where its first frame starts to count, so it cannot appear behind someone standing close.
+func add(kind: String, owner, rule: Dictionary, from: Vector2, at: Vector2, speed: Vector2, volley: int) -> void:
+	_made += 1
+	list.append({"id": _made, "kind": kind, "owner": owner.index, "move": owner.move_id, "x": at.x, "y": at.y, "px": from.x, "py": from.y,
+		"vx": speed.x, "vy": speed.y, "age": 0, "life": int(rule.life_frames), "box": rule.box, "stale": owner.stale_now(), "volley": volley, "hit": []})
+
+
+func step() -> void:
+	var left := []
+	for p in list:
+		p.age += 1
+		p.px = p.x
+		p.py = p.y
+		p.x += p.vx
+		p.y += p.vy
+		if p.age >= p.life or world.is_out(p.x, p.y):
+			if p.kind in SMALL:
+				world.events.append({"type": p.kind + "_gone", "x": p.x, "y": p.y})
+		elif not p.kind in SMALL or not _sticks(p):
+			left.append(p)
+	list = left
+
+
+## Needles and bullets stop in the first floor, platform or wall they meet.
+func _sticks(p: Dictionary) -> bool:
+	for s in world.surfaces:
+		if p.py >= s.y and p.y < s.y:
+			var x: float = lerpf(p.px, p.x, (p.py - s.y) / (p.py - p.y))
+			if x >= s.left and x <= s.right:
+				_stuck(p, Vector2(x, s.y))
+				return true
+	for s in world.solids:
+		if p.x > s.left and p.x < s.right and p.y < s.top and p.y > s.bottom:
+			_stuck(p, Vector2(s.left if p.vx > 0.0 else s.right, p.y))
+			return true
+	return false
+
+
+func _stuck(p: Dictionary, at: Vector2) -> void:
+	world.events.append({"type": p.kind + "_stuck", "x": at.x, "y": at.y, "angle": atan2(p.vy, p.vx)})
+
+
+## Whoever reflects takes over what was thrown at them and sends it back the way it came.
+func _reflect() -> void:
+	for p in list:
+		if not p.kind in SMALL:
+			continue
+		for q in world.fighters:
+			var r: Dictionary = q.move.get("reflect", {})
+			if q.index == p.owner or r.is_empty() or q.state_frame < r.from_frame or q.state_frame > r.until_frame:
+				continue
+			var middle := Vector2(q.x, q.y + r.height)
+			if not _touches(p, middle, middle, r.radius):
+				continue
+			p.owner = q.index
+			p.vx *= -r.speed_mult
+			p.vy *= -r.speed_mult
+			p.px = p.x
+			p.py = p.y
+			p.age = 0
+			p.stale *= r.damage_mult
+			# Not one of the reflecting fighter's own moves, so it makes none of them stale.
+			p.volley = -1
+			p.hit = []
+			world.events.append({"type": "reflect", "x": p.x, "y": p.y})
+
+
+## Any attack swats a needle or a bullet out of the air and carries on. Those from both sides cancel out.
+func meet() -> void:
+	_reflect()
+	var gone := []
+	for p in list:
+		if not p.kind in SMALL:
+			continue
+		for q in world.fighters:
+			if q.index != p.owner and q.hitboxes.any(func(h): return not h.box.get("grab", false) and _touches(p, h.from, h.to, h.box.radius)):
+				gone.append(p.id)
+		for q in list:
+			if q.owner != p.owner and _touches(p, Vector2(q.px, q.py), Vector2(q.x, q.y), q.box.radius):
+				gone.append(p.id)
+	for p in list:
+		if p.id in gone:
+			world.events.append({"type": "clash", "x": p.x, "y": p.y, "small": true})
+	list = list.filter(func(p): return not p.id in gone)
+
+
+func _touches(p: Dictionary, from: Vector2, to: Vector2, radius: float) -> bool:
+	return Combat.touching(Vector2(p.px, p.py), Vector2(p.x, p.y), p.box.radius, from, to, radius)
+
+
+## Lands whatever has reached somebody. A needle or bullet is spent on the first one it meets, a blast hits each once.
+func resolve() -> void:
+	var left := []
+	for p in list:
+		var spent := false
+		for victim in world.fighters:
+			if spent or victim.index == p.owner or victim.index in p.hit or victim.held_by >= 0:
+				continue
+			var hit := _contact(p, victim)
+			if hit.is_empty():
+				continue
+			p.hit.append(victim.index)
+			spent = p.kind in SMALL
+			world.land_from_afar(hit)
+			if not hit.blocked and p.volley >= 0:
+				world.fighters[p.owner].special.note_volley(p.move, p.volley)
+		if not spent:
+			left.append(p)
+	list = left
+
+
+func _contact(p: Dictionary, victim) -> Dictionary:
+	var at := Vector2(p.x, p.y)
+	var hit := {"attacker": world.fighters[p.owner], "victim": victim, "box": p.box, "move": p.move, "damage": p.box.damage * p.stale, "blocked": true, "far": true,
+		"side": signi(int(signf(p.vx))) if p.vx != 0.0 else (1 if victim.x >= p.x else -1)}
+	if victim.info().get("shield", false):
+		var middle: Vector2 = victim.shield_at()
+		var r: float = victim.shield_radius()
+		if Combat.reaches(Vector2(p.px, p.py), at, p.box.radius, middle, r):
+			hit.merge({"shielded": true, "spot": middle + (at - middle).limit_length(r)})
+			return hit
+	var hard := {}
+	for part in victim.hurtboxes:
+		if part.state == "intangible" or not _touches(p, part.from, part.to, part.radius):
+			continue
+		hit.spot = Geometry2D.get_closest_point_to_segment(at, part.from, part.to)
+		if part.state == "normal":
+			hit.blocked = false
+			return hit
+		hard = hit
+	return hard

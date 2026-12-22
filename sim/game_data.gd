@@ -1,0 +1,157 @@
+extends RefCounted
+## Loads the JSON data files. Every gameplay number in the project comes from here.
+
+const FRAME_SUFFIXES := ["_frame", "_frames"]
+
+var settings: Dictionary
+var common_groups: Dictionary
+var common: Dictionary = {}
+var states: Dictionary
+var stage: Dictionary
+## Which animation clip shows each state. Only the views use it.
+var animations: Dictionary
+
+
+static func load_json(path: String) -> Dictionary:
+	var text := FileAccess.get_file_as_string(path)
+	var parsed = JSON.parse_string(text)
+	assert(parsed is Dictionary, "Bad or missing JSON: " + path)
+	return parsed
+
+
+static func save_json(path: String, data: Dictionary) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(_pretty(data, "") + "\n")
+	return true
+
+
+## Tabbed JSON that keeps lists of numbers, and records inside a list, on one line.
+static func _pretty(v: Variant, indent: String) -> String:
+	var deeper := indent + "\t"
+	if v is Dictionary and not v.is_empty():
+		var rows: Array = v.keys().map(func(k): return deeper + JSON.stringify(k) + ": " + _pretty(v[k], deeper))
+		return "{\n" + ",\n".join(rows) + "\n" + indent + "}"
+	if v is Array and not v.is_empty() and v[0] is Dictionary:
+		var rows: Array = v.map(func(item): return deeper + JSON.stringify(item, "", false).replace(":", ": ").replace(",", ", "))
+		return "[\n" + ",\n".join(rows) + "\n" + indent + "]"
+	return JSON.stringify(v, "", false).replace(",", ", ") if v is Array else JSON.stringify(v)
+
+
+## Keys ending in _frame / _frames, and max_jumps, are whole numbers.
+static func is_integer_key(key: String) -> bool:
+	return key.ends_with("_frame") or key.ends_with("_frames") or key == "max_jumps"
+
+
+## Turns {group: {key: value}} into one flat {key: value} lookup.
+static func flatten(groups: Dictionary) -> Dictionary:
+	var out := {}
+	for g in groups:
+		for k in groups[g]:
+			if is_integer_key(k):
+				groups[g][k] = int(groups[g][k])
+			out[k] = groups[g][k]
+	return out
+
+
+func load_all() -> void:
+	settings = load_json("res://data/settings.json")
+	common_groups = load_json("res://data/common.json")
+	common = flatten(common_groups)
+	states = load_json("res://data/states.json")
+	animations = load_json("res://data/animations.json")
+	stage = load_json("res://data/stages/%s.json" % settings.stage)
+	_check_states()
+
+
+## Catches typos in states.json at startup rather than mid-game.
+func _check_states() -> void:
+	for s in states:
+		var d: Dictionary = states[s]
+		for t in d.to:
+			assert(states.has(t), "State %s lists unknown target %s" % [s, t])
+		if d.has("next"):
+			assert(d.next in d.to, "State %s: next is not an allowed transition" % s)
+
+
+## Body points per animation frame. Shared, since they never change while playing.
+static var _poses := {}
+
+const MOVE_WHOLE := ["frames", "iasa", "landing_lag", "charge_frame", "jump_cancel_frame", "stall_frames", "id", "group", "frame", "most", "links"]
+const HITBOX_KEYS := ["id", "active", "pos", "radius", "damage", "angle", "bkb", "kbg", "shield_damage", "group"]
+## What special moves do beyond hitting. See sim/specials.gd.
+const SPECIAL_PARTS := ["stock", "needles", "chain", "vanish", "leap", "follow", "bounce", "shots", "rush", "reflect", "wind", "wound", "counter", "answer", "hop", "step"]
+## What a thrown needle or a blast hits with.
+const FAR_KEYS := ["id", "radius", "damage", "angle", "bkb", "kbg", "shield_damage"]
+
+
+static func load_character(id: String) -> Dictionary:
+	var c := load_json("res://data/characters/%s.json" % id)
+	c["id"] = id
+	c["flat"] = flatten(c.attributes)
+	if not _poses.has(id):
+		var p := load_json("res://data/poses/%s.json" % id)
+		p["index"] = {}
+		for i in p.points.size():
+			p.index[p.points[i]] = i * 2
+		_poses[id] = p
+	c["poses"] = _poses[id]
+	c["moves"] = load_moves(id, c.poses)
+	return c
+
+
+## A character with no moves file simply has no attacks yet.
+static func load_moves(id: String, poses: Dictionary) -> Dictionary:
+	var path := "res://data/moves/%s.json" % id
+	if not FileAccess.file_exists(path):
+		return {}
+	var moves := load_json(path)
+	for m in moves:
+		var move: Dictionary = moves[m]
+		_make_whole(move)
+		for key in ["name", "frames", "iasa", "landing_lag", "autocancel", "hitboxes"]:
+			assert(move.has(key), "Move %s has no %s" % [m, key])
+		assert(poses.clips.has(move.get("clip", m)) and poses.clips.has(move.get("air_clip", move.get("clip", m))), "Move %s has no animation" % m)
+		for part in ["throw", "pummel"]:
+			if move.has(part):
+				_make_whole(move[part])
+		for part in SPECIAL_PARTS:
+			if move.has(part):
+				_check_special(m, move[part], moves, poses)
+		assert(not move.has("throw") or poses.index.has(move.throw.grip), "Move %s holds by an unknown body point" % m)
+		for list in [move.hitboxes, move.get("hurtboxes", []), move.get("refresh", [])]:
+			for box in list:
+				_make_whole(box)
+		for box in move.hitboxes:
+			for key in HITBOX_KEYS:
+				assert(box.has(key), "Move %s has a hitbox with no %s" % [m, key])
+			assert(not box.has("at") or poses.index.has(box.at), "Move %s has a hitbox on an unknown body point" % m)
+		# Contact is tested in this order, so the lowest ID wins.
+		move.hitboxes.sort_custom(func(p, q): return p.id < q.id)
+	return moves
+
+
+static func _check_special(m: String, part: Dictionary, moves: Dictionary, poses: Dictionary) -> void:
+	_make_whole(part)
+	for key in ["move", "air_move", "up", "down"]:
+		assert(not part.has(key) or moves.has(part[key]), "Move %s goes on to an unknown move" % m)
+	assert(not part.has("at") or poses.index.has(part.at), "Move %s uses an unknown body point" % m)
+	for key in ["aim_clip", "air_aim_clip"]:
+		assert(not part.has(key) or poses.clips.has(part[key]), "Move %s aims with an unknown animation" % m)
+	for thrown in [part, part.get("blast", {})]:
+		if thrown.has("box"):
+			_make_whole(thrown)
+			_make_whole(thrown.box)
+			for key in FAR_KEYS:
+				assert(thrown.box.has(key), "Move %s throws something with no %s" % [m, key])
+
+
+static func _make_whole(d: Dictionary) -> void:
+	for key in d:
+		if key in MOVE_WHOLE or is_integer_key(key):
+			d[key] = int(d[key])
+	if d.has("active"):
+		d.active = [int(d.active[0]), int(d.active[1])]
+	if d.has("autocancel"):
+		d.autocancel = d.autocancel.map(func(r): return [int(r[0]), int(r[1])])

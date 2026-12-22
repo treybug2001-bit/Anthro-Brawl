@@ -1,0 +1,99 @@
+{
+	"name": "Flak",
+	"description": "Fast-faller. Hound fighter pilot.",
+	"mirrored": true,
+	"attributes": {
+		"Body": {
+			"weight": 75.0,
+			"ecb_half_width": 3.0,
+			"ecb_height": 15.0
+		},
+		"Air": {
+			"gravity": 0.23,
+			"fall_speed": 2.8,
+			"fast_fall_speed": 3.4,
+			"air_speed": 0.83,
+			"air_accel_stick": 0.06,
+			"air_accel_base": 0.02,
+			"air_friction": 0.02
+		},
+		"Jump": {
+			"jumpsquat_frames": 3,
+			"short_hop_window_frames": 8,
+			"full_hop_speed": 3.68,
+			"short_hop_speed": 2.1,
+			"jump_stick_speed": 0.72,
+			"jump_momentum_mult": 0.83,
+			"jump_max_x_speed": 1.7,
+			"air_jump_speed": 4.4,
+			"air_jump_stick_speed": 0.65,
+			"max_jumps": 2
+		},
+		"Walk": {
+			"walk_speed": 1.6,
+			"walk_accel": 0.1,
+			"traction": 0.08,
+			"turn_frames": 11,
+			"turn_flip_frame": 6
+		},
+		"Dash and run": {
+			"dash_speed": 2.02,
+			"dash_frames": 21,
+			"dash_to_run_frame": 12,
+			"dash_redash_frame": 12,
+			"dash_back_accel": 0.24,
+			"dash_back_speed": 2.0,
+			"run_speed": 2.2,
+			"run_accel_stick": 0.1,
+			"run_accel_base": 0.02,
+			"skid_frames": 18,
+			"skid_turn_frames": 20,
+			"skid_turn_flip_frame": 10,
+			"skid_turn_accel": 0.16
+		},
+		"Crouch, land, shield": {
+			"squat_frames": 7,
+			"squat_rise_frames": 10,
+			"landing_frames": 4,
+			"shield_on_frames": 8,
+			"shield_off_frames": 15,
+			"shield_radius": 8.6
+		},
+		"Techs": {
+			"tech_roll_x": 34.0,
+			"getup_roll_x": 28.0
+		},
+		"Held": {
+			"collar_depth": 1.3
+		},
+		"Ledge": {
+			"ledge_grab_reach": 9.0,
+			"ledge_grab_low": 7.0,
+			"ledge_grab_high": 19.0,
+			"ledge_hang_x": 2.6,
+			"ledge_hang_y": 14.0,
+			"ledge_catch_frames": 7,
+			"ledge_climb_frames": 34,
+			"ledge_climb_intangible_frames": 30,
+			"ledge_climb_x": 6.0,
+			"ledge_roll_frames": 48,
+			"ledge_roll_intangible_frames": 34,
+			"ledge_roll_x": 28.0,
+			"ledge_jump_frames": 12,
+			"ledge_jump_speed": 3.3,
+			"ledge_jump_x_speed": 0.9
+		}
+	},
+	"hurtboxes": [
+		{"part": "head", "from": "skull", "to": "snout", "radius": 2.4},
+		{"part": "body", "from": "neck", "to": "hips", "radius": 2.1},
+		{"part": "arm", "from": "shoulder.L", "to": "elbow.L", "radius": 0.9},
+		{"part": "arm", "from": "elbow.L", "to": "hand.L", "radius": 1.0},
+		{"part": "leg", "from": "hip.L", "to": "knee.L", "radius": 1.2},
+		{"part": "leg", "from": "knee.L", "to": "toe.L", "radius": 1.1},
+		{"part": "arm", "from": "shoulder.R", "to": "elbow.R", "radius": 0.9},
+		{"part": "arm", "from": "elbow.R", "to": "hand.R", "radius": 1.0},
+		{"part": "leg", "from": "hip.R", "to": "knee.R", "radius": 1.2},
+		{"part": "leg", "from": "knee.R", "to": "toe.R", "radius": 1.1}
+	]
+}

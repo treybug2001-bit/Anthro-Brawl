@@ -1,0 +1,12 @@
+{
+	"input_buffer_frames": 0,
+	"tap_jump": true,
+	"interpolate_rendering": false,
+	"world_scale": 0.1,
+	"trigger_press": 0.35,
+	"character": "flak",
+	"roster": ["flak", "halvard", "talon", "yuzu"],
+	"stage": "airstrip",
+	"training_dummy": true,
+	"ko_slow_motion": true
+}

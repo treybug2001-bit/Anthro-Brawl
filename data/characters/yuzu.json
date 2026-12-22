@@ -1,0 +1,98 @@
+{
+	"name": "Yuzu",
+	"description": "Quick all-rounder. Capybara ninja with three claws of light.",
+	"attributes": {
+		"Body": {
+			"weight": 90.0,
+			"ecb_half_width": 3.2,
+			"ecb_height": 15.5
+		},
+		"Air": {
+			"gravity": 0.12,
+			"fall_speed": 2.13,
+			"fast_fall_speed": 3.0,
+			"air_speed": 0.8,
+			"air_accel_stick": 0.04,
+			"air_accel_base": 0.02,
+			"air_friction": 0.04
+		},
+		"Jump": {
+			"jumpsquat_frames": 3,
+			"short_hop_window_frames": 8,
+			"full_hop_speed": 2.8,
+			"short_hop_speed": 2.14,
+			"jump_stick_speed": 0.75,
+			"jump_momentum_mult": 0.8,
+			"jump_max_x_speed": 1.6,
+			"air_jump_speed": 2.96,
+			"air_jump_stick_speed": 0.8,
+			"max_jumps": 2
+		},
+		"Walk": {
+			"walk_speed": 1.2,
+			"walk_accel": 0.12,
+			"traction": 0.08,
+			"turn_frames": 11,
+			"turn_flip_frame": 6
+		},
+		"Dash and run": {
+			"dash_speed": 1.7,
+			"dash_frames": 21,
+			"dash_to_run_frame": 12,
+			"dash_redash_frame": 12,
+			"dash_back_accel": 0.22,
+			"dash_back_speed": 1.7,
+			"run_speed": 1.8,
+			"run_accel_stick": 0.1,
+			"run_accel_base": 0.02,
+			"skid_frames": 18,
+			"skid_turn_frames": 20,
+			"skid_turn_flip_frame": 10,
+			"skid_turn_accel": 0.16
+		},
+		"Crouch, land, shield": {
+			"squat_frames": 7,
+			"squat_rise_frames": 10,
+			"landing_frames": 4,
+			"shield_on_frames": 8,
+			"shield_off_frames": 15,
+			"shield_radius": 8.9
+		},
+		"Techs": {
+			"tech_roll_x": 36.0,
+			"getup_roll_x": 30.0
+		},
+		"Held": {
+			"collar_depth": 1.5
+		},
+		"Ledge": {
+			"ledge_grab_reach": 9.0,
+			"ledge_grab_low": 7.0,
+			"ledge_grab_high": 19.5,
+			"ledge_hang_x": 2.7,
+			"ledge_hang_y": 14.4,
+			"ledge_catch_frames": 7,
+			"ledge_climb_frames": 34,
+			"ledge_climb_intangible_frames": 30,
+			"ledge_climb_x": 6.0,
+			"ledge_roll_frames": 48,
+			"ledge_roll_intangible_frames": 34,
+			"ledge_roll_x": 28.0,
+			"ledge_jump_frames": 12,
+			"ledge_jump_speed": 2.6,
+			"ledge_jump_x_speed": 0.8
+		}
+	},
+	"hurtboxes": [
+		{"part": "head", "from": "skull", "to": "snout", "radius": 2.4},
+		{"part": "body", "from": "neck", "to": "hips", "radius": 2.4},
+		{"part": "arm", "from": "shoulder.L", "to": "elbow.L", "radius": 1.0},
+		{"part": "arm", "from": "elbow.L", "to": "hand.L", "radius": 1.0},
+		{"part": "leg", "from": "hip.L", "to": "knee.L", "radius": 1.3},
+		{"part": "leg", "from": "knee.L", "to": "toe.L", "radius": 1.1},
+		{"part": "arm", "from": "shoulder.R", "to": "elbow.R", "radius": 1.0},
+		{"part": "arm", "from": "elbow.R", "to": "hand.R", "radius": 1.0},
+		{"part": "leg", "from": "hip.R", "to": "knee.R", "radius": 1.3},
+		{"part": "leg", "from": "knee.R", "to": "toe.R", "radius": 1.1}
+	]
+}
