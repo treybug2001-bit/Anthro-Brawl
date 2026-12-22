@@ -46,7 +46,7 @@ func _draw_fighter(f) -> void:
 	if not r.is_empty() and f.state_frame >= r.from_frame and f.state_frame <= r.until_frame:
 		_capsule(o + Vector2(0, r.height), o + Vector2(0, r.height), r.radius, SHIELD)
 	for h in f.hitboxes:
-		_capsule(h.from + shift, h.to + shift, h.box.radius, GRAB if h.box.get("grab", false) else HIT)
+		_capsule(h.from + shift, h.to + shift, h.box.radius, GRAB if main.world.is_harmless(h.box) else HIT)
 		_label(h.to + shift, str(h.box.id))
 
 	var h: float = f.a.ecb_height

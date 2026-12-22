@@ -38,6 +38,7 @@
 	"hold": {"clip": "hold", "play": "loop", "blend": 4},
 	"pummel": {"clip": "move", "play": "frame", "blend": 2},
 	"throw": {"clip": "move", "play": "frame", "blend": 2},
+	"air_throw": {"clip": "move", "play": "frame", "blend": 2},
 	"held": {"clip": "held", "play": "loop", "blend": 4},
 	"held_hit": {"clip": "held_hit", "play": "fit", "blend": 0},
 	"thrown": {"clip": "thrown", "play": "frame", "blend": 2},

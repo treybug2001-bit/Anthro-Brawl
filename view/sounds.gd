@@ -97,13 +97,15 @@ func _hear_event(e: Dictionary) -> void:
 			_hear("hit_light", -7.0, 1.3)
 		"rush":
 			_hear("burst" if main.world.fighters[e.fighter].move.rush.has("aim_clip") else "gale")
+		"leap":
+			_hear("wing" if main.world.fighters[e.fighter].move.get("effect", "") == "eagle" else "leap")
 		"vanish_out":
 			_hear("vanish")
 		"vanish_in":
 			_hear("appear")
 		"bounce":
 			_hear("knockdown", -2.0, 1.2)
-		"grab", "escape", "tech", "shield_break", "counter", "leap", "shot", "reflect", "ko", "count", "go", "game", "revive":
+		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "ko", "count", "go", "game", "revive":
 			_hear(e.type)
 
 

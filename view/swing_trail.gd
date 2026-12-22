@@ -45,7 +45,7 @@ func _material(blend: BaseMaterial3D.BlendMode, srgb: bool) -> StandardMaterial3
 func tick() -> void:
 	if fighter.hitlag > 0 and fighter.pose.updated != fighter.world.frame:
 		return
-	if not fighter.state in ["attack", "air_attack", "pummel", "throw"]:
+	if not fighter.state in ["attack", "air_attack", "pummel", "throw", "air_throw"]:
 		# Landing or getting hit ends the swing at once.
 		_paths.clear()
 		_mesh.clear_surfaces()
@@ -65,6 +65,8 @@ func tick() -> void:
 			_paths.erase(limb)
 	if fighter.move.has("charge_frame"):
 		_tint = Color(1.0, 0.62, 0.28)
+	elif fighter.move.get("effect", "") == "eagle":
+		_tint = Color(1.0, 0.72, 0.20)
 	elif not fighter.move.is_empty():
 		_tint = Color(0.95, 0.90, 0.72)
 	_draw_ribbons()

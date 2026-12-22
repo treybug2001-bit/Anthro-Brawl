@@ -146,5 +146,89 @@
 		"name": "Down throw", "frames": 36, "iasa": 27, "landing_lag": 0, "autocancel": [], "hitboxes": [],
 		"throw": {"frame": 16, "grip": "hand.L", "victim_clip": "thrown_d", "damage": 7, "angle": 78, "bkb": 45, "kbg": 45, "back": false},
 		"trail": [["hand.L", 9, 13], ["hand.R", 12, 17]]
+	},
+	"nspecial": {
+		"name": "War Eagle", "frames": 98, "iasa": 94, "landing_lag": 0, "autocancel": [], "air_clip": "nspecial_air", "effect": "eagle", "no_clash": true,
+		"keeps_on_landing": true, "gravity": 0.07, "fall_cap": 1.3, "drift": 0.03, "drift_speed": 0.6,
+		"about": {"from_frame": 2, "until_frame": 16, "stick": 0.5},
+		"step": {"step_frame": 49, "speed": 2.6, "keep": 13},
+		"sounds": [[4, "wind_up"], [40, "eagle"], [50, "burst"], [51, "swing_heavy"]],
+		"hitboxes": [
+			{"id": 0, "active": [52, 55], "at": "hand.R", "pos": [0, 0], "radius": 6, "damage": 27, "angle": 38, "bkb": 30, "kbg": 96, "shield_damage": 8, "group": 0, "ahead": true, "sweet": true},
+			{"id": 1, "active": [52, 55], "at": "elbow.R", "pos": [0, 0], "radius": 5, "damage": 25, "angle": 38, "bkb": 30, "kbg": 96, "shield_damage": 8, "group": 0, "ahead": true},
+			{"id": 2, "active": [52, 55], "at": "shoulder.R", "pos": [0, 0], "radius": 4.6, "damage": 25, "angle": 38, "bkb": 30, "kbg": 96, "shield_damage": 8, "group": 0, "ahead": true},
+			{"id": 3, "active": [53, 56], "at": "hand.R", "pos": [7, 0.5], "radius": 5.6, "damage": 23, "angle": 38, "bkb": 30, "kbg": 94, "shield_damage": 4, "group": 0, "ahead": true},
+			{"id": 4, "active": [57, 60], "at": "hand.R", "pos": [12, 1], "radius": 5, "damage": 18, "angle": 40, "bkb": 30, "kbg": 90, "shield_damage": 0, "group": 0, "ahead": true}
+		]
+	},
+	"sspecial": {
+		"name": "Shock Charge", "frames": 64, "iasa": 60, "landing_lag": 14, "autocancel": [], "no_clash": true, "air_clip": "sspecial_air", "then": "helpless", "helpless_landing_frames": 10, "effect": "eagle",
+		"sounds": [[3, "wind_up"], [13, "wing"]],
+		"hitboxes": [
+			{"id": 0, "active": [14, 34], "at": "chest", "pos": [7, 0], "radius": 5, "damage": 0, "angle": 0, "bkb": 0, "kbg": 0, "shield_damage": 0, "group": 0, "touch": true},
+			{"id": 1, "active": [14, 34], "at": "hips", "pos": [6, -1], "radius": 4.6, "damage": 0, "angle": 0, "bkb": 0, "kbg": 0, "shield_damage": 0, "group": 0, "touch": true}
+		],
+		"rush": {"go_frame": 14, "rush_frames": 20, "speed": 3.1, "slow": 0.05, "carry": 0.5, "slide": 0.3, "brake": 0.12, "gravity": 0.03},
+		"strike": {"move": "sspecial_hit", "air_move": "sspecial_spike", "carry": 1.5, "air_carry": 0.6}
+	},
+	"sspecial_hit": {
+		"name": "Shock Charge uppercut", "frames": 40, "iasa": 30, "landing_lag": 0, "autocancel": [], "no_clash": true, "effect": "eagle",
+		"sounds": [[1, "swing_heavy"], [3, "wing"]],
+		"hitboxes": [
+			{"id": 0, "active": [4, 8], "at": "hand.R", "pos": [0, 0], "radius": 5.4, "damage": 9, "angle": 84, "bkb": 76, "kbg": 52, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 1, "active": [4, 8], "at": "elbow.R", "pos": [0, 0], "radius": 4.8, "damage": 9, "angle": 84, "bkb": 76, "kbg": 52, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 2, "active": [4, 8], "at": "chest", "pos": [7, 0], "radius": 5.6, "damage": 9, "angle": 84, "bkb": 76, "kbg": 52, "shield_damage": 0, "group": 0, "ahead": true}
+		]
+	},
+	"sspecial_spike": {
+		"name": "Shock Charge hammer", "frames": 42, "iasa": 32, "landing_lag": 12, "autocancel": [], "effect": "eagle", "meteor_cancel": true,
+		"sounds": [[1, "swing_heavy"], [3, "wing"]],
+		"hop": {"first": 1.1, "again": 1.1},
+		"hitboxes": [
+			{"id": 0, "active": [5, 9], "at": "hand.R", "pos": [0, 0], "radius": 5.4, "damage": 10, "angle": 285, "bkb": 34, "kbg": 76, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 1, "active": [5, 9], "at": "elbow.R", "pos": [0, 0], "radius": 4.8, "damage": 10, "angle": 285, "bkb": 34, "kbg": 76, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 2, "active": [5, 9], "at": "chest", "pos": [7, 0], "radius": 5.6, "damage": 10, "angle": 285, "bkb": 34, "kbg": 76, "shield_damage": 0, "group": 0, "ahead": true}
+		]
+	},
+	"uspecial": {
+		"name": "Airlift", "frames": 62, "iasa": 62, "landing_lag": 16, "autocancel": [], "air_clip": "uspecial_air", "then": "helpless", "helpless_landing_frames": 14, "ledge_frame": 24, "effect": "eagle",
+		"sounds": [[2, "wind_up"], [12, "wing"], [26, "wing"]],
+		"leap": {"leap_frame": 13, "speed": 4.3, "slow": 0.16, "angle": 82, "lean": 26, "turn": 0.35, "brake": 0.3, "gravity": 0.04},
+		"snatch": {"move": "uspecial_throw"},
+		"hitboxes": [
+			{"id": 0, "active": [13, 36], "at": "hand.L", "pos": [0, 0], "radius": 5.4, "damage": 0, "angle": 0, "bkb": 0, "kbg": 0, "shield_damage": 0, "group": 0, "grab": true},
+			{"id": 1, "active": [13, 36], "at": "hand.R", "pos": [0, 0], "radius": 5.4, "damage": 0, "angle": 0, "bkb": 0, "kbg": 0, "shield_damage": 0, "group": 0, "grab": true},
+			{"id": 2, "active": [13, 36], "at": "chest", "pos": [2, 0], "radius": 5.4, "damage": 0, "angle": 0, "bkb": 0, "kbg": 0, "shield_damage": 0, "group": 0, "grab": true}
+		]
+	},
+	"uspecial_throw": {
+		"name": "Airlift throw", "frames": 48, "iasa": 34, "landing_lag": 0, "autocancel": [], "hitboxes": [], "effect": "eagle",
+		"sounds": [[2, "wing"], [13, "swing_heavy"], [17, "wing"]],
+		"throw": {"frame": 17, "pull_frames": 7, "grip": "hand.L", "victim_clip": "thrown_f", "damage": 15, "angle": 48, "bkb": 52, "kbg": 68, "back": false},
+		"haul": {"until_frame": 17, "speed": 0.55, "brake": 0.3},
+		"leap": {"leap_frame": 18, "x": -0.8, "y": 2.6},
+		"trail": [["toe.R", 14, 18], ["toe.L", 14, 18]]
+	},
+	"dspecial": {
+		"name": "Dive Bomb", "frames": 60, "iasa": 55, "landing_lag": 10, "autocancel": [], "no_clash": true, "air_clip": "dspecial_air", "effect": "eagle",
+		"sounds": [[3, "wind_up"], [12, "eagle"]],
+		"rush": {"go_frame": 15, "rush_frames": 20, "speed": 3.4, "slow": 0.05, "carry": 0.6, "slide": 2, "brake": 0.14, "gravity": 0.03, "air_angle": -50, "land_move": "dspecial_land", "land_carry": 0.25},
+		"hitboxes": [
+			{"id": 0, "active": [15, 21], "at": "toe.R", "pos": [0, 0], "radius": 5, "damage": 14, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true, "sweet": true},
+			{"id": 1, "active": [15, 21], "at": "knee.R", "pos": [0, 0], "radius": 4.6, "damage": 14, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
+			{"id": 2, "active": [15, 21], "at": "hips", "pos": [0, 0], "radius": 4.6, "damage": 13, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
+			{"id": 3, "active": [22, 35], "at": "toe.R", "pos": [0, 0], "radius": 4.6, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 4, "active": [22, 35], "at": "knee.R", "pos": [0, 0], "radius": 4.4, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 5, "active": [22, 35], "at": "hips", "pos": [0, 0], "radius": 4.4, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true}
+		]
+	},
+	"dspecial_land": {
+		"name": "Dive Bomb landing", "frames": 34, "iasa": 30, "landing_lag": 0, "autocancel": [], "no_clash": true, "effect": "eagle",
+		"sounds": [[1, "burst"]],
+		"hitboxes": [
+			{"id": 0, "active": [1, 5], "pos": [0, 4], "radius": 6.5, "damage": 10, "angle": 74, "bkb": 58, "kbg": 56, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [1, 5], "pos": [9, 3], "radius": 6.5, "damage": 10, "angle": 74, "bkb": 58, "kbg": 56, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [1, 5], "pos": [-9, 3], "radius": 6.5, "damage": 10, "angle": 74, "bkb": 58, "kbg": 56, "shield_damage": 0, "group": 0}
+		]
 	}
 }

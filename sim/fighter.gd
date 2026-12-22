@@ -332,7 +332,7 @@ func _set_state(next: String, start_frame: int) -> void:
 		holder.holding = -1
 		held_by = -1
 		# Taken out of their hands. A throw goes on to its end by itself.
-		if holder.info().get("hold", false) and holder.state != "throw":
+		if holder.info().get("hold", false) and not holder.info().get("throw", false):
 			holder.change_state("grab_release", 0)
 	if next != "jumpsquat" and next != "jump":
 		hop_attack = false
@@ -618,7 +618,7 @@ func _enter(next: String, from: String) -> void:
 		invincible = int(c.revive_safe_frames)
 		jumps_used = 0 if next == "air_jump" else 1
 	match next:
-		"attack", "air_attack", "pummel", "throw", "getup_attack":
+		"attack", "air_attack", "pummel", "throw", "air_throw", "getup_attack":
 			_start_move()
 		"dash":
 			facing = signi(pad.raw.sx)
@@ -1300,6 +1300,8 @@ func renew_stale() -> void:
 ## Touching down during an aerial: a normal landing inside an auto-cancel
 ## window, otherwise the move's own landing lag.
 func _land_aerial() -> void:
+	if special.slam():
+		return
 	landing_lag = int(move.landing_lag)
 	var clean: bool = landing_lag <= 0 or move.autocancel.any(func(r): return state_frame >= r[0] and state_frame <= r[1])
 	change_state("landing" if clean else "landing_attack", 0)
@@ -1344,9 +1346,10 @@ func hang_from_grip() -> void:
 	var holder = world.fighters[held_by]
 	var at := _collar()
 	var to: Vector2 = holder.grip() - Vector2(at.x * facing, at.y)
-	to.y = maxf(to.y, holder.y + FOOT_REST - pose.lowest())
-	if holder.state == "catch":
-		var t: float = float(holder.state_frame) / holder.duration()
+	to.y = maxf(to.y, (holder.y if holder.grounded else world.floor_under(to.x, holder.y)) + FOOT_REST - pose.lowest())
+	var pull: int = holder.duration() if holder.state == "catch" else holder.move.get("throw", {}).get("pull_frames", 0)
+	if holder.state_frame < pull:
+		var t: float = float(holder.state_frame) / pull
 		to = _held_from.lerp(to, 1.0 - (1.0 - t) * (1.0 - t))
 	x = to.x
 	y = to.y

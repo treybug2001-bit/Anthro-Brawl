@@ -133,12 +133,14 @@ func _fuzz_against(rival: String) -> void:
 	check("20000 random frames replay identically with " + rival, hashes[0] == hashes[1], hashes)
 	check("nobody ends up inside the stage", ok)
 	if g_moves(rival).has("nspecial"):
-		# Some only follow from others at the right moment. run_specials_tests.gd and run_halvard_specials_tests.gd look after those.
-		var rare := ["dspecial_bounce", "dspecial_kick2", "dspecial_bounce2", "dspecial_hit"]
+		# Some only follow from others at the right moment. The tests of each fighter's specials look after those.
+		var rare := ["dspecial_bounce", "dspecial_kick2", "dspecial_bounce2", "dspecial_hit", "dspecial_land", "uspecial_throw"]
 		var unused: Array = g_moves(rival).keys().filter(func(id): return id.contains("special") and not id in rare and not id.begins_with("sspecial_") and not moves_seen.has(id))
 		check("random play uses every special of %s" % rival, unused.is_empty(), unused)
 		var throws: bool = g_moves(rival).values().any(func(m): return m.has("needles") or m.has("shots"))
 		check("...and something is thrown, if he has anything to throw", (most_needles > 0) == throws and most_needles < 20, most_needles)
+	if rival == "talon":
+		check("random play reaches the throw in the air", seen.has("air_throw"))
 	if rival != "flak":
 		return
 	check("random play reaches every state", _missing(seen).is_empty(), _missing(seen))
@@ -148,9 +150,9 @@ func g_moves(id: String) -> Dictionary:
 	return GameData.load_character(id).moves
 
 
-## The two states between stocks only come up in matches. run_match_tests.gd looks after those.
+## The two states between stocks only come up in matches, which run_match_tests.gd looks after, and only Talon throws in the air.
 func _missing(seen: Dictionary) -> Array:
-	return w.data.states.keys().filter(func(s): return not seen.has(s) and not w.data.states[s].get("out_of_play", false))
+	return w.data.states.keys().filter(func(s): return not seen.has(s) and s != "air_throw" and not w.data.states[s].get("out_of_play", false))
 
 
 func _set_scene(g, scene: Array) -> void:

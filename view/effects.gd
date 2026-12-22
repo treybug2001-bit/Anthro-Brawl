@@ -6,6 +6,7 @@ const FirePlume := preload("res://view/fire_plume.gd")
 const SmokePuff := preload("res://view/smoke_puff.gd")
 const Burner := preload("res://view/burner.gd")
 const Gale := preload("res://view/gale.gd")
+const WarEagle := preload("res://view/war_eagle.gd")
 const Style := preload("res://view/style.gd")
 
 const LIFE := 12
@@ -28,6 +29,8 @@ const DIZZY_STARS := 4
 var _burners := {}
 ## The wind of every roll that is under way or dying down.
 var _gales: Array = []
+## {fighter index: eagle}, for whoever has a move with "effect": "eagle", until the last feather is gone.
+var _eagles := {}
 ## {fighter index: [nodes]}, circling the heads of dizzy fighters.
 var _dizzy := {}
 ## The hovering pads that bring fighters back in a match: {fighter index: {node, away}}
@@ -195,7 +198,8 @@ func tick() -> void:
 				_spawn("point", at, 5.6, 13)
 				_spawn("clash", at, 3.4, 10)
 			"leap":
-				_spawn("halo", at + Vector2(0.0, 1.5), 7.5, 14)
+				var bird: bool = main.world.fighters[e.fighter].move.get("effect", "") == "eagle"
+				_spawn("gilt" if bird else "halo", at + Vector2(0.0, 1.5), 7.5, 14)
 				_spawn("puff", at + Vector2(0.0, 1.0), 6.0, 12)
 			"needle_stuck":
 				_spawn("clash", at, 1.5, 7)
@@ -229,7 +233,29 @@ func tick() -> void:
 	_circle_stars()
 	_burn_around()
 	_blow()
+	_fly()
 	_carry_back()
+
+
+## The golden eagle of Marshal Talon's specials.
+func _fly() -> void:
+	for f in main.world.fighters:
+		if f.move.get("effect", "") == "eagle" and not _eagles.has(f.index):
+			var eagle := WarEagle.new()
+			eagle.main = main
+			eagle.fighter = f
+			add_child(eagle)
+			_eagles[f.index] = eagle
+	for index in _eagles.keys():
+		var eagle = _eagles[index]
+		if not eagle.fighter in main.world.fighters:
+			eagle.queue_free()
+			_eagles.erase(index)
+			continue
+		eagle.tick()
+		if eagle.done() and eagle.fighter.move.get("effect", "") != "eagle":
+			eagle.queue_free()
+			_eagles.erase(index)
 
 
 ## A pad hangs under whoever comes back, and flies off once he has left it.
@@ -295,7 +321,7 @@ func _make_pad(col: Color) -> Node3D:
 func _blow() -> void:
 	for f in main.world.fighters:
 		var r: Dictionary = f.move.get("rush", {})
-		if not r.is_empty() and not r.has("aim_clip") and f.state_frame < r.go_frame and not _gales.any(func(g): return g.fighter == f and g.fading < 0):
+		if not r.is_empty() and not r.has("aim_clip") and not f.move.has("effect") and f.state_frame < r.go_frame and not _gales.any(func(g): return g.fighter == f and g.fading < 0):
 			var gale := Gale.new()
 			gale.main = main
 			gale.fighter = f

@@ -95,6 +95,7 @@ func step(pads: Array) -> void:
 	for i in fighters.size():
 		if not frozen[i]:
 			fighters[i].special.let_fly()
+	_resolve_touches(frozen)
 	_resolve_clashes(frozen)
 	_resolve_hits(frozen)
 	projectiles.meet()
@@ -125,7 +126,42 @@ func _exit_point(from: Vector2, to: Vector2) -> Vector2:
 	return from.lerp(to, t)
 
 
+## The highest floor at or under this spot, or far below when there is none.
+func floor_under(x: float, y: float) -> float:
+	var best := -INF
+	for s in surfaces:
+		if x >= s.left and x <= s.right and s.y <= y + Combat.EPS:
+			best = maxf(best, s.y)
+	return best
+
+
 # --- Hits -------------------------------------------------------------------
+
+## Boxes that hurt nobody by themselves: a grab, or a charge that feels for somebody to strike.
+static func is_harmless(box: Dictionary) -> bool:
+	return box.get("grab", false) or box.get("touch", false)
+
+
+## A charge that runs into somebody, or into their shield, turns into its blow. All are found first
+## and turned after, so it does not matter who is player one.
+func _resolve_touches(frozen: Array) -> void:
+	var found: Array = fighters.filter(func(f): return not frozen[f.index] and f.move.has("strike") and fighters.any(func(q): return q != f and _feels(f, q)))
+	for f in found:
+		f.special.strike()
+		f.update_shapes()
+
+
+func _feels(p, q) -> bool:
+	for h in p.hitboxes:
+		if not h.box.get("touch", false):
+			continue
+		if q.info().get("shield", false) and Combat.reaches(h.from, h.to, h.box.radius, q.shield_at(), q.shield_radius()):
+			return true
+		for part in q.hurtboxes:
+			if part.state != "intangible" and Combat.touching(h.from, h.to, h.box.radius, part.from, part.to, part.radius):
+				return true
+	return false
+
 
 ## Grounded attacks that meet cancel out when their damage is close. Otherwise
 ## the weaker one stops. Aerials never clash.
@@ -159,7 +195,7 @@ func _resolve_clashes(frozen: Array) -> void:
 func _first_clash(p, q) -> Array:
 	for a in p.hitboxes:
 		for b in q.hitboxes:
-			if a.box.get("grab", false) or b.box.get("grab", false) or _spent(p, a.box, q) or _spent(q, b.box, p):
+			if is_harmless(a.box) or is_harmless(b.box) or _spent(p, a.box, q) or _spent(q, b.box, p):
 				continue
 			if Combat.touching(a.from, a.to, a.box.radius, b.from, b.to, b.box.radius):
 				return [a, b]
@@ -202,7 +238,7 @@ func _contact(attacker, victim) -> Dictionary:
 		return shielded
 	var blocked: Dictionary = {}
 	for h in attacker.hitboxes:
-		if h.box.get("grab", false) or _spent(attacker, h.box, victim):
+		if is_harmless(h.box) or _spent(attacker, h.box, victim):
 			continue
 		for part in victim.hurtboxes:
 			if part.state == "intangible" or (part.state == "invincible" and not blocked.is_empty()):
@@ -228,7 +264,7 @@ func _shield_contact(attacker, victim) -> Dictionary:
 	var graze: Dictionary = {}
 	var poked := false
 	for h in attacker.hitboxes:
-		if h.box.get("grab", false) or _spent(attacker, h.box, victim):
+		if is_harmless(h.box) or _spent(attacker, h.box, victim):
 			continue
 		var core: float = h.box.radius * data.common.shield_poke_core
 		if Combat.reaches(h.from, h.to, h.box.radius, at, r) and (graze.is_empty() or Combat.reaches(h.from, h.to, core, at, r)):
@@ -388,13 +424,17 @@ func _catch(holder, victim) -> void:
 	var late: int = victim.open_frames
 	var chased: bool = victim.info().get("floored", false)
 	var linked: bool = late == 0 and report.get("victim", -1) == victim.index and report.get("kind", "") == "hit"
+	var by: String = holder.move.name
 	victim.be_held(holder)
-	holder.change_state("catch", 0)
+	if holder.move.has("snatch"):
+		holder.special.snatch()
+	else:
+		holder.change_state("catch", 0)
 	holder.holding = victim.index
 	holder.update_shapes()
 	victim.hang_from_grip()
 	events.append({"type": "grab", "x": victim.x, "y": victim.y + victim.a.ecb_height * 0.6})
-	report = {"kind": "grab", "attacker": holder.index, "victim": victim.index, "frame": frame, "move": holder.character.moves.grab.name, "box": 0,
+	report = {"kind": "grab", "attacker": holder.index, "victim": victim.index, "frame": frame, "move": by, "box": 0,
 		"percent": victim.percent, "hold": victim.hold_left, "left": victim.hold_left, "mashes": 0, "pummels": 0, "escaped": false,
 		"combo": linked, "late": late, "chased": chased, "hits": report.hits if linked else 0, "total": report.total if linked else 0.0}
 
@@ -402,7 +442,7 @@ func _catch(holder, victim) -> void:
 ## A victim starts its half of a throw on the same frame as the thrower.
 func _match_throws() -> void:
 	for f in fighters:
-		if f.holding >= 0 and f.state == "throw":
+		if f.holding >= 0 and f.info().get("throw", false):
 			var victim = fighters[f.holding]
 			if victim.state != "thrown":
 				victim.change_state("thrown", f.state_frame)
@@ -417,7 +457,7 @@ func _run_holds(frozen: Array) -> void:
 		if f.holding < 0 or frozen[i]:
 			continue
 		var victim = fighters[f.holding]
-		if f.state == "throw":
+		if f.info().get("throw", false):
 			if f.state_frame >= f.move.throw.frame:
 				_release_throw(f, victim)
 		elif victim.hold_left <= 0:
@@ -462,7 +502,7 @@ func _release_throw(f, victim) -> void:
 	var freeze := Combat.hitlag(damage)
 	f.hitlag = freeze
 	victim.take_hit(kb, angle, side, freeze, false, 0.0, true)
-	victim.leave_grip(at, f.y, clip_time)
+	victim.leave_grip(at, f.y if f.grounded else floor_under(at.x, f.y), clip_time)
 	_tell_hit({"attacker": f, "victim": victim, "box": {"id": 0}, "move": f.move_id, "damage": damage, "spot": at}, kb, angle, side, freeze, 0, false)
 	f.note_stale(f.move_id)
 

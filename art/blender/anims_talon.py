@@ -4,6 +4,7 @@ A heavy who never stops coming: gloves, elbows and big boots, each with all of h
 The wings tell the story. They rise as he winds up and snap open on the hit. His eyes stay on the
 target (neck_limit in rig.py) in every attack but the ones that go behind him or right over."""
 import math
+from types import SimpleNamespace
 from rig import flow
 
 
@@ -174,7 +175,9 @@ def attacks(b):
     tuck_in = mod(crouched, hip=(0.10, 0, -0.44), hips=(46, 10, 0), spine=(22, 0, 0), head=(4, -30, 0), foot_L=(0.24, 0.20, 0), foot_R=(-0.10, 0.10, 0.50), toe_R=50, hand_L=(0.55, 0.40, -0.50), hand_R=(0.50, 0.50, -0.45), wing=wing(20))
     mule = mod(crouched, hip=(-0.14, 0, -0.34), hips=(74, -14, 0), spine=(16, -10, 0), head=(6, -60, 0), foot_L=(0.26, 0.22, 0), foot_R=(-1.98, 0.04, 0.52), toe_R=60, leg_R=1.62, knee_R=(1, 0.3, -0.5), hand_L=(0.62, 0.40, -0.70), hand_R=(0.60, 0.60, -0.40), wing=wing(44))
 
+    import anims_talon_specials
     return {
+        **anims_talon_specials.specials(b, SimpleNamespace(ready=ready, crouched=crouched, cue=cue, leg=leg, wing=wing)),
         "jab": cue(20, (0, ready), (2, jab_load), (3, jab), (5, mod(jab, hip=(0.32, 0, -0.18), arm_L=1.54)), (10, jab_back), (20, ready)),
         "ftilt": cue(32, (0, ready), (4, slap_load), (7, slap), (10, slapped), (14, slap_end), (22, slap_rest), (32, ready)),
         "utilt": cue(34, (0, ready), (3, clap_load), (6, clap_wide), (10, clap_top), (15, clap_end), (24, mod(crouched, hip=(0, 0, -0.24), spine=(10, 0, 0), wing=wing(24))), (34, ready)),

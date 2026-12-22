@@ -7,6 +7,8 @@ func _init() -> void:
 	who = "talon"
 	# Gloves and boots, not a sword.
 	clear_by = 5.5
+	# What they do beyond hitting is looked after by run_talon_specials_tests.gd.
+	specials = ["nspecial", "sspecial", "sspecial_hit", "sspecial_spike", "uspecial", "uspecial_throw", "dspecial", "dspecial_land"]
 
 
 # --- Reach ---

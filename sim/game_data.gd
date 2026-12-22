@@ -84,7 +84,7 @@ static var _poses := {}
 const MOVE_WHOLE := ["frames", "iasa", "landing_lag", "charge_frame", "jump_cancel_frame", "stall_frames", "id", "group", "frame", "most", "links"]
 const HITBOX_KEYS := ["id", "active", "pos", "radius", "damage", "angle", "bkb", "kbg", "shield_damage", "group"]
 ## What special moves do beyond hitting. See sim/specials.gd.
-const SPECIAL_PARTS := ["stock", "needles", "chain", "vanish", "leap", "follow", "bounce", "shots", "rush", "reflect", "wind", "wound", "counter", "answer", "hop", "step"]
+const SPECIAL_PARTS := ["stock", "needles", "chain", "vanish", "leap", "follow", "bounce", "shots", "rush", "reflect", "wind", "wound", "counter", "answer", "hop", "step", "strike", "snatch", "haul", "about"]
 ## What a thrown needle or a blast hits with.
 const FAR_KEYS := ["id", "radius", "damage", "angle", "bkb", "kbg", "shield_damage"]
 
@@ -137,7 +137,7 @@ static func load_moves(id: String, poses: Dictionary) -> Dictionary:
 
 static func _check_special(m: String, part: Dictionary, moves: Dictionary, poses: Dictionary) -> void:
 	_make_whole(part)
-	for key in ["move", "air_move", "up", "down"]:
+	for key in ["move", "air_move", "land_move", "up", "down"]:
 		assert(not part.has(key) or moves.has(part[key]), "Move %s goes on to an unknown move" % m)
 	assert(not part.has("at") or poses.index.has(part.at), "Move %s uses an unknown body point" % m)
 	for key in ["aim_clip", "air_aim_clip"]:

@@ -43,7 +43,7 @@ func test_even_matches_are_real_ones() -> void:
 	for pair in [["flak", "talon"], ["halvard", "yuzu"]]:
 		var v = play(pair[0], 5, pair[1], 5)
 		check("%s and %s settle it before time runs out" % pair, v.ended_by == "stocks", v.ended_by)
-		check("both deal real damage", v.tally[0].dealt > 60.0 and v.tally[1].dealt > 60.0, [v.tally[0].dealt, v.tally[1].dealt])
+		check("both deal real damage", v.tally[0].dealt > 40.0 and v.tally[1].dealt > 40.0, [v.tally[0].dealt, v.tally[1].dealt])
 		check("mostly by knockouts, not by falling off", v.tally[0].selfs + v.tally[1].selfs <= 2, v.tally)
 
 

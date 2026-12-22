@@ -91,7 +91,7 @@ func meet() -> void:
 		if not p.kind in SMALL:
 			continue
 		for q in world.fighters:
-			if q.index != p.owner and q.hitboxes.any(func(h): return not h.box.get("grab", false) and _touches(p, h.from, h.to, h.box.radius)):
+			if q.index != p.owner and q.hitboxes.any(func(h): return not world.is_harmless(h.box) and _touches(p, h.from, h.to, h.box.radius)):
 				gone.append(p.id)
 		for q in list:
 			if q.owner != p.owner and _touches(p, Vector2(q.px, q.py), Vector2(q.x, q.y), q.box.radius):

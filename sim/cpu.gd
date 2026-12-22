@@ -14,7 +14,7 @@ const BEST := 9
 const GROUND := {
 	"jab": [0.0, 0.0, 0, 0, Pad.ATTACK], "ftilt": [0.55, 0.0, 0, 0, Pad.ATTACK], "utilt": [0.0, 0.58, 0, 0, Pad.ATTACK], "dtilt": [0.0, -0.58, 0, 0, Pad.ATTACK],
 	"fsmash": [0.0, 0.0, 1, 0, 0], "usmash": [0.0, 0.0, 0, 1, 0], "dsmash": [0.0, 0.0, 0, -1, 0], "grab": [0.0, 0.0, 0, 0, Pad.GRAB],
-	"sspecial": [1.0, 0.0, 0, 0, Pad.SPECIAL], "dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL],
+	"nspecial": [0.0, 0.0, 0, 0, Pad.SPECIAL], "sspecial": [1.0, 0.0, 0, 0, Pad.SPECIAL], "dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL],
 }
 const AIR := {
 	"nair": [0.0, 0.0, 0, 0, Pad.ATTACK], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0],
@@ -105,7 +105,7 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 		w.step([press(how, 1) if i == 0 else Pad.new()])
 		if i == 0:
 			note.end = f.move.get("iasa", 0)
-		if f.move.is_empty() or i > 40 and f.hitboxes.is_empty():
+		if f.move.is_empty() or i > 40 and note.first > 0 and f.hitboxes.is_empty():
 			break
 		if in_air:
 			from = Vector2(f.x, f.y)
@@ -116,10 +116,12 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 			if note.first == 0:
 				note.first = i + 1
 			note.last = i + 1
-			if h.box.get("damage", 0.0) > note.damage:
-				note.damage = h.box.damage
-				note.kbg = h.box.get("kbg", 0.0)
-				note.bkb = h.box.get("bkb", 0.0)
+			# What feels its way to somebody counts as the blow that follows.
+			var blow: Dictionary = character.moves[f.move.strike.move].hitboxes[0] if h.box.get("touch", false) else h.box
+			if blow.get("damage", 0.0) > note.damage:
+				note.damage = blow.damage
+				note.kbg = blow.get("kbg", 0.0)
+				note.bkb = blow.get("bkb", 0.0)
 	note.reach = reach
 	if note.first > 0:
 		into[name] = note
@@ -353,7 +355,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 		# Did not see the chance.
 		return null
 	var how: Array = GROUND[best] if f.grounded else AIR[best]
-	if f.grounded and best_side != f.facing and best in ["jab", "grab", "dtilt", "usmash", "dsmash", "dspecial"]:
+	if f.grounded and best_side != f.facing and best in ["jab", "grab", "dtilt", "usmash", "dsmash", "nspecial", "dspecial"]:
 		# These do not turn him around, so he turns first.
 		_script.append(press(how, best_side))
 		return Pad.make(0.45 * best_side, 0)

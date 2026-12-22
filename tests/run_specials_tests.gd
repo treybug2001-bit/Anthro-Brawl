@@ -54,13 +54,7 @@ func test_inputs() -> void:
 	check("a flick up begins a jump", f.state == "jumpsquat", f.state)
 	both(Pad.make(0, 1, B))
 	check("...and special a frame later is still Vanish", f.move_id == "uspecial", f.label())
-	for other in ["talon"]:
-		who = other
-		for way in WAYS.values():
-			fresh()
-			go(way.x, way.y, B, 3)
-			check("%s has no specials yet" % other, f.move.is_empty(), f.label())
-	who = "yuzu"
+
 
 
 # --- Needle Storm ---

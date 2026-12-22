@@ -28,6 +28,10 @@ Halvard, alone: Gatebreaker. Hold to wind it up, let go to strike. Eats shields
 Halvard, side: Pack Hunt. Again and again, up to four cuts. Up or down picks the next one
 Halvard, up: Moonrise. Strongest as he takes off. The stick leans it, or turns him around first
 Halvard, down: Bite Back. Hit him while he waits, and it comes back harder
+Talon, alone: War Eagle. Slow and huge. Pull back early to turn it around
+Talon, side: Shock Charge. Touching someone sets off an uppercut, or a hammer in the air
+Talon, up: Airlift. Catches on the way up, shields or not. After a catch he can do it again
+Talon, down: Dive Bomb. Slides on the ground, dives in the air and shakes the floor
 
 [color=#ffd159]SHIELD AND GRAB[/color]
 Shield: hold LT, RT or LB, or J / L. Tilt it with the stick. Jump or grab out of it at once
@@ -44,7 +48,10 @@ Crouch as you are hit: a third less knockback. Keep holding down to stay grounde
 Tech: tap shield up to 20 frames before the floor, a wall or a ceiling. A side rolls
 Up while teching a wall leaps off. Lying down: a side rolls, up stands, attack kicks
 
-[color=#ffd159]DEBUG[/color]
+[color=#ffd159]MATCH[/color]
+Enter / Start pauses. The pause menu leads back to the fighters and the title
+
+[color=#ffd159]TRAINING ONLY[/color]
 P / Enter / Start  pause    N / Back  next frame    R  reset positions    H  this panel
 1  boxes    2  state    3  input    4  value editor    0  last hit    T  training dummy
 5  input buffer    6  tap jump    7  smooth drawing    8  second fighter    9  character"""

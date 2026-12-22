@@ -19,6 +19,11 @@ extends RefCounted
 ##   answer  that move: it gives back what he was dealt, and more
 ##   hop     catches his fall in the air, once in a jump. "first" does it with a little lift
 ##   step    a step forward on a set frame, unless somebody is already as close as "keep"
+##   strike  a rush that feels somebody with its "touch" boxes turns into this blow
+##   snatch  a grab in the air, which goes straight on to this throw
+##   haul    carries whoever he holds up with him until the throw lets go
+##   about   the stick pulled back early on turns him around
+## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor.
 
 ## How far each needle of a throw strays, as a share of the most.
 const FAN := [0.0, 1.0, -1.0, 0.5, -0.5, 0.0]
@@ -170,6 +175,10 @@ func run() -> bool:
 		_vanish(m.vanish)
 	if m.has("rush"):
 		_rush(m.rush)
+	if m.has("about") and not _asked and f.state_frame >= m.about.from_frame and f.state_frame <= m.about.until_frame and f.pad.x * f.facing <= -m.about.stick:
+		# Once in a move.
+		_asked = true
+		f.facing = -f.facing
 	if m.has("step") and f.grounded and f.state_frame == m.step.step_frame:
 		# Walking on under somebody he has just lifted would put them behind him.
 		f.vx = 0.0 if _is_close(m.step.get("keep", 0.0)) else f.facing * maxf(f.vx * f.facing, m.step.speed)
@@ -210,6 +219,10 @@ func steer() -> bool:
 		return false
 	if f.grounded:
 		return false
+	if m.has("haul") and f.state_frame <= m.haul.until_frame:
+		f.vx = move_toward(f.vx, 0.0, m.haul.brake)
+		f.vy = m.haul.speed
+		return true
 	if m.has("leap") and m.leap.has("speed"):
 		if f.state_frame < m.leap.leap_frame:
 			_hover(m.leap)
@@ -522,6 +535,9 @@ func flying() -> bool:
 func _rush(r: Dictionary) -> void:
 	if f.state_frame == r.go_frame:
 		way = Vector2(f.facing, 0.0)
+		if r.has("air_angle") and not f.grounded:
+			var down := deg_to_rad(r.air_angle)
+			way = Vector2(cos(down) * f.facing, sin(down))
 		if r.has("stick"):
 			var stick := Vector2(f.pad.x, f.pad.y)
 			# Without a direction he goes straight up.
@@ -547,6 +563,30 @@ func _rush(r: Dictionary) -> void:
 		if rushing == 0:
 			f.vx = way.x * r.carry
 			f.vy = 0.0 if f.grounded else way.y * r.carry
+
+
+## Feels somebody: the charge becomes the blow it was meant for, and keeps some of its speed.
+func strike() -> void:
+	var r: Dictionary = f.move.strike
+	f.vx = f.facing * (r.carry if f.grounded else r.air_carry)
+	f.vy = 0.0
+	_go_on(r.move if f.grounded else r.air_move, 0)
+
+
+## Has somebody in the air. The throw starts at once.
+func snatch() -> void:
+	f._choose(f.move.snatch.move)
+	f.change_state("air_throw", 0)
+
+
+## Dives into the floor. Returns true when that is a blow of its own.
+func slam() -> bool:
+	if not f.move.get("rush", {}).has("land_move") or f.state_frame < f.move.rush.go_frame:
+		return false
+	f.vx *= f.move.rush.land_carry
+	f._choose(f.move.rush.land_move)
+	f.change_state("attack", 0)
+	return true
 
 
 ## How far a rush took him this frame. Its first hitbox starts from where he stood, so it skips nobody close to him.
