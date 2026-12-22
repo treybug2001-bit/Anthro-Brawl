@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 // Soft cloud layer under the stage, fading out before its own edges.
 
-uniform vec3 lit : source_color = vec3(0.96, 0.74, 0.62);
-uniform vec3 shade : source_color = vec3(0.40, 0.36, 0.52);
+uniform vec3 lit : source_color = vec3(0.98, 0.82, 0.68);
+uniform vec3 shade : source_color = vec3(0.35, 0.46, 0.54);
 uniform float seed = 0.0;
 uniform float speed = 0.02;
 uniform float deep = 1.0;   // the quad is this many times taller than the cloud bank, all of it below

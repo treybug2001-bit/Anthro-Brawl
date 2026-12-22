@@ -134,7 +134,7 @@ func _light_claws() -> void:
 	if not fighter.character.poses.index.has("claw.R"):
 		return
 	_claw_light = OmniLight3D.new()
-	_claw_light.light_color = Color(0.62, 0.22, 1.0)
+	_claw_light.light_color = Color(0.90, 0.22, 0.95)
 	_claw_light.light_energy = 0.8
 	_claw_light.omni_range = 0.75
 	_skeleton.add_child(_claw_light)

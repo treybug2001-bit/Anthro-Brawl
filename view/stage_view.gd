@@ -93,7 +93,7 @@ func _add_clouds(z: float, y: float, size: Vector2, shader_seed: float, speed: f
 	mat.set_shader_parameter("speed", speed)
 	mat.set_shader_parameter("deep", CLOUD_DEPTH)
 	if z > 0.0:
-		mat.set_shader_parameter("lit", Color(0.80, 0.62, 0.62))
+		mat.set_shader_parameter("lit", Color(0.80, 0.70, 0.62))
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size.x, size.y * CLOUD_DEPTH)
 	quad.material = mat

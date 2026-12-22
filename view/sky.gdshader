@@ -1,10 +1,10 @@
 shader_type sky;
 // Dusk sky with a low sun and drifting cloud banks.
 
-uniform vec3 zenith : source_color = vec3(0.13, 0.20, 0.40);
-uniform vec3 middle : source_color = vec3(0.36, 0.38, 0.58);
-uniform vec3 horizon : source_color = vec3(0.93, 0.58, 0.38);
-uniform vec3 below : source_color = vec3(0.42, 0.36, 0.50);
+uniform vec3 zenith : source_color = vec3(0.10, 0.27, 0.42);
+uniform vec3 middle : source_color = vec3(0.33, 0.52, 0.60);
+uniform vec3 horizon : source_color = vec3(0.97, 0.68, 0.42);
+uniform vec3 below : source_color = vec3(0.36, 0.48, 0.54);
 uniform vec3 sun_dir = vec3(0.45, 0.10, -0.88);
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
@@ -27,7 +27,7 @@ void sky() {
 	float bank = fbm(p + vec2(TIME * 0.006, 0.0));
 	float cover = smoothstep(0.48, 0.80, bank) * smoothstep(0.42, 0.05, abs(h - 0.12));
 	float lit = fbm(p + vec2(0.18, 0.35) + vec2(TIME * 0.006, 0.0));
-	vec3 cloud = mix(vec3(0.99, 0.78, 0.62), vec3(0.50, 0.42, 0.56), smoothstep(0.35, 0.72, lit));
+	vec3 cloud = mix(vec3(1.0, 0.84, 0.66), vec3(0.45, 0.53, 0.58), smoothstep(0.35, 0.72, lit));
 	c = mix(c, cloud, cover * 0.7);
 	COLOR = c;
 }

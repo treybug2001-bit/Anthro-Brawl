@@ -43,6 +43,9 @@ func _ready() -> void:
 	_meshes.brass = _star(6, 0.25, Color(1.0, 0.80, 0.30))
 	_meshes.gilt = _star(20, 0.97, Color(0.95, 0.55, 0.10), 0.80)
 	_meshes.halo = _star(20, 0.97, Color(0.42, 0.10, 0.80), 0.80)
+	# Yuzu's: pinker than the sword's.
+	_meshes.spark = _star(6, 0.25, Color(1.0, 0.58, 0.95))
+	_meshes.aura = _star(20, 0.97, Color(0.78, 0.06, 0.66), 0.80)
 	_meshes.flash = _star(5, 0.34, Color(1.0, 0.66, 0.16))
 	_meshes.blaze = _star(20, 0.97, Color(1.0, 0.36, 0.05), 0.84)
 	_meshes.puff = _star(20, 0.97, Color(0.92, 0.95, 1.0), 0.90)
@@ -140,8 +143,8 @@ func tick() -> void:
 					_spawn("halo", at, 3.0 + e.damage * 0.30, 14)
 				if e.electric:
 					# The end of the chain stings.
-					_spawn("point", at, 4.2)
-					_spawn("halo", at, 3.6)
+					_spawn("spark", at, 4.2)
+					_spawn("aura", at, 3.6)
 				if e.lethal:
 					_storms.append({"at": at, "angle": atan2(sin(deg_to_rad(e.angle)), cos(deg_to_rad(e.angle)) * e.side), "age": 0})
 			"shield":
@@ -173,9 +176,9 @@ func tick() -> void:
 				# At the hand as drawn, which is turned toward the camera a little.
 				var hand: Vector3 = main.fighter_views[e.fighter].bone("hand.L").origin / main.world_scale()
 				at = Vector2(hand.x, hand.y)
-				_spawn("point", at + Vector2(0.0, 2.5), 2.8 if e.full else 1.6, 11 if e.full else 7)
+				_spawn("spark", at + Vector2(0.0, 2.5), 2.8 if e.full else 1.6, 11 if e.full else 7)
 				if e.full:
-					_spawn("halo", at + Vector2(0.0, 2.5), 2.6, 11)
+					_spawn("aura", at + Vector2(0.0, 2.5), 2.6, 11)
 			"wound":
 				# A flash at the point of the sword each time the blow has got heavier.
 				var point: Vector3 = main.fighter_views[e.fighter].blade_light.at(1.0) / main.world_scale()
@@ -197,7 +200,7 @@ func tick() -> void:
 			"needle_stuck":
 				_spawn("clash", at, 1.5, 7)
 			"needle_gone":
-				_spawn("point", at, 1.0, 7)
+				_spawn("spark", at, 1.0, 7)
 			"shot":
 				_spawn("flash", at + Vector2(e.side * 1.6, 0.0), 3.0, 3)
 				_spawn("hit", at + Vector2(e.side * 0.8, 0.0), 1.7, 2)

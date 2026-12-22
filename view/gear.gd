@@ -6,8 +6,8 @@ const NEEDLE_LENGTH := 5.2
 const NEEDLE_WIDTH := 0.80
 const STREAK := 11.0
 const STUCK_FRAMES := 48
-const VIOLET := Color(0.62, 0.26, 1.0)
-const PALE := Color(0.93, 0.84, 1.0)
+const VIOLET := Color(0.92, 0.22, 0.94)
+const PALE := Color(1.0, 0.86, 0.98)
 ## A bullet leaves a hot streak: [length, width, colour], from the glow to the core.
 const TRACER := [[17.0, 2.1, Color(1.0, 0.22, 0.04, 0.55)], [11.0, 1.15, Color(1.0, 0.62, 0.12, 0.95)], [6.5, 0.55, Color(1.0, 0.98, 0.80, 1.0)]]
 

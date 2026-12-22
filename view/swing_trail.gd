@@ -9,10 +9,10 @@ const SMOOTH := 4
 const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand"}
 ## A sword cuts a dark purple swath that gets lighter toward the point. Across the ribbon, from hilt to point: [place, colour].
 const SWORD := [[0.0, Color(0.10, 0.0, 0.26, 0.0)], [0.22, Color(0.12, 0.0, 0.32, 0.90)], [0.66, Color(0.20, 0.0, 0.48, 0.96)], [0.90, Color(0.50, 0.20, 0.88, 0.97)], [1.0, Color(0.88, 0.72, 1.0, 1.0)]]
-## Three claws leave three bright violet scratches with a haze between them.
-const CLAWS := [[0.0, Color(0.42, 0.06, 1.0, 0.0)], [0.08, Color(0.52, 0.14, 1.0, 0.95)], [0.20, Color(0.80, 0.55, 1.0, 1.0)], [0.27, Color(0.42, 0.06, 1.0, 0.22)],
-	[0.40, Color(0.42, 0.06, 1.0, 0.22)], [0.46, Color(0.55, 0.18, 1.0, 0.95)], [0.58, Color(0.86, 0.66, 1.0, 1.0)], [0.65, Color(0.42, 0.06, 1.0, 0.22)],
-	[0.78, Color(0.42, 0.06, 1.0, 0.22)], [0.84, Color(0.60, 0.24, 1.0, 0.95)], [0.96, Color(0.97, 0.88, 1.0, 1.0)], [1.0, Color(0.70, 0.40, 1.0, 0.0)]]
+## Three claws leave three bright scratches with a haze between them, in a pinker violet than the sword.
+const CLAWS := [[0.0, Color(0.72, 0.04, 0.80, 0.0)], [0.08, Color(0.86, 0.10, 0.88, 0.95)], [0.20, Color(1.0, 0.62, 0.96, 1.0)], [0.27, Color(0.78, 0.05, 0.82, 0.22)],
+	[0.40, Color(0.78, 0.05, 0.82, 0.22)], [0.46, Color(0.90, 0.14, 0.90, 0.95)], [0.58, Color(1.0, 0.72, 0.97, 1.0)], [0.65, Color(0.78, 0.05, 0.82, 0.22)],
+	[0.78, Color(0.78, 0.05, 0.82, 0.22)], [0.84, Color(0.94, 0.20, 0.92, 0.95)], [0.96, Color(1.0, 0.90, 0.99, 1.0)], [1.0, Color(0.96, 0.40, 0.94, 0.0)]]
 
 var main
 var fighter
