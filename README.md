@@ -1,9 +1,7 @@
-# Platform Fighter Prototype: stage 2, step 5, plus Halvard's, Talon's and Yuzu's moves and the specials of Yuzu, Flak and Halvard
+# Platform Fighter
 
-A 2.5D platform fighter: 3D models and stage, with all play on a flat plane. Four characters,
-one stage, full movement, debug tools, and all five parts of combat: ground attacks with the hit sequence,
-aerials, DI, SDI and crouch canceling, shields and grabs, then techs. All four have full movesets, and Yuzu, Flak and
-Halvard have their four special moves.
+A 2.5D platform fighter: 3D models and stage, with all play on a flat plane. Four characters, one stage, real matches
+against a friend or the computer, and a training mode with a dummy and every number on screen.
 
 | Character | Role | Who |
 |---|---|---|
@@ -12,8 +10,19 @@ Halvard have their four special moves.
 | Marshal Talon | Heavy rushdown | Eagle, high ranking officer |
 | Yuzu | Light, quick combo fighter, after Sheik in Melee | Capybara ninja |
 
-Press 9 to change character. Set `character` in `data/settings.json` to choose who you start as.
-Press H in the game for controls.
+All four have full movesets and four special moves. Controls are in the game, on the title and in the pause menu.
+
+## Matches
+
+- The usual rules are 3 stocks and 8 minutes. Rules on the title, or R or Y on the fighter select, changes them:
+  stocks 1 to 10 or endless, timer 1 to 20 minutes or off, what happens when time runs out, single match, best of 3 or best of 5,
+  starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
+- When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%.
+  The rules can also send every tie on stocks to sudden death.
+- Fighter select: left and right choose, Enter or A picks. Then you pick the computer's fighter too, and up and down set its level, 1 to 9.
+  A second person takes the right side by pressing A on another gamepad. Only one of you can play on the keyboard.
+- Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
+- The keys for testing (boxes, frame step, value editor and so on) work in training only.
 
 ## Layout
 
@@ -24,13 +33,14 @@ Press H in the game for controls.
 | `view/` | 3D drawing, camera, device input, debug tools. Reads the simulation, never drives it |
 | `models/` | Characters and stage, exported from Blender |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
+| `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
 
 Opening the project in the Godot editor once imports the models. From the command line:
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, Halvard's, Talon's and Yuzu's moves, his specials, Flak's and Halvard's specials, drawing, camera, random play):
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, the computer player, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combat_tests.gd
@@ -42,8 +52,12 @@ Run the tests (movement, combat, shields and grabs, techs, Halvard's, Talon's an
     Godot_console.exe --headless --path . --script res://tests/run_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flak_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last to run a third of the tests, so the thirds can run side by side.
@@ -89,14 +103,17 @@ damage, angle and knockback, which hand holds them (`grip`) and which half of th
 `pummel` holds a pummel's frame and damage.
 
 Specials are moves too, named `nspecial`, `sspecial`, `uspecial` and `dspecial` (Flak's is `shine`). What they do beyond hitting is a
-record in the move: `stock`, `needles`, `chain`, `vanish`, `leap`, `follow`, `bounce`, `shots`, `rush`, `reflect`, `wind`, `wound`, `counter`, `answer`, `hop` or `step`. `sim/specials.gd`
+record in the move: `stock`, `needles`, `chain`, `vanish`, `leap`, `follow`, `bounce`, `shots`, `rush`, `reflect`, `wind`, `wound`, `counter`, `answer`, `hop`, `step`,
+`strike`, `snatch`, `haul` or `about`. `sim/specials.gd`
 explains and runs them. Things in flight live in `sim/projectiles.gd`. `view/gear.gd` draws needles, chain and shots, `view/gale.gd` the wind of
-the roll, and `view/burner.gd` the fire. A character without such a move does nothing on that button.
+the roll, and `view/burner.gd` the fire. `view/war_eagle.gd` draws the golden eagle
+around Talon in every move with `"effect": "eagle"`. A character without such a move does nothing on that button.
 `pull` in a chain says which hit hooks the target (`hit`), where it ends up (`to`, forward and up from him), in how many `frames`, how much
 knockback that counts as, how far DI can `steer` it in degrees, the `hop` it gets at the end, and the `move` he goes on with.
 `follow` with `"early": true` remembers a press made before its time, and `up` and `down` name the moves the stick can choose instead.
 `trail_frames` is how long the mark of a sword stays in sight, and `blend_frames` how quickly a move takes over from the pose before it.
 `blade` in a character file says where the sword is in his hand. `view/blade_light.gd` lights it. In a pose, `both` puts the left hand on it too.
+A hitbox with `"touch": true` hurts nobody: it only sets off the move named in `strike`. `sounds` in a move is a list of frames and names.
 `"flinch": false` on a hitbox makes it only do damage. `"ahead": true` sends the target the way the attacker faces, even once he has passed.
 
 Flak's hands come in two shapes each, open and fist, and he has a pistol. `fist.L`, `fist.R` and `gun` in a pose choose between them, and `point.L`
@@ -138,7 +155,8 @@ Your table gives six values for each of the first three characters. Everything e
 - Any dash reversal is instant. There is no one-frame turn first.
 - Shield cannot start during initial dash or skid. It can from a run.
 - Analog triggers count as a full press at 35%.
-- The optional buffer covers jump, shield and air dodge buttons, not stick flicks.
+- Presses up to 4 frames too early still count (`input_buffer_frames`, also under Options, 0 to 9). It covers jump, shield and air dodge
+  buttons, not stick flicks. Attacks are not buffered.
 
 **Air dodge**
 - It decays for 29 frames, then gravity returns until helpless fall at frame 50. Intangible on frames 4-29.
@@ -344,7 +362,7 @@ Your table gives six values for each of the first three characters. Everything e
 - His special moves came later and have their own section below.
 
 **Marshal Talon's moves**
-- You gave no numbers for him, so all of them are mine: a heavy who hits hard at arm's length. No projectile, no special move.
+- You gave no numbers for him, so all of them are mine: a heavy who hits hard at arm's length. No projectile. His specials have their own section below.
 - He boxes and kicks in boots, and his wings open and beat with every blow. Every attack is led by hips and back, his eyes stay
   on the target, and his neck obeys the same limits as Halvard's. Up air is a flip and back air looks behind him.
 - His gloves are fists now, not open hands. That changed his model everywhere, also when he only stands or runs.
@@ -432,7 +450,26 @@ Your table gives six values for each of the first three characters. Everything e
 - KO percents from mid-stage without DI, on Flak, with the tip and without: Gatebreaker 120 and 185 on a tap, 90 and 135 held for a second, 60 and 95
   full. Last cut ahead 100 and 165, up 115 and 160. Moonrise 165 and 225. Bite Back 165 and 195 after a hit of 12. His forward smash, to
   compare: 80 and 145. The figures that stood here before were far too low: they counted targets that drifted off stage without recovering.
-- Talon has no special moves.
+
+**Marshal Talon's specials**
+- They follow Captain Falcon, who plays the closest to a heavy that never stops coming at you. Names and numbers are mine.
+- War Eagle: hits on frame 52 for 25 to 27. Pull the stick back in the first quarter second to turn it around. It KOs from
+  30% on Flak and 40% on Talon from mid-stage, and any hit stops it. In the air he sinks slowly, and landing does not interrupt it.
+- Shock Charge: he runs about 55 units. Touching someone, or a shield, sets off an uppercut for 9 that never KOs but leaves him 10 to 40 frames
+  ahead, enough for an aerial. In the air it is a hammer straight down for 10, which can be meteor canceled. In the air, a miss leaves him helpless.
+- Airlift: a leap that grabs from frame 13 to 36, through shields too. He carries them up, kicks them away for 15, and is free
+  to act or to do it again. Without a catch he is helpless, and can take the ledge from frame 24. KOs from about 120 to 140%.
+- Dive Bomb: on the ground a sliding kick, 14 early and 10 late. In the air he dives at 50 degrees, and landing shakes the floor on
+  both sides for 10. A hit at 0% leaves him about 13 frames behind, so it is a risk early on.
+
+**Matches**
+- My choices: the count of three before each match, 2 seconds of safety after coming back on a platform of light, sudden death at 300%, a knockout
+  credited to whoever hit the victim within the last 5 seconds, and the winner's screen with knockouts, damage and longest combo.
+- With the same fighter on both sides, the right one wears other colors. P1 and P2 tags follow both.
+- The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
+  less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
+- All sounds are made by a script. There is no music.
+- The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
@@ -451,7 +488,7 @@ Your table gives six values for each of the first three characters. Everything e
 - A knockout sends a plume of fire in from the exact spot where the fighter crossed the blast line. It lasts 58 frames
   and is only a picture: it hits nobody.
 - Slow motion waits 4 ticks per frame in the freeze and 3 for the next 8 frames. The simulation is identical with it
-  on or off. There are no stocks yet, so it plays on every sure KO. Once there are, it should be the last stock only.
+  on or off. In a match it plays only on the hit that decides it, in training on every sure KO.
 
 **Camera** (`view/camera_rig.gd`, sizes under "Camera (looks only)" in the editor)
 - It follows both fighters. The view is at least 134 units tall (`camera_near_height`; it was fixed at 102), so two
@@ -466,344 +503,37 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: special moves for Talon, and stocks.
+Not in yet: music, more stages, more than two fighters at once, and online play.
 
 ## Checklist
 
-Pause with P, step with N. "Last states" on the left lists how many frames each state lasted.
+These need your eyes, ears and hands. What can be measured is in the automated tests.
 
-Numbers are for Flak, except in the lists of the other characters.
+**Matches**
+- [ ] Title, Versus, pick two fighters, play a whole match. Is anything on screen in the way, or missing?
+- [ ] Is 3 stocks and 8 minutes the right length? How long does one take you?
+- [ ] Change the rules and play again: 1 stock, endless, sudden death, best of 3.
+- [ ] Coming back after a knockout: enough safety, or too much?
+- [ ] The computer at 3, 5, 7 and 9: is there a level that gives you a good fight? What does it do that feels dumb or unfair?
+- [ ] The slow motion on the last hit: right, or too long?
 
-### Halvard the agent, Flak's wind and fist, Yuzu's chain
+**Talon's specials** (B on a gamepad, I on the keyboard)
+- [ ] War Eagle: is it worth waiting for? Turn it around by pulling back early.
+- [ ] Shock Charge, then a jump and an aerial. Does the combo come easily? Then the hammer in the air.
+- [ ] Airlift next to someone, someone in the air, and someone shielding. Then use it to get back to the ledge: far enough, or too far?
+- [ ] Dive Bomb on the ground, from a full hop, and toward the ledge from outside.
+- [ ] Do they look like him? Is the golden eagle too much, or does it hide what is happening?
+- [ ] All of it facing left.
 
-Press 9 to change character, and T for the dummy. Special is B on a pad and I on the keyboard.
+**Sound**
+- [ ] Hits, swings, jumps, shields, knockouts and menus. I could not listen to any of it: which ones sound wrong, too loud or too much alike?
 
-- [ ] Halvard standing, walking and running, facing both ways: suit, tie, sunglasses, sword. Is he the agent you had in mind?
-- [ ] His hand on the hilt: pause with P and step with N through a few attacks. Fist closed round the grip, wrist straight, sword always the same size?
-- [ ] All tilts, smashes and aerials: one long cut, then a held finish. Close enough to Marth? Does one of them still look stiff, or held too long?
-- [ ] His specials again: Gatebreaker, the four cuts with W and S, Moonrise, Bite Back.
-- [ ] Forward smash from right next to the dummy and from sword's length: the tip bonus comes only at the far end now.
-- [ ] Do the jacket or his tail go through his legs anywhere?
-- [ ] Flak: W and I, then hold D, or D and W, or A: his fist and body point where he flies, facing right and left.
-- [ ] Flak: D and I. Wind winds round him, then a twisting tunnel, long gusts and dust stay behind. Strong enough? Too much to see through?
-- [ ] Yuzu standing still, both ways: the shoulder plates lie on the shoulders without cutting in.
-- [ ] Yuzu: D and I next to the dummy or a chain's length away. The second hit pulls it in. Then Shift + W + U, U, or W + U: true combo.
-- [ ] The same at 0, 60 and 130%, with the dummy's DI in and out, and against its shield. Is it too easy to get, or does the target land too close or far?
+**Feel**
+- [ ] With the buffer at 4, does the game do what you meant more often, or does it ever jump when you did not want to?
+- [ ] The teal sky: does Halvard's sword trail stand out now? Are Yuzu's colors still his?
 
-### Halvard's specials
-
-Press 9 until you are Halvard, and T for the dummy. Special is B on a pad and I on the keyboard.
-
-- [ ] Tap I: a big cut from above. Hold it: purple light gathers on the blade and flashes every half second.
-- [ ] Hold it to the end, also against a dummy that shields: the shield breaks.
-- [ ] D and I, then tap I three more times: four cuts, "true combo" in the hit panel. Then just mash I.
-- [ ] The same with W held after the first cut, then with S held. Mix them. Does the stick pick what you meant?
-- [ ] The same with the dummy's DI and SDI on "In, toward attacker": it should never end up behind you.
-- [ ] D and I in the air: a small lift the first time only.
-- [ ] W and I next to the dummy, and again with the tip. Then below the ledge, leaning toward the stage: far enough, or too far?
-- [ ] "Hits you with" a jab or a smash, then S and I just before it lands: ring, freeze, and it comes back harder.
-- [ ] Does he look like a swordsman in all of them, wrist straight, whole body behind it?
-- [ ] All of it facing left. Does his head or a pose look wrong anywhere?
-- [ ] Which one is too strong, and which too weak?
-
-### Flak's stance, run, ears and specials
-
-Press 9 until you are Flak, and T for the dummy. Special is B on a pad and I on the keyboard.
-
-- [ ] Stand still, facing right, then left: the same stance both ways, chest to you?
-- [ ] Turn back and forth, also in a run: does the change of side look clean?
-- [ ] Walk, dash, run, skid, crouch: do they fit the stance?
-- [ ] Watch the ears: run, stop, jump, double jump, fast fall. Too loose, too stiff, or right?
-- [ ] Tap I: one shot, 3%, the dummy does not flinch. Hold I: a shot every 9 frames.
-- [ ] Short hop and I at once: two shots before he lands.
-- [ ] D and I: Barrel Roll through the dummy, which flies up ahead of him. I again during it cuts it short.
-- [ ] The same toward an edge on the ground: he stops there. In the air: he is helpless afterwards.
-- [ ] W and I, then hold a direction before he takes off. All directions, and none at all.
-- [ ] Stand next to the dummy and use W and I: the fire burns it a few times first.
-- [ ] Walk off the stage, use both jumps, then get back with Afterburner, and with Barrel Roll. Far enough, or too far?
-- [ ] Dummy as Yuzu, "Hits you with" on neutral special: S and I as the needles arrive sends them back.
-- [ ] Speed and damage of the shots: annoying in a good way, or too much?
-- [ ] Talon's neutral air on Flak from up close: both punches land.
-
-### Yuzu's specials
-
-Press 9 until you are Yuzu, and T for the dummy. Special is B on a pad and I on the keyboard.
-
-- [ ] Hold I: needles appear between his fingers one by one, with a ring at six. Let go: all six fly.
-- [ ] Hold I for three needles, tap J. Three marks stay next to his percent. Tap I: those three fly.
-- [ ] The same in the air: he throws them down at 45 degrees. They stick in platforms.
-- [ ] Range, speed and damage of the needles: annoying in a good way, or too much?
-- [ ] Hold D and I: the chain shoots out. Keep I held and circle the stick, or press W, A, S and D: it follows like a whip.
-- [ ] Hit the dummy with the end (5, sparks) and with the middle (3). Let it hang still: it does nothing.
-- [ ] W and I, then hold a direction before he disappears. Eight directions, and none at all.
-- [ ] Walk off the stage, use both jumps, W and I, then toward the ledge: he grabs it. Is it far enough, or too far?
-- [ ] Stand next to the dummy and use Vanish: the flash hits for 12.
-- [ ] S and I from about three body widths away: he somersaults and kicks. Press U during the leap: he kicks sooner.
-- [ ] After that kick lands, hold toward the dummy and press U again: a second kick. Does the bounce feel good?
-- [ ] The same on a dummy that shields: he bounces off.
-- [ ] "Hits you with" while the dummy is Yuzu now has all four. Knock its needles down with an attack.
-- [ ] All of it facing left. Does his head or a pose look wrong anywhere?
-- [ ] Halvard's and Talon's moves: nothing about them should be different, but for the one frame of Talon's neutral air.
-
-### Yuzu's moves
-
-Press 9 until you are Yuzu, and T for the dummy. Tilts are Shift + a direction + U, smashes a direction and U together.
-
-- [ ] Stand, crouch, run and jump, facing both ways. Is this the capybara from your picture, in the style of this game?
-- [ ] The ribbons swing behind his head and the claws glow violet, on his hand and on whatever is next to it.
-- [ ] Movement: light and floaty next to Flak, high full hop, quick on the ground. Does it feel like Sheik?
-- [ ] Every attack: U, the three tilts, the three smashes, U in a run, and the five aerials. Does one look stiff, or his head wrong?
-- [ ] The same facing left.
-- [ ] Claw attacks (forward air, dash attack, up smash) leave three violet stripes, kicks a pale streak.
-- [ ] Forward smash next to the dummy and two body widths away: both kicks hit, 2 hits in the panel.
-- [ ] Up smash right under the dummy: 17 damage and SWEETSPOT. With it at his side: 13.
-- [ ] Up tilt with the dummy in front, then the same distance behind: his foot covers both sides.
-- [ ] Shift + W + away from the dummy + U: he turns around first.
-- [ ] Short hop, forward + U: the slash is out almost at once. Several in a row across the stage.
-- [ ] Down air from a short hop: he drops on it with one leg straight down.
-- [ ] O, then U: a stab with the claws for 3. Then D, A, W or S: four throws. Down throw, then jump and neutral air.
-- [ ] Get knocked down and press U: a kick in front, then one behind.
-- [ ] Forward smash KOs Flak from about 125%. Too weak, or right for him?
-- [ ] "Hits you with" while the dummy is Yuzu: he uses his own attacks. It still turns into Flak for Shine.
-
-### Marshal Talon's moves
-
-Press 9 until you are Talon, and T for the dummy. Tilts are Shift + a direction + U, smashes a direction and U together.
-
-- [ ] Every attack: U, the three tilts, the three smashes, U in a run, and the five aerials. Does he feel like the heavy?
-- [ ] Is his whole body in each of them? Is there one that still looks stiff, or one where his head or wings look wrong?
-- [ ] The same facing left.
-- [ ] His new fists while he stands, runs and shields: better than the open hands?
-- [ ] Up tilt and up smash with the dummy in front, then the same distance behind: they cover both sides.
-- [ ] Shift + W + away from the dummy + U: he turns around and claps behind him.
-- [ ] Forward smash next to the dummy: 17 damage. At the end of his leg: 20. It KOs Flak from about 70%. Too early?
-- [ ] Jump at the dummy, forward + U: both heels at full stretch do 18, with a brass star and SWEETSPOT. Too easy or too hard?
-- [ ] Short hop next to the dummy and press U on the way down: both punches hit, 2 hits in the panel.
-- [ ] Back air: he looks behind him while he hits.
-- [ ] Jump over the dummy, S + U: the fists drive it into the floor. The arms and head do not.
-- [ ] O, then U: a punch to the stomach for 3. Then D, A, W or S: four throws.
-- [ ] Up throw at 30 to 100%, jump, any aerial. Down throw, then neutral air. TRUE COMBO in the panel.
-- [ ] Dummy on shield: forward smash takes a big bite out of it, but he can be hit back.
-- [ ] Get knocked down and press U: a hook in front, then a kick behind.
-- [ ] "Hits you with" while the dummy is Talon: he uses his own attacks. It still turns into Flak for Shine.
-
-
-### Halvard's moves
-
-Press 9 until you are Halvard, and T for the dummy. Tilts are Shift + a direction + U, smashes a direction and U together.
-
-- [ ] Every attack: U, the three tilts, the three smashes, U in a run, and the five aerials. Do they feel as good as Flak's?
-- [ ] Run, facing both ways: does it still match your picture?
-- [ ] Every sword trail is dark purple and lighter at the tip, also on smashes. Dark enough? Light enough at the edge?
-- [ ] Do the attacks look like cuts now, with a straight wrist? Slow motion or stepping frame by frame shows it best.
-- [ ] Up tilt: he folds down, throws himself up with the sword and lands turned after it. Is all of him in it?
-- [ ] Up air: a backflip under the blade. Too much, or right? Try it out of a short hop too, and land in the middle of it.
-- [ ] Both of them with the dummy in front, then the same distance behind: they hit equally far on both sides.
-- [ ] All other attacks: is the wind-up and follow-through strong enough, or is there one that still looks stiff?
-- [ ] His head: does it look natural in every attack, facing left as well as right? Forward tilt, down tilt, dash attack, up smash
-      and neutral air were the worst before.
-- [ ] Back air: he looks at the target behind him while he cuts.
-- [ ] Neutral air: his whole body leans the way he faces, through both cuts.
-- [ ] Forward smash the dummy from right next to it, then from about two and a half body widths away: 14 damage, then 20
-      with a lilac star, a purple ring and TIP in the panel. The tip KOs Flak from about 80%.
-- [ ] Dummy at 40%. Down tilt next to it, jump, neutral or forward air. At 60% the same after a jab.
-- [ ] The same with the tilts. Is the tip too easy or too hard to land?
-- [ ] 1 shows the boxes: box 0 is the tip, and the red shapes stay on the sword for the whole swing.
-- [ ] Shift + W + away from the dummy + U: he turns around and cuts behind him.
-- [ ] Short hop next to the dummy and press U: both cuts hit, 2 hits in the panel.
-- [ ] Dummy at 60%. Jump over it, S + U: the tip drives it into the floor and it bounces up. Lower down, the blade does not.
-- [ ] O, then U: a headbutt for 3. Then D, A, W or S: four throws.
-- [ ] Up throw at 30 to 100%, jump, up air: TRUE COMBO. Down throw, then neutral or forward air: the same.
-- [ ] Get knocked down and press U: he spins on the floor and cuts on both sides.
-- [ ] "Hits you with" now works while the dummy is Halvard. It still turns into Flak for Shine.
-- [ ] Play Flak for a moment: his punches and kicks are now drawn exactly where they hit.
-
-### Combat, step 5
-
-Press T for the dummy. New options: Stands, Tech, On the floor, and "At the stage wall" under "Hits you with".
-
-- [ ] Dummy at 30%, forward smash it mid-stage. It lands flat, and the hit panel says "missed, no press".
-- [ ] Tech "In place", "Roll in" and "Roll out", same hit: it lands on its feet, or rolls that way, see-through while untouchable.
-- [ ] Tech "Random, or miss", same hit: read what it does and catch it. The panel says "tech chase" if it was not a true combo.
-- [ ] "Hits you with" forward smash, your percent 40. Tap J just before you land: you tech, and the panel says how many frames before.
-      Hold A or D as well: you roll.
-- [ ] Tap J twice, once far too early and once in time: no tech, "missed, locked". Tap once, more than 20 frames early: "missed" and the number.
-- [ ] Do not tech. On the floor: A or D rolls, W stands up, U kicks both ways.
-- [ ] "Hits you with" At the stage wall: stand still for a second and you are thrown at the right wall. J before you touch it: you
-      stick to it. J with W or Space held: you leap off. No J: you bounce off.
-- [ ] Stands "On the right ledge", percent 60. Walk off the right edge (Shift + D), then A + U at once: a back air into the wall.
-      With Tech on it saves itself. With Tech "Never" it bounces out, and from about 120% that kills it.
-- [ ] "On the floor" Getup attack: stand next to it after a knockdown and get kicked, or shield it.
-- [ ] 9 for Halvard and Talon: they tech, roll and get up the same way, with their own roll lengths.
-
-### Combat, step 4
-
-Press T for the dummy. Its new options are Shield, Shield health, Mash out of grabs, and the grabs under "Hits you with".
-
-- [ ] Your spec's 10 damage on shield, shieldstun 6, is in the automated tests, along with every rule below.
-- [ ] Hold J: the bubble shrinks and turns red. Let go: 15 frames of "shield_off", then "wait". J then Space, or J then O: at once.
-- [ ] Hold J and push A, S or D: the bubble moves that way. Shift + W moves it up. W alone jumps.
-- [ ] Dummy Shield "Always up". Jab it: "4.0, blocked", shieldstun 3, advantage -10, no percent. Both slide apart.
-- [ ] Forward smash it: -19, so it could punish you. Shine it: +2, so you go first. A neutral air that hits just before you land: about even.
-- [ ] Shield with your back near the edge of a platform or the stage while the dummy hits you ("Hits you with" forward smash):
-      you slide off and fall, and can jump, air dodge or attack right away.
-- [ ] Shield health 14, stand about a body's width away and down tilt (Shift + S + U): it hits the feet under the shield.
-- [ ] Shield health 5 and forward smash it: the shield bursts, the dummy flies up and lands dizzy with stars. Or hold your own J for 4 seconds.
-- [ ] O next to the shielding dummy: you grab it anyway. J + U grabs too.
-- [ ] While holding: U pummels for 3. D, A, W and S throw forward, back, up and down (facing right).
-- [ ] Run at the dummy with D held and press O: you hold it, and only a new push throws.
-- [ ] Do nothing after a grab: it gets out after 75 frames at 0%, 195 at 100%. With "Mash out of grabs" on: about 35 and 90. The panel counts it down.
-- [ ] Set the dummy's DI to In, then Out, and throw it forward: the path bends, and it still flies away from you.
-- [ ] "Hits you with" Grab and pummel: mash everything to get out. Then try to DI its four throws.
-- [ ] Up throw at 40 to 100%, then jump and neutral air or up air: TRUE COMBO, and harder once the dummy's DI is on In or Out.
-      Down throw at any percent, then neutral air or up tilt: the same, but with fewer timings that link.
-- [ ] Shield "Up after each hit": your combo is real only if the next hit lands before the bubble.
-
-### Combat, step 3
-
-Press T for the dummy. "Hits you with" makes it attack you about once a second, so you can practice on yourself.
-It changes character for that only if it does not have the attack you picked.
-
-- [ ] Your spec's hit (10 damage to 50%, weight 100, KBG 100, BKB 20) is in the automated tests: 80 / 32 / 6 / 2.4 and
-      tumble standing, 53.6 / 21 and no tumble crouching.
-- [ ] Tick the dummy's Crouch box and hit it: the panel says "crouched KB", and it is 0.67 of the standing value.
-- [ ] "Hits you with" forward tilt, your percent 30. Stand: you are launched. Hold S: you slide and stay on the ground.
-- [ ] Your percent 60. Tap W twice in the freeze: "2 inputs, 2.0 units" and "turned 4". You start where you were hit.
-- [ ] Hit the dummy from the front with its DI and SDI both on "In, toward attacker": it never ends up behind you.
-      The exception is a dash attack at low percent, which slides you under it with DI and SDI off too.
-- [ ] Your percent 80. Hold W + D in the freeze of a hit from the right: "turned 18", and you fly steeper. A + S: 18 the
-      other way, flatter. Only A or only D: 11, 9 from DI and 2 from the push. Below 80 knockback A + S keeps you on the floor instead.
-- [ ] Dummy at 110%, DI none, forward smash: "KO if no DI", lightning, and it dies. Set DI to "Best for survival": it lives.
-- [ ] Dummy at 140%, forward smash: "KO" and slow motion, whatever its DI.
-- [ ] Set the dummy's DI to Random and try to follow up on it.
-- [ ] Down air it with SDI on Out: the later hits still land.
-
-### Combat, step 2
-
-Dummy weight 100 for the numbers. In the air, attack plus a direction, or the right stick or `;` plus a direction.
-
-- [ ] Short hop each aerial and land in the middle of it: `landing_attack` lasts 6 frames for neutral air, 7 up, 8 forward
-      and down, 9 back. Pressing shield as you land changes nothing.
-- [ ] Attack 1-3 frames before landing, or land at the very end of an aerial: `landing`, 4 frames.
-- [ ] Up air: Flak is upside-down, head to the ground, and both legs kick up. The second kick is the strong one.
-- [ ] Boxes on (1): in every attack the red sticks out well past the yellow head and body.
-- [ ] Attacks land more easily, close up and at the edge of their reach. If one now feels too big, change its
-      `radius` in the editor (4).
-- [ ] Neutral air at 0%: knockback 39.8 early, less after frame 7. Back air: 45.8.
-- [ ] Hold jump and attack while rising: still a full hop. Tap jump and attack: still a short hop.
-- [ ] Fast fall and drift work during an aerial.
-- [ ] Down air onto the dummy, land, shine: TRUE COMBO.
-- [ ] Up tilt at 40%, jump, up air: both hits land.
-- [ ] Meteors: knock the dummy up, down air it with "Jump out of meteors" ticked: it jumps out 9 frames after
-      the last hit.
-      Untick `meteor_cancel` for Down air in the editor (4): now it cannot.
-
-### Ledge dodges, camera and KO fire
-
-- [ ] Fall off the right edge, then air dodge back toward the stage (A + J): Flak grabs the ledge. Also from below with W + A + J.
-- [ ] Air dodge away from the ledge: no grab. Air dodge from just above the edge onto the stage: he slides in as before.
-- [ ] Stand next to the dummy: both have room around them. Walk to the far end: both stay in the picture.
-- [ ] Dummy at 60%, forward smash: the view opens up and follows him, and closes in slowly afterward.
-- [ ] Dummy at 130%, forward smash: close-up in the freeze, then the view pulls back with him, and fire shoots in where he
-      crosses the line. Try up smash for the top, and fall off the edge for the bottom.
-- [ ] On every KO the fire comes straight out of the edge of the screen, with no sky behind its root.
-
-### Hop aerials, reverse rush, hitfalls, KO effects
-
-- [ ] Jump + attack together (Space + U), with and without a direction: a short hop, aerial out on the first air frame.
-      Holding jump makes no difference.
-- [ ] Run right, flick left, then jump: Flak faces left and keeps flying right. On the keyboard keep D down, tap A,
-      then Space.
-- [ ] The same with attack and jump together, stick forward: a back air that hits ahead of you.
-- [ ] Dash back and forth, then jump late: he still jumps back the way he is dashing.
-- [ ] Neutral air the dummy, holding down as it hits: he drops at once. Without down he does not.
-- [ ] Set the dummy to 140% and land a forward smash: red lightning, slow motion, zoom, and "KO" in the hit panel.
-      Untick "Slow motion on KO hits": only the lightning is left.
-- [ ] Run, let go, and attack while `skid` shows: a jab, or a tilt with the stick tilted. Both keep sliding.
-
-### Turnaround up tilt and skid smashes
-
-- [ ] Stick up and behind plus attack (Shift + W + A + U facing right): `utilt` from frame 1, facing the other way.
-- [ ] Up and in front, or straight up: no turn.
-- [ ] Run, let go, then flick any way with attack while `skid` shows: that smash comes out and keeps sliding.
-- [ ] The same after a short dash, while Flak is still sliding.
-- [ ] Run and attack with the stick held forward: still `dash_attack`.
-
-### Combat, step 1
-
-The dummy starts mid-stage. For these numbers set its weight to 100. R puts both fighters back.
-Attack is A or U, special is B or I. `;` with a direction is a smash on the keyboard.
-
-| Move, fresh | Knockback at 0% | Hitstun | Hitlag | Knockback at 80% |
-|---|---|---|---|---|
-| Jab | 19.7 | 7 | 4 | 53.3 |
-| Up tilt | 53.7 | 21 | 7 | 147.8, tumble |
-| Up smash | 78.4 | 31 | 9 | 203.8, tumble |
-| Shine | 75.4 | 30 | 4 | 75.4 |
-
-- [ ] The hit panel shows the numbers above. R also makes every move fresh again.
-- [ ] Jab 10 times in a row: damage falls from 4.0 to 2.2.
-- [ ] Pause and step through a hit: both freeze for the hitlag, then the victim launches and hitstun counts down.
-- [ ] Red hitboxes follow the hands and feet, and yellow hurtboxes follow the body.
-- [ ] Forward tilt at 0% slides the dummy along the ground. At 80% it launches at 44 degrees.
-- [ ] Hold attack on a smash: it charges up to 60 frames and does up to 1.37x damage.
-- [ ] Shine, then jump: `shine` ends from frame 4. Advantage reads about +28.
-- [ ] Land a second hit before the dummy can act: the panel says TRUE COMBO. Too late: it says by how many frames.
-- [ ] Down smash at 40%: the dummy is launched, knocked down where it lands, and gets up. At 80% it flies off the stage.
-- [ ] 4, then pick a move in the list: change its damage and hit again. Reload restores it.
-
-Clashes need two attackers: change the dummy to Flak and play it with a second gamepad, or rely on the
-automated test.
-
-### Movement
-
-**Ground**
-- [ ] Shift + direction (or a slow stick push) walks. A flick dashes.
-- [ ] Flick left and right during a dash: each reversal shows `dash` frame 1 at full speed.
-- [ ] Hold a dash: `dash` lasts 11 frames, then `run`, reaching 2.2.
-- [ ] Let go while running: `skid`. Reverse while running: `skid_turn`, not a dash.
-- [ ] Flick forward again late in a dash with the stick released between: a new dash (foxtrot).
-- [ ] Moonwalk: dash, roll the stick down and slowly to back, hold. Flak slides back while facing forward.
-      Keyboard: tap a direction, hold Shift + the opposite for 3 or more frames, then release Shift.
-- [ ] Dash off an edge falls. A standing slide stops at the edge.
-
-**Jump**
-- [ ] `jumpsquat` always lasts 3 frames.
-- [ ] Tap jump, or hold it up to 7 frames: the same short hop each time. Hold longer: full hop.
-      Flak rises 10.7 units on a short hop and 31.3 on a full hop.
-- [ ] Paused: hold jump, press N seven times, let go, keep stepping. Still a short hop.
-- [ ] Running jump goes further than a standing jump.
-- [ ] Second jump works once and can reverse direction. No third jump.
-
-**Fall**
-- [ ] Flick down while rising: nothing. At or after the apex: velocity y becomes -3.4 at once.
-- [ ] Down held since before the apex does not fast fall.
-
-**Air dodge**
-- [ ] In open air: speed starts at 3.1, times 0.9 each frame, then `helpless`.
-- [ ] Wavedash: jump, then shield + down-diagonal on the first airborne frame.
-      History reads `jumpsquat 3, jump 0, air_dodge 1`, then `landing_special` for 10 frames while sliding.
-- [ ] Shallower angles slide further (hold Shift on keyboard).
-- [ ] Waveland: air dodge down into a platform. Sliding off its edge cancels the lag.
-
-**Platforms and shield**
-- [ ] Flick down on a platform: drops on crouch frame 4. A slow tilt only crouches.
-- [ ] Hold shield on a platform, flick down: drops at once, and you can jump right away.
-- [ ] Hold down while falling: passes through platforms.
-- [ ] Jump out of shield works.
-
-**Ledge**
-- [ ] Fall past a ledge facing the stage: grab. Again facing away: also grabs, and turns you around.
-- [ ] Run off the edge and drift back: grab. Hold down while falling past: no grab.
-- [ ] While hanging: hurtboxes blue for 37 frames.
-- [ ] Toward climbs, shield rolls, jump jumps, away or down lets go.
-- [ ] Ledgedash: let go, jump toward the stage, air dodge down onto it.
-- [ ] Press 8, then try to grab the right ledge: you fall past it. Press 8 again and it works.
-
-**Debug tools**
-- [ ] 9 changes character. The state panel, hurtboxes and editor follow.
-- [ ] 1, 2, 3 toggle the boxes, state panel and input display.
-- [ ] P pauses. N steps one frame. Holding N repeats.
-- [ ] To test inputs frame by frame: pause, hold the buttons you want, press N.
-- [ ] 4 opens the editor. Change gravity and jump: it applies at once. Reload restores the file.
-- [ ] 5 sets a buffer. With 5 frames, jump pressed just before landing lag ends comes out. With 0 it does not.
+**Still waiting for your word from before**
+- [ ] Halvard as the agent: his hand on the hilt, and all attacks close enough to Marth?
+- [ ] Yuzu's chain pulls the target in on the second hit: is the combo too easy to get?
+- [ ] Flak's side special: is the wind strong enough? Does his fist point where he flies in his up special?
+- [ ] After some matches: who is too strong, who too weak? Halvard without the tip is the one I would look at first.
