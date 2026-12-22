@@ -11,6 +11,7 @@ const PLAYER := [Color(1.0, 0.40, 0.28), Color(0.32, 0.64, 1.0)]
 
 static var _heavy: Font
 static var _plain: Font
+static var _bold: Font
 
 
 ## Tall leaning letters for titles, names and numbers.
@@ -30,6 +31,16 @@ static func plain() -> Font:
 	if _plain == null:
 		_plain = ThemeDB.fallback_font
 	return _plain
+
+
+## Letters printed on keys and buttons.
+static func bold() -> Font:
+	if _bold == null:
+		var base := SystemFont.new()
+		base.font_names = PackedStringArray(["Segoe UI", "Arial", "Helvetica Neue", "Noto Sans"])
+		base.font_weight = 700
+		_bold = base
+	return _bold
 
 
 static func width(s: String, size: int, font := heavy()) -> float:
@@ -58,3 +69,4 @@ static func frame(on: CanvasItem, r: Rect2, col: Color, thick := 2.0, lean := 14
 static func forget() -> void:
 	_heavy = null
 	_plain = null
+	_bold = null

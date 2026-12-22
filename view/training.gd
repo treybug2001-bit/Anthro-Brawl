@@ -1,5 +1,5 @@
 extends PanelContainer
-## The training dummy's settings. T shows or hides the panel, and the dummy.
+## The training dummy's settings. Its key (T, unless changed) shows or hides the panel, and the dummy.
 
 const ValueEditor := preload("res://view/value_editor.gd")
 const LABEL_SIZE := 14

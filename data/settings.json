@@ -9,5 +9,6 @@
 	"stage": "airstrip",
 	"training_dummy": true,
 	"ko_slow_motion": true,
-	"volume": 7
+	"volume": 7,
+	"icons": "auto"
 }

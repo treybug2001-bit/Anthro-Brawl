@@ -217,7 +217,8 @@ func tick() -> void:
 				_spawn("shine", at, 3.4, 10)
 				_spawn("ring", at, 3.0, 12)
 			"rush":
-				if main.world.fighters[e.fighter].move.rush.has("aim_clip"):
+				# He may have hit or landed on that same frame, and be in another move already.
+				if main.world.fighters[e.fighter].move.get("rush", {}).has("aim_clip"):
 					_spawn("blaze", at, 11.0, 16)
 					_spawn("heavy", at, 8.0, 9)
 			"vanish_out":

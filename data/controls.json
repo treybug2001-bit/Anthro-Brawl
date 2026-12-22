@@ -1,0 +1,43 @@
+{
+	"keyboard": {
+		"left": ["A", "Left"],
+		"right": ["D", "Right"],
+		"up": ["W", "Up"],
+		"down": ["S", "Down"],
+		"attack": ["U", ""],
+		"special": ["I", ""],
+		"jump": ["Space", "K"],
+		"shield": ["J", "L"],
+		"grab": ["O", ""],
+		"smash": ["Semicolon", ""],
+		"half": ["Shift", ""],
+		"pause": ["P", "Enter"]
+	},
+	"controller": {
+		"attack": ["a", "", ""],
+		"special": ["b", "", ""],
+		"jump": ["x", "y", ""],
+		"shield": ["lt", "rt", "lb"],
+		"grab": ["rb", "", ""],
+		"smash": ["", "", ""],
+		"pause": ["start", "", ""],
+		"menu": ["up", "", ""],
+		"step": ["back", "", ""]
+	},
+	"training": {
+		"step": ["N"],
+		"reset": ["R"],
+		"dummy": ["T"],
+		"character": ["9"],
+		"second": ["8"],
+		"boxes": ["1"],
+		"state": ["2"],
+		"input": ["3"],
+		"report": ["0"],
+		"editor": ["4"],
+		"buffer": ["5"],
+		"tap_jump": ["6"],
+		"smooth": ["7"],
+		"help": ["H"]
+	}
+}

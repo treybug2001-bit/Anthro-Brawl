@@ -1,62 +1,117 @@
 extends RefCounted
-## Reads the keyboard and gamepads into Pad frames, once per simulation frame.
+## Reads the keyboard and gamepads into Pad frames, once per simulation frame. What each key and button
+## does is in view/controls.gd.
 
 const Pad := preload("res://sim/pad.gd")
+const Controls := preload("res://view/controls.gd")
 
-const PAD_BUTTONS := {
-	JOY_BUTTON_X: Pad.JUMP_X,
-	JOY_BUTTON_Y: Pad.JUMP_Y,
-	JOY_BUTTON_LEFT_SHOULDER: Pad.SHIELD_L,
-	JOY_BUTTON_RIGHT_SHOULDER: Pad.GRAB,
-	JOY_BUTTON_A: Pad.ATTACK,
-	JOY_BUTTON_B: Pad.SPECIAL,
+## The bit each slot of an action sets. Two different ones let a second button count as a new press while the first is held.
+const BITS := {
+	"attack": [Pad.ATTACK, Pad.ATTACK, Pad.ATTACK], "special": [Pad.SPECIAL, Pad.SPECIAL, Pad.SPECIAL],
+	"jump": [Pad.JUMP_X, Pad.JUMP_Y, Pad.JUMP_X], "shield": [Pad.SHIELD_L, Pad.SHIELD_R, Pad.SHIELD_L],
+	"grab": [Pad.GRAB, Pad.GRAB, Pad.GRAB],
 }
-const KEY_BUTTONS := {
-	KEY_SPACE: Pad.JUMP_X,
-	KEY_K: Pad.JUMP_Y,
-	KEY_J: Pad.SHIELD_L,
-	KEY_L: Pad.SHIELD_R,
-	KEY_U: Pad.ATTACK,
-	KEY_I: Pad.SPECIAL,
-	KEY_O: Pad.GRAB,
-}
+const KEYS := -1
+## Pushing a stick this far makes its controller the one that is in use.
+const STICK_IN_USE := 0.5
+## With the smash button held, the stick picks a direction from here on.
+const STICK_AIMS := 0.4
 
-## Presses seen since the last frame, so a tap shorter than 1/60 s still counts.
+var controls
+## The keyboard (KEYS) or the number of the gamepad that was touched last. Icons on screen follow it.
+var last_source := KEYS
+## What the event of this moment has just pressed: the name of a key or button, or "".
+var fresh := ""
+
+## Presses seen since the last frame, so a tap shorter than 1/60 s still counts: {source: bits}
 var _latched := {}
-## Held with a direction, this key stands in for the right stick.
-const SMASH_KEY := KEY_SEMICOLON
-var _smash_tapped := false
-var _last_side := 1
+## The same for the smash key. Held with a direction, it stands in for the right stick.
+var _smash_tapped := {}
+## The way each player went last, for a smash without a direction.
+var _last_side := {}
 ## Newest key wins when two opposite directions are held.
 var _key_order: Array = []
 ## In a match, what each player holds: KEYS or the number of a gamepad. Empty for the usual arrangement.
-const KEYS := -1
 var seats: Array = []
 ## Buttons still down from a menu. They count for nothing until they are let go: {source: bits}
 var _spent := {}
+## Triggers past the point where they count as pressed: {[device, name]: true}
+var _squeezed := {}
 
 
+## Every event comes through here first, in menus as well as in play.
+func take(event: InputEvent, trigger_press: float) -> void:
+	fresh = ""
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			fresh = Controls.key_name(event.physical_keycode)
+			last_source = KEYS
+	elif event is InputEventJoypadButton:
+		last_source = event.device
+		if event.pressed:
+			for name in Controls.BUTTONS:
+				if Controls.BUTTONS[name] == event.button_index:
+					fresh = name
+	elif event is InputEventJoypadMotion:
+		if absf(event.axis_value) >= STICK_IN_USE:
+			last_source = event.device
+		for name in Controls.TRIGGERS:
+			if Controls.TRIGGERS[name] == event.axis:
+				var spot := [event.device, name]
+				if event.axis_value < trigger_press:
+					_squeezed.erase(spot)
+				elif not _squeezed.has(spot):
+					_squeezed[spot] = true
+					fresh = name
+
+
+## The page of the controls this keyboard or gamepad follows.
+static func set_of(source: int) -> String:
+	return "keyboard" if source == KEYS else "controller_1" if source == 0 else "controller_2"
+
+
+## What was pressed just now does this, or "". The keys for testing count too.
+func fresh_action() -> String:
+	if fresh == "":
+		return ""
+	var out: String = controls.action(set_of(last_source), fresh)
+	return controls.action("training", fresh) if out == "" and last_source == KEYS else out
+
+
+## While playing: remembers presses until the next frame reads them.
 func handle(event: InputEvent) -> void:
 	if event is InputEventKey and not event.echo:
-		var k: int = event.physical_keycode
-		_key_order.erase(k)
+		_key_order.erase(event.physical_keycode)
 		if event.pressed:
-			_key_order.append(k)
-			if k == SMASH_KEY:
-				_smash_tapped = true
-			if KEY_BUTTONS.has(k):
-				_latch(-1, KEY_BUTTONS[k])
-	elif event is InputEventJoypadButton and event.pressed and PAD_BUTTONS.has(event.button_index):
-		_latch(event.device, PAD_BUTTONS[event.button_index])
-
-
-func _latch(device: int, bit: int) -> void:
-	_latched[device] = _latched.get(device, 0) | bit
+			_key_order.append(event.physical_keycode)
+	if fresh == "":
+		return
+	var spot: Array = controls.at(set_of(last_source), fresh)
+	if spot.is_empty():
+		return
+	if spot[0] == "smash":
+		_smash_tapped[last_source] = true
+	elif BITS.has(spot[0]):
+		_latched[last_source] = _latched.get(last_source, 0) | BITS[spot[0]][spot[1]]
 
 
 func clear_latched() -> void:
-	_smash_tapped = false
+	_smash_tapped.clear()
 	_latched.clear()
+
+
+## Is this key or button down?
+func is_down(source: int, name: String, trigger_press := 0.35) -> bool:
+	if source == KEYS:
+		return Input.is_physical_key_pressed(controls.key_code(name))
+	if Controls.TRIGGERS.has(name):
+		return Input.get_joy_axis(source, Controls.TRIGGERS[name]) >= trigger_press
+	return Input.is_joy_button_pressed(source, Controls.BUTTONS[name])
+
+
+## Does this keyboard or gamepad hold down anything that does this?
+func holds(source: int, action: String, set_ := "") -> bool:
+	return controls.names(set_ if set_ != "" else set_of(source), action).any(func(n): return is_down(source, n))
 
 
 ## Unless the players have picked seats, player 0 uses the keyboard and the first gamepad, and player 1
@@ -92,30 +147,41 @@ func hold_off() -> void:
 		_spent[source] = 0xFFFF
 
 
+func _read_buttons(pad, source: int, trigger_press: float) -> void:
+	var row: Dictionary = controls.sets[set_of(source)]
+	for action in BITS:
+		for slot in row[action].size():
+			if row[action][slot] != "" and is_down(source, row[action][slot], trigger_press):
+				pad.buttons |= BITS[action][slot]
+	pad.buttons |= _latched.get(source, 0)
+
+
+## With the smash key down, the direction held is a push of the right stick. Up and down come before the sides.
+func _read_smash(pad, source: int, h: int, v: int) -> void:
+	if h != 0:
+		_last_side[source] = h
+	if _smash_tapped.has(source) or holds(source, "smash"):
+		pad.cy = v * 80
+		pad.cx = _last_side.get(source, 1) * 80 if v == 0 else 0
+
+
 func _read_gamepad(pad, device: int, settings: Dictionary) -> void:
-	pad.set_stick(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), -Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+	var x := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
+	var y := -Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)
+	pad.set_stick(x, y)
 	pad.cx = roundi(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X) * 80.0)
 	pad.cy = roundi(-Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y) * 80.0)
-	for b in PAD_BUTTONS:
-		if Input.is_joy_button_pressed(device, b):
-			pad.buttons |= PAD_BUTTONS[b]
-	if Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT) >= settings.trigger_press:
-		pad.buttons |= Pad.SHIELD_L
-	if Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT) >= settings.trigger_press:
-		pad.buttons |= Pad.SHIELD_R
-	pad.buttons |= _latched.get(device, 0)
+	var upright := absf(y) > absf(x)
+	_read_smash(pad, device, 0 if upright or absf(x) < STICK_AIMS else int(signf(x)), int(signf(y)) if upright and absf(y) >= STICK_AIMS else 0)
+	_read_buttons(pad, device, settings.trigger_press)
 
 
 func _read_keyboard(pad) -> void:
-	var h := _axis([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT])
-	var v := _axis([KEY_S, KEY_DOWN], [KEY_W, KEY_UP])
-	if h != 0:
-		_last_side = h
-	if _smash_tapped or Input.is_physical_key_pressed(SMASH_KEY):
-		pad.cy = v * 80
-		pad.cx = _last_side * 80 if v == 0 else 0
+	var h := _axis("left", "right")
+	var v := _axis("down", "up")
+	_read_smash(pad, KEYS, h, v)
 	if h != 0 or v != 0:
-		if Input.is_physical_key_pressed(KEY_SHIFT):
+		if holds(KEYS, "half"):
 			# Tilt modifier: half tilt on one axis. Diagonals are shallow downward for
 			# wavedashes, and steep upward so up and behind is an up tilt, not a dash.
 			if h != 0 and v < 0:
@@ -126,19 +192,17 @@ func _read_keyboard(pad) -> void:
 				pad.set_stick(h * 0.5, v * 0.5)
 		else:
 			pad.set_stick(h, v)
-	for k in KEY_BUTTONS:
-		if Input.is_physical_key_pressed(k):
-			pad.buttons |= KEY_BUTTONS[k]
-	pad.buttons |= _latched.get(-1, 0)
+	_read_buttons(pad, KEYS, 0.0)
 
 
-func _axis(negative: Array, positive: Array) -> int:
+func _axis(negative: String, positive: String) -> int:
 	for i in range(_key_order.size() - 1, -1, -1):
 		var k: int = _key_order[i]
 		if not Input.is_physical_key_pressed(k):
 			continue
-		if k in negative:
+		var action: String = controls.action("keyboard", Controls.key_name(k))
+		if action == negative:
 			return -1
-		if k in positive:
+		if action == positive:
 			return 1
 	return 0

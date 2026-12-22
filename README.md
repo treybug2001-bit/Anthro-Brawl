@@ -10,11 +10,11 @@ against a friend or the computer, and a training mode with a dummy and every num
 | Marshal Talon | Heavy rushdown | Eagle, high ranking officer |
 | Yuzu | Light, quick combo fighter, after Sheik in Melee | Capybara ninja |
 
-All four have full movesets and four special moves. Controls are in the game, on the title and in the pause menu.
+All four have full movesets and four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
 
 ## Matches
 
-- The usual rules are 3 stocks and 8 minutes. Rules on the title, or R or Y on the fighter select, changes them:
+- The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab, X or Y on the fighter select, changes them:
   stocks 1 to 10 or endless, timer 1 to 20 minutes or off, what happens when time runs out, single match, best of 3 or best of 5,
   starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
 - When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%.
@@ -23,6 +23,18 @@ All four have full movesets and four special moves. Controls are in the game, on
   A second person takes the right side by pressing A on another gamepad. Only one of you can play on the keyboard.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
 - The keys for testing (boxes, frame step, value editor and so on) work in training only.
+
+## Controls
+
+- Every prompt shows icons of what you are holding: keycaps, or the buttons of your controller. Touch the other one and they switch.
+  They are drawn by `view/icons.gd`, so there are no picture files. They follow your own controls once you change them.
+- Options, Controller icons: Xbox, PlayStation, Nintendo, GameCube, or Automatic, which goes by the controller's name (Xbox if it says nothing).
+- Options, Change controls: pages for the keyboard, controller 1, controller 2 and the training keys. The Controls pages lead there too.
+  Pick a slot and press the new key or button within 5 seconds. Escape leaves it as it was. Tab, X or Y empties a slot.
+- Something already in use trades places, so nothing is lost by accident. The last button for Pause cannot be removed.
+- Back to the usual controls puts one page back. The usual ones are in `data/controls.json`. Yours are saved with your other choices.
+- `view/controls.gd` holds who does what, `view/device_input.gd` reads the devices, and `view/prompts.gd` writes text with icons,
+  for example `"{attack} kicks sooner"`.
 
 ## Layout
 
@@ -40,7 +52,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, the computer player, random play):
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, controls, the computer player, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combat_tests.gd
@@ -57,6 +69,7 @@ Run the tests (movement, combat, shields and grabs, techs, each fighter's moves 
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
@@ -471,6 +484,15 @@ Your table gives six values for each of the first three characters. Everything e
 - All sounds are made by a script. There is no music.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
+**Controls**
+- Escape, the arrows and Enter always work in menus, so no change can lock you out. In menus, attack also says yes and special goes back.
+  On a controller the bottom button says yes and the right one goes back, wherever your attack is. With Nintendo icons it is the other way around.
+- A training key gives way when you use it for playing. The other way around is refused.
+- The left stick always moves and the right stick is always for smashes. Dead zones and how far a trigger must go are not in the menu.
+- A controller can have a smash button too, like the keyboard's, but usually has none.
+- H in training now pauses and opens the Controls pages. Before, it laid the list over the game.
+- The icons for GameCube are a guess at how such a controller reports its buttons. None of the controllers could be tried for real, only their signals.
+
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
   aerial on the first frame in the air, however long jump is held. No damage penalty, unlike Smash Ultimate.
@@ -508,6 +530,13 @@ Not in yet: music, more stages, more than two fighters at once, and online play.
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Controls**
+- [ ] Press a key, then a controller button: do the icons switch at once, and do they match what is printed on your controller?
+- [ ] Change attack and jump, on the keyboard and on the controller. Play with it. Quit and start again: still there?
+- [ ] Give an action a key that is already in use. Is it clear what happened to the other one?
+- [ ] Are the icons easy to read at your usual window size?
+- [ ] Is anything missing that you would want to change?
 
 **Matches**
 - [ ] Title, Versus, pick two fighters, play a whole match. Is anything on screen in the way, or missing?

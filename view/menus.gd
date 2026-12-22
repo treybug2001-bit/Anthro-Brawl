@@ -1,15 +1,19 @@
 extends Control
-## Every menu: title, fighter select, rules, options, pause and results. Works with the keyboard and with any
-## gamepad. Each press reaches act() as who pressed (KEYS or a gamepad's number) and what they meant.
+## Every menu: title, fighter select, rules, options, controls, pause and results. Works with the keyboard and
+## with any gamepad. Each press reaches act() as who pressed (KEYS or a gamepad's number) and what they meant.
 
 const Style := preload("res://view/style.gd")
+const Icons := preload("res://view/icons.gd")
+const Controls := preload("res://view/controls.gd")
+const Help := preload("res://view/help.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
-const KEY_ACTIONS := {KEY_ENTER: "ok", KEY_KP_ENTER: "ok", KEY_SPACE: "ok", KEY_U: "ok", KEY_ESCAPE: "back", KEY_BACKSPACE: "back", KEY_I: "back", KEY_TAB: "more", KEY_R: "more"}
-const PAD_ACTIONS := {JOY_BUTTON_A: "ok", JOY_BUTTON_START: "ok", JOY_BUTTON_B: "back", JOY_BUTTON_Y: "more", JOY_BUTTON_X: "more"}
-const KEY_WAYS := {"left": [KEY_LEFT, KEY_A], "right": [KEY_RIGHT, KEY_D], "up": [KEY_UP, KEY_W], "down": [KEY_DOWN, KEY_S]}
-const PAD_WAYS := {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT, "up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN}
+## These work in every menu, whatever the controls are, so nobody can lock himself out.
+const FIXED_KEYS := {"Enter": "ok", "Kp Enter": "ok", "Escape": "back", "Backspace": "back", "Tab": "more", "Left": "", "Right": "", "Up": "", "Down": ""}
+## These do too, unless they are part of the controls. Attack also says yes, and special goes back.
+const SPARE_KEYS := {"Space": "ok", "R": "more"}
+const WAYS := ["left", "right", "up", "down"]
 const REPEAT_FIRST := 0.36
 const REPEAT := 0.09
 const STICK := 0.6
@@ -17,8 +21,8 @@ const STICK := 0.6
 var main
 ## Which menu is open, or "" while playing.
 var screen := ""
-## Where "back" goes from rules, options and controls.
-var _from := "title"
+## Where "back" goes, for each menu that was opened from another one. "" is back to the game.
+var _from := {}
 ## The chosen row of each list, kept while the game runs.
 var _row := {}
 ## Directions held, for repeating: {source: [way, seconds left]}
@@ -42,15 +46,20 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Style.forget()
+	Icons.forget()
 
 
 func is_open() -> bool:
 	return screen != ""
 
 
+## Opens a menu that leads back to this one.
+func go_to(which: String) -> void:
+	_from[which] = screen
+	open(which)
+
+
 func open(which: String) -> void:
-	if which in ["rules", "options", "controls"]:
-		_from = screen
 	screen = which
 	_screen_age = 0.0
 	visible = true
@@ -63,6 +72,8 @@ func open(which: String) -> void:
 	if which == "select":
 		for p in picks:
 			p.ready = false
+	if which == "bind":
+		_bind.merge({"row": 0, "slot": 0, "listen": 0.0, "note": ""}, true)
 	if not which in ["select", "results", "rules"]:
 		main.portraits.rest()
 
@@ -78,16 +89,32 @@ func close() -> void:
 # --- Input ---
 
 func _input(event: InputEvent) -> void:
-	if not is_open():
+	if not is_open() or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
-	if event is InputEventKey:
-		if event.pressed and not event.echo and KEY_ACTIONS.has(event.physical_keycode):
-			act(KEYS, KEY_ACTIONS[event.physical_keycode])
-		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton:
-		if event.pressed and PAD_ACTIONS.has(event.button_index):
-			act(event.device, PAD_ACTIONS[event.button_index])
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
+	main.devices.take(event, main.data.settings.trigger_press)
+	var name: String = main.devices.fresh
+	if name == "":
+		return
+	var who: int = main.devices.last_source
+	if screen == "bind" and _bind.listen > 0.0:
+		_hear(who, name)
+		return
+	var what := _meaning(who, name)
+	if what != "":
+		act(who, what)
+
+
+## What a press means in a menu: "ok", "back", "more" or nothing.
+func _meaning(who: int, name: String) -> String:
+	if who != KEYS:
+		return {main.prompts.ok_button(who): "ok", "start": "ok", main.prompts.back_button(who): "back", "x": "more", "y": "more"}.get(name, "")
+	if FIXED_KEYS.has(name):
+		return FIXED_KEYS[name]
+	var action: String = main.controls.action("keyboard", name)
+	if action in WAYS:
+		return ""
+	return {"attack": "ok", "special": "back"}.get(action, SPARE_KEYS.get(name, ""))
 
 
 func _process(delta: float) -> void:
@@ -95,19 +122,23 @@ func _process(delta: float) -> void:
 	_screen_age += delta
 	if not is_open():
 		return
-	for source in Input.get_connected_joypads() + [KEYS]:
-		_repeat(source, _way_held(source), delta)
+	if screen == "bind" and _bind.listen > 0.0:
+		_bind.listen -= delta
+	else:
+		for source in Input.get_connected_joypads() + [KEYS]:
+			_repeat(source, _way_held(source), delta)
 	queue_redraw()
 
 
 func _way_held(source: int) -> String:
 	if source == KEYS:
-		for way in KEY_WAYS:
-			if KEY_WAYS[way].any(func(k): return Input.is_physical_key_pressed(k)):
+		for way in WAYS:
+			var keys: Array = main.controls.names("keyboard", way).filter(func(n): return not FIXED_KEYS.has(n))
+			if (keys + [way.capitalize()]).any(func(n): return main.devices.is_down(KEYS, n)):
 				return way
 		return ""
-	for way in PAD_WAYS:
-		if Input.is_joy_button_pressed(source, PAD_WAYS[way]):
+	for way in WAYS:
+		if main.devices.is_down(source, way):
 			return way
 	var stick := Vector2(Input.get_joy_axis(source, JOY_AXIS_LEFT_X), Input.get_joy_axis(source, JOY_AXIS_LEFT_Y))
 	if absf(stick.x) >= STICK and absf(stick.x) > absf(stick.y):
@@ -138,10 +169,18 @@ func act(who: int, what: String) -> void:
 			_act_in_list(who, what)
 		"select":
 			_act_in_select(who, what)
+		"bind":
+			_act_in_bind(who, what)
 		"controls":
-			if what in ["ok", "back"]:
-				_sound("back")
-				open(_from)
+			match what:
+				"left", "right":
+					main.help.turn(1 if what == "right" else -1)
+					_sound("move")
+				"ok", "more":
+					_sound("ok")
+					change_controls(who)
+				"back":
+					_back()
 
 
 func _sound(kind: String) -> void:
@@ -157,9 +196,9 @@ func rows() -> Array:
 			return [
 				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match, against a friend or the computer"},
 				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
-				{"text": "RULES", "go": open.bind("rules"), "hint": rules_text()},
-				{"text": "OPTIONS", "go": open.bind("options"), "hint": "Sound, input and picture"},
-				{"text": "CONTROLS", "go": open.bind("controls"), "hint": "Every button and move"},
+				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
+				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, and your own controls"},
+				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
 				{"text": "QUIT", "go": func(): main.get_tree().quit(), "hint": "Back to the desktop"},
 			]
 		"pause":
@@ -169,8 +208,8 @@ func rows() -> Array:
 					close()
 					main.rematch()})
 			out.append({"text": "CHANGE FIGHTERS", "go": pick_fighters.bind(main.mode)})
-			out.append({"text": "OPTIONS", "go": open.bind("options")})
-			out.append({"text": "CONTROLS", "go": open.bind("controls")})
+			out.append({"text": "OPTIONS", "go": go_to.bind("options")})
+			out.append({"text": "CONTROLS", "go": go_to.bind("controls")})
 			out.append({"text": "MAIN MENU", "go": main.to_title})
 			return out
 		"results":
@@ -197,6 +236,10 @@ func rows() -> Array:
 		"options":
 			var s: Dictionary = main.data.settings
 			return [
+				{"text": "CHANGE CONTROLS", "go": func(): change_controls(main.devices.last_source), "hint": "Pick your own keys and buttons"},
+				{"text": "CONTROLLER ICONS", "value": {"auto": "Automatic", "xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo", "gamecube": "GameCube"}.get(s.icons, "Automatic"), "turn": func(by):
+					var kinds := ["auto"] + Icons.STYLES
+					s.icons = kinds[posmod(kinds.find(s.icons) + by, kinds.size())], "hint": "What the buttons look like: {=a} {=b} {=x} {=y}. Automatic goes by the name of the controller"},
 				{"text": "SOUND", "value": "Off" if s.volume == 0 else str(int(s.volume)), "turn": func(by):
 					s.volume = clampi(int(s.volume) + by, 0, 10)
 					main.sounds.set_volume(s.volume), "hint": "0 to 10"},
@@ -245,7 +288,11 @@ func _act_in_list(_who: int, what: String) -> void:
 
 func _back() -> void:
 	_sound("back")
-	open(_from)
+	var to: String = _from.get(screen, "title")
+	if to == "":
+		resume()
+	else:
+		open(to)
 
 
 func resume() -> void:
@@ -339,7 +386,7 @@ func _act_in_select(who: int, what: String) -> void:
 		"more":
 			if picking_for == "versus":
 				_sound("ok")
-				open("rules")
+				go_to("rules")
 
 
 ## Has anybody used the select since the game started? Until then the left side is up for grabs.
@@ -384,6 +431,211 @@ func _begin() -> void:
 		main.begin_versus(picks)
 
 
+# --- Changing the controls ---
+
+const BIND_TABS := {"keyboard": "KEYBOARD", "controller_1": "CONTROLLER 1", "controller_2": "CONTROLLER 2", "training": "TRAINING KEYS"}
+const BIND_NAMES := {"left": "Left", "right": "Right", "up": "Up", "down": "Down", "attack": "Attack", "special": "Special", "jump": "Jump",
+	"shield": "Shield", "grab": "Grab", "smash": "Smash, with a direction", "half": "Half tilt, held", "pause": "Pause", "menu": "Menu, in training", "step": "Next frame, in training",
+	"reset": "Start positions", "dummy": "Dummy", "character": "Next fighter", "second": "Second player", "boxes": "Boxes", "state": "State", "input": "Input",
+	"report": "Last hit", "editor": "Value editor", "buffer": "Input buffer", "tap_jump": "Tap jump", "smooth": "Smooth drawing", "help": "Controls"}
+## This long to press something before everything stays as it was, in seconds.
+const LISTEN := 5.0
+
+## set is the open tab. Row 0 is the tabs, then the actions, then "usual" and "done". listen is the time left to press something.
+var _bind := {"set": "keyboard", "row": 0, "slot": 0, "listen": 0.0, "note": ""}
+
+
+## Opens on the page of whoever asks.
+func change_controls(who: int) -> void:
+	_bind.set = main.devices.set_of(who)
+	go_to("bind")
+
+
+func _bind_actions() -> Array:
+	return main.controls.sets[_bind.set].keys()
+
+
+func _bind_rows() -> int:
+	return _bind_actions().size() + 3
+
+
+func _bind_slots() -> int:
+	return main.controls.sets[_bind.set].values()[0].size()
+
+
+## The action of the chosen row, or "" on the tabs and the last two rows.
+func _bound_action() -> String:
+	var all := _bind_actions()
+	return all[_bind.row - 1] if _bind.row >= 1 and _bind.row <= all.size() else ""
+
+
+func _act_in_bind(_who: int, what: String) -> void:
+	var action := _bound_action()
+	match what:
+		"up", "down":
+			_bind.row = posmod(_bind.row + (1 if what == "down" else -1), _bind_rows())
+			_bind.note = ""
+			_sound("move")
+		"left", "right":
+			var by := 1 if what == "right" else -1
+			if _bind.row == 0:
+				_bind.set = Controls.SETS[posmod(Controls.SETS.find(_bind.set) + by, Controls.SETS.size())]
+				_bind.slot = 0
+				_bind.note = ""
+				_sound("move")
+			elif action != "" and _bind_slots() > 1:
+				_bind.slot = posmod(_bind.slot + by, _bind_slots())
+				_sound("move")
+		"ok":
+			if action != "":
+				_listen()
+			elif _bind.row == _bind_rows() - 2:
+				main.controls.reset(_bind.set)
+				main.keep_choices()
+				_bind.note = "Everything on this page is as it was in the beginning"
+				_sound("ok")
+			elif _bind.row == _bind_rows() - 1:
+				_back()
+		"more":
+			if action != "" and main.controls.sets[_bind.set][action][_bind.slot] != "":
+				if main.controls.clear(_bind.set, action, _bind.slot):
+					main.keep_choices()
+					_bind.note = "" if main.controls.names(_bind.set, action) else "Nothing does %s now" % _spoken(action)
+					_sound("back")
+				else:
+					_bind.note = "One button has to stay for Pause"
+		"back":
+			_back()
+
+
+## In the middle of a sentence.
+func _spoken(action: String) -> String:
+	return BIND_NAMES[action].get_slice(",", 0)
+
+
+## The gamepad this page belongs to, or KEYS. -2 if it is not plugged in.
+func _bind_source() -> int:
+	if not Controls.is_controller(_bind.set):
+		return KEYS
+	for device in Input.get_connected_joypads():
+		if main.devices.set_of(device) == _bind.set:
+			return device
+	return -2
+
+
+func _listen() -> void:
+	if _bind_source() == -2:
+		_bind.note = "Plug this controller in first"
+		_sound("back")
+		return
+	_bind.listen = LISTEN
+	_bind.note = ""
+	_sound("ok")
+
+
+## The next press belongs to the chosen slot. Escape leaves it as it is.
+func _hear(who: int, name: String) -> void:
+	if who == KEYS and name == "Escape":
+		_bind.listen = 0.0
+		_sound("back")
+	elif main.devices.set_of(who) != ("keyboard" if _bind.set == "training" else _bind.set):
+		_bind.note = "Press it on the keyboard" if not Controls.is_controller(_bind.set) else "Press it on controller %s" % _bind.set.right(1)
+	else:
+		_give(name)
+	# Whatever is held down now does not move the menu.
+	for source in Input.get_connected_joypads() + [KEYS]:
+		_held[source] = [_way_held(source), 999.0]
+
+
+func _give(name: String) -> void:
+	var action := _bound_action()
+	var said: Dictionary = main.controls.bind(_bind.set, action, _bind.slot, name)
+	var icon := "{=%s}" % name
+	_bind.listen = 0.0
+	_sound("pick" if said.done else "back")
+	if said.done:
+		_bind.note = "%s  is %s now" % [icon, _spoken(action)]
+		if said.has("other"):
+			_bind.note += ".  %s has  {=%s}" % [_spoken(said.other), said.now] if said.now != "" else ".  It was %s before" % _spoken(said.other)
+		main.keep_choices()
+	else:
+		_bind.note = {"reserved": "%s  cannot be used" % icon, "taken": "%s  is needed to play, for %s" % [icon, _spoken(said.get("other", action))],
+			"needed": "%s  is the only button for Pause" % icon}[said.why]
+
+
+func _draw_bind() -> void:
+	var set_: String = _bind.set
+	var controller := Controls.is_controller(set_)
+	var from := _bind_source()
+	var look: String = "keys" if not controller else main.prompts.style(from if from >= 0 else main.prompts.some_controller())
+	var lit := Color(0.07, 0.06, 0.10)
+	Style.write(self, Vector2(70, 74), "CHANGE CONTROLS", 46, Style.GOLD, 0.0, 8)
+	Help._draw_tabs(self, BIND_TABS.values(), Controls.SETS.find(set_), 96.0, _bind.row == 0)
+	var actions := _bind_actions()
+	var step := minf(40.0, (size.y - 144.0 - 96.0) / (actions.size() + 2))
+	var letters := int(step * 0.52)
+	var wide := 760.0
+	for i in actions.size() + 2:
+		var on: bool = _bind.row == i + 1
+		var y := 144.0 + i * step
+		var r := Rect2(70.0 + (12.0 if on else 0.0), y, wide, step - 5.0)
+		var base := y + (step - 5.0) * 0.5 + letters * 0.36
+		if i >= actions.size():
+			Style.bar(self, r, Color(Style.GOLD, 0.95) if on else Color(0.10, 0.11, 0.19, 0.55))
+			Style.write(self, Vector2(r.position.x + 26, base), "BACK TO THE USUAL CONTROLS" if i == actions.size() else "DONE", letters + 1, lit if on else Color.WHITE)
+			continue
+		Style.bar(self, r, Color(0.24, 0.24, 0.36, 0.98) if on else Color(0.10, 0.11, 0.19, 0.82))
+		Style.write(self, Vector2(r.position.x + 26, base), _spoken(actions[i]) if set_ == "training" else BIND_NAMES[actions[i]], letters, Color.WHITE, 0.0, 0, Style.plain())
+		var row: Array = main.controls.sets[set_][actions[i]]
+		for slot in row.size():
+			var cell := Rect2(r.position.x + 370.0 + slot * 128.0, y + 2.0, 120.0, step - 9.0)
+			var here: bool = on and slot == _bind.slot
+			var asking: bool = here and _bind.listen > 0.0
+			Style.bar(self, cell, Color(Style.HOT, 0.55 + 0.35 * sin(_age * 9.0)) if asking else Color(0.03, 0.04, 0.08, 0.80), 6.0)
+			if here:
+				Style.frame(self, cell, Style.GOLD, 2.5, 6.0)
+			if not asking:
+				var high := step - 12.0
+				var name: String = row[slot]
+				var held: bool = name != "" and from != -2 and main.devices.is_down(from, name)
+				Icons.put(self, Vector2(cell.get_center().x + 3.0 - Icons.wide(name, high, look) * 0.5, cell.get_center().y), name, high, look, 0.45 if controller and from == -2 else 1.0, held)
+	_draw_bind_side(wide, from)
+	if _bind.listen > 0.0:
+		_draw_listening(from)
+	var foot := "{steer}  choose     {ok}  change     {more}  empty     {back}  back"
+	if _bind.row == 0:
+		foot = "{turn}  page     {choose}  choose     {back}  back"
+	elif _bound_action() == "":
+		foot = "{choose}  choose     {ok}  pick     {back}  back"
+	_foot("" if _bind.listen > 0.0 else foot)
+
+
+## Beside the list: what just happened, or what the page is about.
+func _draw_bind_side(wide: float, from: int) -> void:
+	var left := 70.0 + wide + 54.0
+	var lines: Array = {
+		"keyboard": ["Arrows and {=Enter} always work in menus,", "and {=Escape} always opens one.", "", "A key that is already in use", "trades places, so none is lost."],
+		"training": ["Only in training, on the keyboard.", "", "A key you need to play", "cannot be used here."],
+	}.get(_bind.set, ["The left stick always moves,", "and the right stick is for smashes.", "", "A button that is already in use", "trades places, so none is lost."])
+	if from == -2:
+		lines = ["Not plugged in right now.", ""] + lines
+	for i in lines.size():
+		main.prompts.write(self, Vector2(left, 170.0 + i * 27.0), lines[i], 15, Style.DIM, 0.0, KEYS)
+	if _bind.note != "":
+		main.prompts.write(self, Vector2(74, size.y - 58.0), _bind.note, 18, Style.GOLD, 0.0, from if from >= 0 else KEYS)
+
+
+func _draw_listening(from: int) -> void:
+	var box := Rect2(size.x * 0.5 - 300, size.y * 0.5 - 80, 600, 150)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.05, 0.55))
+	Style.bar(self, box, Color(Style.DARK, 0.96))
+	Style.frame(self, box, Style.GOLD, 3.0)
+	Style.write(self, Vector2(size.x * 0.5, box.position.y + 58), BIND_NAMES[_bound_action()].get_slice(",", 0).to_upper(), 42, Style.GOLD, 0.5, 6)
+	Style.write(self, Vector2(size.x * 0.5, box.position.y + 90), "Press a key" if from == KEYS else "Press a button", 20, Color.WHITE, 0.5, 0, Style.plain())
+	main.prompts.write(self, Vector2(size.x * 0.5, box.position.y + 120), _bind.note if _bind.note != "" else "{=Escape}  leaves it as it is", 15, Style.DIM, 0.5, KEYS)
+	Style.bar(self, Rect2(box.position.x + 12, box.end.y - 12, (box.size.x - 24) * clampf(_bind.listen / LISTEN, 0.0, 1.0), 5), Style.GOLD, 1.0)
+
+
 # --- Results ---
 
 func _set_goes_on() -> bool:
@@ -408,13 +660,17 @@ func _draw() -> void:
 		"pause":
 			_shade(0.62)
 			_draw_list("PAUSED", Vector2(size.x * 0.5 - 210, 190), 420.0)
+			_foot("{choose}  choose     {ok}  pick     {back}  back to the game")
 		"rules", "options":
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
-			_foot("Left and right change it     Esc or B  back")
+			_foot("{choose}  choose     {turn}  change     {back}  back")
 		"controls":
-			_shade(0.80)
-			_foot("Esc or B  back")
+			_shade(0.88)
+			_foot("{turn}  page     {ok}  change the controls     {back}  back")
+		"bind":
+			_shade(0.88)
+			_draw_bind()
 		"select":
 			_draw_select()
 		"results":
@@ -427,7 +683,7 @@ func _shade(strength: float) -> void:
 
 func _foot(text: String) -> void:
 	draw_rect(Rect2(0, size.y - 38, size.x, 38), Color(0.02, 0.02, 0.05, 0.75))
-	Style.write(self, Vector2(size.x * 0.5, size.y - 13), text, 15, Style.DIM, 0.5, 0, Style.plain())
+	main.prompts.write(self, Vector2(size.x * 0.5, size.y - 13), text, 15, Style.DIM, 0.5)
 
 
 func _draw_title() -> void:
@@ -438,7 +694,9 @@ func _draw_title() -> void:
 	Style.write(self, Vector2(64, 192), "FIGHTER", 74, Style.GOLD, 0.0, 10)
 	_draw_rows(Vector2(64, 236), 400.0, 50.0, 27)
 	var all := rows()
-	_foot(all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""))
+	_foot("")
+	main.prompts.write(self, Vector2(64, size.y - 13), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 15, Style.DIM)
+	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  choose     {ok}  pick", 15, Style.DIM, 1.0)
 
 
 func _draw_list(title: String, at: Vector2, wide: float) -> void:
@@ -446,7 +704,7 @@ func _draw_list(title: String, at: Vector2, wide: float) -> void:
 	var all := rows()
 	_draw_rows(at, wide, 47.0, 23)
 	var hint: String = all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", "")
-	Style.write(self, at + Vector2(6, all.size() * 47.0 + 26), hint, 16, Style.DIM, 0.0, 0, Style.plain())
+	main.prompts.write(self, at + Vector2(6, all.size() * 47.0 + 26), hint, 16, Style.DIM, 0.0, main.prompts.some_controller() if "{=" in hint else main.prompts.source())
 
 
 func _draw_rows(at: Vector2, wide: float, step: float, letters: int) -> void:
@@ -474,7 +732,7 @@ func _draw_select() -> void:
 	var training := picking_for == "training"
 	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
 	if not training:
-		Style.write(self, Vector2(size.x * 0.5, 80), rules_text() + "     (Tab or Y changes the rules)", 15, Style.DIM, 0.5, 0, Style.plain())
+		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + "     {more}  change the rules", 15, Style.DIM, 0.5)
 	var turn := _turn()
 	for i in 2:
 		_draw_side(i, turn == i)
@@ -485,8 +743,11 @@ func _draw_select() -> void:
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
-	var second := "A second controller joins with A     " if picks[1].source == CPU and not training else ""
-	_foot(("Enter or A  start     " if ready else "Left and right  choose     Enter or A  pick     ") + "Esc or B  back     " + second)
+	_foot(("{ok}  start" if ready else "{turn}  choose     {ok}  pick") + "     {back}  back")
+	if picks[1].source == CPU and not training and picks[0].source != CPU:
+		# Whoever holds the other controller reads this, so it shows his button.
+		var other: int = main.prompts.some_controller()
+		main.prompts.write(self, Vector2(size.x - 24, size.y - 13), "{=%s}  on another controller joins" % main.prompts.ok_button(other), 15, Style.DIM, 1.0, other)
 
 
 ## Whose choice is open, for the marker. Two people choose at once.
@@ -525,7 +786,7 @@ func _draw_side(i: int, turn: bool) -> void:
 	if p.ready:
 		Style.write(self, Vector2(panel.end.x - 4, top + 38), "READY", 26, Style.GOOD, 1.0, 6)
 	elif i == 1 and p.source == CPU and picking_for == "versus" and turn:
-		Style.write(self, Vector2(panel.end.x - 4, top + 32), "Up and down: level", 14, Style.DIM, 1.0, 4, Style.plain())
+		main.prompts.write(self, Vector2(panel.end.x - 4, top + 34), "{choose}  level", 15, Style.DIM, 1.0)
 
 
 func _draw_roster() -> void:
@@ -573,3 +834,4 @@ func _draw_results() -> void:
 			var v: float = from[lines[n][1]] if from.has(lines[n][1]) else from.tally[lines[n][1]]
 			Style.write(self, Vector2(columns[i], y + 2), "%d%%" % roundi(v) if lines[n][1] == "dealt" else ("%+d" % int(v) if lines[n][1] == "points" else str(int(v))), 23, Color.WHITE, 0.5)
 	_draw_rows(Vector2(left, 262.0 + lines.size() * 34.0 + 14.0), 420.0, 48.0, 24)
+	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  choose     {ok}  pick", 15, Style.DIM, 1.0)

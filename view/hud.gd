@@ -8,6 +8,7 @@ const GOLD := Color(1.0, 0.82, 0.35)
 const GOOD := Color(0.45, 1.0, 0.55)
 const HOT := Color(1.0, 0.45, 0.35)
 const FighterView := preload("res://view/fighter_view.gd")
+const Icons := preload("res://view/icons.gd")
 
 var main
 var show_state := true
@@ -72,11 +73,11 @@ func _draw_bar() -> void:
 		# Clear of the last hit panel in a small window.
 		var left := maxf(size.x / 2 - 166, 502)
 		_on.draw_rect(Rect2(left, 10, 336, 34), Color(0.04, 0.05, 0.09, 0.78))
-		_text(Vector2(left + 16, 34), "PAUSED   N or Back: next frame", GOLD, 20)
+		main.prompts.write(_on, Vector2(left + 16, 34), "PAUSED     {step}  next frame", 19, GOLD)
 	var s: Dictionary = main.data.settings
-	_on.draw_rect(Rect2(246, size.y - 34, size.x - 246, 24), Color(0.04, 0.05, 0.09, 0.62))
-	_text(Vector2(250, size.y - 17), "%s    H help    9 next character    buffer %d    tap jump %s    %d fps" % [
-		f.character.name, s.input_buffer_frames, "on" if s.tap_jump else "off", Engine.get_frames_per_second()], DIM, 14)
+	_on.draw_rect(Rect2(246, size.y - 34, size.x - 246, 26), Color(0.04, 0.05, 0.09, 0.62))
+	main.prompts.write(_on, Vector2(256, size.y - 16), "%s     %s  menu     {help}  controls     {character}  next fighter     {dummy}  dummy     {buffer}  buffer %d     {tap_jump}  tap jump %s     %d fps" % [
+		f.character.name, "{=Escape}" if main.prompts.source() == main.prompts.KEYS else "{menu}", s.input_buffer_frames, "on" if s.tap_jump else "off", Engine.get_frames_per_second()], 14, DIM)
 
 
 func _draw_state() -> void:
@@ -120,8 +121,8 @@ func _draw_input() -> void:
 	var p = f.pad.raw
 	var top := size.y - 200
 	_on.draw_rect(Rect2(10, top, 236, 190), Color(0.04, 0.05, 0.09, 0.78))
-	var mid := Vector2(76, top + 74)
-	var r := 54.0
+	var mid := Vector2(64, top + 72)
+	var r := 44.0
 	_on.draw_circle(mid, r, Color(0.16, 0.18, 0.25))
 	var dz: float = c.axis_deadzone * r
 	_on.draw_rect(Rect2(mid - Vector2(dz, dz), Vector2(dz, dz) * 2), Color(0.28, 0.31, 0.40))
@@ -134,16 +135,23 @@ func _draw_input() -> void:
 	_on.draw_line(mid, dot, Color(1, 1, 1, 0.5), 2.0)
 	_on.draw_circle(dot, 7, GOLD if _stick_label == "SMASH" else Color.WHITE)
 	_text(Vector2(22, top + 152), "%+.2f  %+.2f" % [p.sx / 80.0, p.sy / 80.0], DIM, 14)
-	_text(Vector2(140, top + 152), _stick_label, GOLD if _stick_label == "SMASH" else Color.WHITE, 16)
+	_text(Vector2(22, top + 174), _stick_label, GOLD if _stick_label == "SMASH" else Color.WHITE, 16)
 
-	var buttons := [["X", Pad.JUMP_X, 0, 0], ["Y", Pad.JUMP_Y, 1, 0], ["L", Pad.SHIELD_L, 0, 1], ["R", Pad.SHIELD_R, 1, 1],
-		["A", Pad.ATTACK, 0, 2], ["B", Pad.SPECIAL, 1, 2], ["Z", Pad.GRAB, 2, 2]]
-	for b in buttons:
-		var at := Vector2(158 + b[2] * 32, top + 32 + b[3] * 38)
-		var on: bool = p.buttons & b[1] != 0
-		_on.draw_circle(at, 14, GOLD if on else Color(0.20, 0.23, 0.31))
-		_text(at + Vector2(-5, 6), b[0], Color(0.1, 0.1, 0.1) if on else DIM)
-	_text(Vector2(22, top + 176), "A hit  B special  XY jump  LR shield  Z grab", DIM, 11)
+	# The player's own buttons. They light up on the frames in which the simulation sees them.
+	var from: int = main.prompts.source()
+	var look: String = main.prompts.style(from)
+	var actions := ["attack", "special", "jump", "shield", "grab"]
+	for i in actions.size():
+		var y := top + 28 + i * 33
+		var bits: Array = main.devices.BITS[actions[i]]
+		var row: Array = main.controls.sets[main.devices.set_of(from)][actions[i]]
+		_text(Vector2(120, y + 4), actions[i], DIM, 11)
+		var x := 160.0
+		for slot in row.size():
+			if row[slot] != "" and x < 236.0:
+				var down: bool = p.buttons & bits[slot] != 0
+				Icons.put(_on, Vector2(x, y), row[slot], 21, look, 1.0 if down else 0.6, down)
+				x += Icons.wide(row[slot], 21, look) + 3.0
 
 
 ## What the last hit, block or grab did. Advantage fills in once both sides can act.

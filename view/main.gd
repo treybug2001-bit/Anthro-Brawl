@@ -22,6 +22,8 @@ const Menus := preload("res://view/menus.gd")
 const MatchHud := preload("res://view/match_hud.gd")
 const Portraits := preload("res://view/portraits.gd")
 const Sounds := preload("res://view/sounds.gd")
+const Controls := preload("res://view/controls.gd")
+const Prompts := preload("res://view/prompts.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -47,11 +49,14 @@ const END_FRAMES := 150
 const SHOW_LEVEL := 7
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
-const KEPT_OPTIONS := ["volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering"]
+const KEPT_OPTIONS := ["volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons"]
 
 var data = GameData.new()
 var world
 var devices = DeviceInput.new()
+## Which key and button does what, and the icons for them.
+var controls
+var prompts = Prompts.new()
 var character: Dictionary
 var pads: Array = []
 ## For each player the computer that plays him, or null.
@@ -105,6 +110,9 @@ func _ready() -> void:
 	for id in data.settings.roster:
 		_models.append(load("res://models/%s.glb" % id))
 	rules = data.rules.duplicate()
+	controls = Controls.new(GameData.load_json("res://data/controls.json"))
+	devices.controls = controls
+	prompts.main = self
 	_recall_choices()
 	character = GameData.load_character(data.settings.character)
 
@@ -253,6 +261,8 @@ func _finish_match() -> void:
 
 
 func _controller_changed(device: int, connected: bool) -> void:
+	if not connected and devices.last_source == device:
+		devices.last_source = devices.KEYS
 	if not connected and mode == "versus" and not menus.is_open() and world.versus.phase != "over" and _picks.any(func(p): return p.source == device):
 		paused = true
 		menus.open("pause")
@@ -265,14 +275,14 @@ func _open_pause() -> void:
 	menus.open("pause")
 
 
-## Remembers rules, options and fighters for the next time.
+## Remembers rules, options, controls and fighters for the next time.
 func keep_choices() -> void:
 	if choices_path == "":
 		return
 	var options := {}
 	for key in KEPT_OPTIONS:
 		options[key] = data.settings[key]
-	GameData.save_json(choices_path, {"rules": rules, "options": options, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
+	GameData.save_json(choices_path, {"rules": rules, "options": options, "controls": controls.sets, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
 
 
 func _recall_choices() -> void:
@@ -287,6 +297,7 @@ func _recall_choices() -> void:
 	for key in kept.get("options", {}):
 		if key in KEPT_OPTIONS and typeof(kept.options[key]) == typeof(data.settings[key]):
 			data.settings[key] = kept.options[key]
+	controls.recall(kept.get("controls"))
 	for i in mini(kept.get("fighters", []).size(), 2):
 		if kept.fighters[i] in data.settings.roster:
 			menus.picks[i].id = kept.fighters[i]
@@ -478,8 +489,8 @@ func _is_typing() -> bool:
 
 
 func _update_advance_repeat() -> void:
-	var held := Input.is_joy_button_pressed(0, JOY_BUTTON_BACK) \
-		or (Input.is_physical_key_pressed(KEY_N) and not _is_typing())
+	var held: bool = Input.get_connected_joypads().any(func(device): return devices.holds(device, "step")) \
+		or not _is_typing() and devices.holds(devices.KEYS, "step", "training")
 	_advance_held = _advance_held + 1 if held else 0
 	if _advance_held == 1 or (_advance_held > HOLD_BEFORE_REPEAT and _advance_held % 4 == 0):
 		_step_requested = true
@@ -543,65 +554,59 @@ func see_through(alpha: float, area: Rect2, delta: float) -> float:
 # --- Debug controls ---
 
 func _input(event: InputEvent) -> void:
+	# In a menu it is the menu that takes them.
 	if not menus.is_open():
+		devices.take(event, data.settings.trigger_press)
 		devices.handle(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menus.is_open():
+	if menus.is_open() or devices.fresh == "" or event is InputEventMouse:
 		return
-	if event is InputEventJoypadButton and event.pressed:
-		if event.button_index == JOY_BUTTON_DPAD_UP and mode == "training" or event.button_index == JOY_BUTTON_START and mode == "versus":
-			_open_pause()
-		elif event.button_index == JOY_BUTTON_START:
-			paused = not paused
-	if not (event is InputEventKey and event.pressed and not event.echo):
-		return
-	if event.physical_keycode == KEY_ESCAPE:
+	var what: String = devices.fresh_action()
+	if devices.fresh == "Escape" or what == ("pause" if mode == "versus" else "menu"):
 		_open_pause()
-	elif mode == "versus":
+	elif mode != "versus":
 		# The keys for testing would spoil a real match.
-		if event.physical_keycode in [KEY_P, KEY_ENTER]:
-			_open_pause()
-	else:
-		_test_key(event.physical_keycode)
+		_test(what)
 
 
-func _test_key(key: int) -> void:
-	match key:
-		KEY_P, KEY_ENTER:
+func _test(what: String) -> void:
+	match what:
+		"pause":
 			paused = not paused
-		KEY_N:
+		"step":
 			paused = true
-		KEY_R:
+		"reset":
 			world.projectiles.list.clear()
 			world.fighters[0].respawn()
 			if not world.training.is_empty():
 				_place_dummy()
-		KEY_T:
+		"dummy":
 			_toggle_dummy()
-		KEY_1:
+		"boxes":
 			show_boxes = not show_boxes
-		KEY_2:
+		"state":
 			hud.show_state = not hud.show_state
-		KEY_3:
+		"input":
 			hud.show_input = not hud.show_input
-		KEY_4:
+		"editor":
 			editor.visible = not editor.visible
-		KEY_5:
+		"buffer":
 			var i := BUFFER_STEPS.find(int(data.settings.input_buffer_frames))
 			data.settings.input_buffer_frames = BUFFER_STEPS[(i + 1) % BUFFER_STEPS.size()]
-		KEY_6:
+		"tap_jump":
 			data.settings.tap_jump = not data.settings.tap_jump
-		KEY_7:
+		"smooth":
 			data.settings.interpolate_rendering = not data.settings.interpolate_rendering
-		KEY_8:
+		"second":
 			if not world.training.is_empty():
 				_toggle_dummy()
 			_toggle_second_player()
-		KEY_0:
+		"report":
 			hud.show_report = not hud.show_report
-		KEY_9:
+		"character":
 			_switch_character()
-		KEY_H:
-			help.visible = not help.visible
+		"help":
+			paused = true
+			menus.go_to("controls")

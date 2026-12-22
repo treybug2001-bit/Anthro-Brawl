@@ -64,6 +64,7 @@ func _run() -> void:
 	await _two_controllers()
 	await _training()
 	await _sounds()
+	await _first_frame_of_a_charge()
 	# Let the last sounds go before the program ends.
 	main.queue_free()
 	await frames(20)
@@ -280,3 +281,22 @@ func _sounds() -> void:
 	main.sounds.set_volume(0)
 	check("volume 0 is silence", AudioServer.is_bus_mute(0))
 	main.sounds.set_volume(main.data.settings.volume)
+
+
+## A charge that connects, or a dive that lands, on its very first frame is in another move before it is drawn.
+func _first_frame_of_a_charge() -> void:
+	main.begin_training("talon", "halvard")
+	await frames(3)
+	var f = main.world.fighters[0]
+	for case in ["sspecial", "dspecial"]:
+		f.respawn()
+		f._stand_on(0)
+		f._set_state("wait", 0)
+		f._choose(case)
+		f.change_state("attack", 0)
+		main.world.events.assign([{"type": "rush", "x": f.x, "y": f.y, "fighter": 0}, {"type": "reflect", "x": f.x, "y": f.y}])
+		f.move = f.character.moves.sspecial_hit
+		var before: int = main.effects._sparks.size()
+		main.effects.tick()
+		# An error on the first event would swallow the second.
+		check("the effects survive a %s that is over at once" % case, main.effects._sparks.size() > before)

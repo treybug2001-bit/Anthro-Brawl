@@ -1,78 +1,172 @@
-extends PanelContainer
-## Controls panel, toggled with H.
+extends Control
+## Every control and move, on pages. The menu opens it and turns the pages. The icons are the player's own keys
+## and buttons, for the device in use.
 
-const TEXT := """[color=#ffd159]MOVE[/color]
-Left stick, or WASD / arrows. Shift: half tilt, and with down and a side: shallow wavedash
-Jump: X or Y, or Space / K, or flick up. Short hop: let go within 8 frames
-Reverse rush: run, flick back, then jump. Keyboard: keep D down, tap A, Space
-Air dodge: LT, RT or LB, or J / L. It can grab the ledge
+const Style := preload("res://view/style.gd")
+const Icons := preload("res://view/icons.gd")
 
-[color=#ffd159]ATTACK[/color]
-Attack: A, or U. Alone: jab. With a half tilt: tilts
-Up tilt with the stick up and behind (Shift + up + back): turns around first
-Smash: flick and attack together, or right stick, or ; with a direction
-Hold attack to charge a smash
-In the air: attack with a direction, right stick, or ; with a direction
-Jump and attack together: short hop aerial. Hitfall: hold down as an aerial hits
+## The first page: keyboard and controller side by side.
+const BASICS := [["Move", "move", "{=ls_any}"], ["Attack", "attack+", ""], ["Special", "special+", ""], ["Jump", "jump+", ""], ["Shield, air dodge, tech", "shield+", ""],
+	["Grab", "grab+", ""], ["Smash, with a direction", "smash+", "{=rs_any}"], ["Half tilt, held with a direction", "half+", "push the stick gently"], ["Pause", "pause+", ""]]
 
-[color=#ffd159]SPECIAL: B, or I[/color]
-Flak, alone: Tracer. Hold or keep tapping for more shots
-Flak, side: Barrel Roll. Special again cuts it short
-Flak, up: Afterburner. The stick picks the way just as he takes off
-Flak, down: Shine. Jump cancels it, and it sends needles and shots back
-Yuzu, alone: needles. Hold to gather six, let go to throw, shield to keep them
-Yuzu, side: chain. Hold it, and swing it with the stick
-Yuzu, up: Vanish. The stick picks the way just as he disappears
-Yuzu, down: Bouncing Fish. Attack kicks sooner. After a hit, attack again
-Halvard, alone: Gatebreaker. Hold to wind it up, let go to strike. Eats shields
-Halvard, side: Pack Hunt. Again and again, up to four cuts. Up or down picks the next one
-Halvard, up: Moonrise. Strongest as he takes off. The stick leans it, or turns him around first
-Halvard, down: Bite Back. Hit him while he waits, and it comes back harder
-Talon, alone: War Eagle. Slow and huge. Pull back early to turn it around
-Talon, side: Shock Charge. Touching someone sets off an uppercut, or a hammer in the air
-Talon, up: Airlift. Catches on the way up, shields or not. After a catch he can do it again
-Talon, down: Dive Bomb. Slides on the ground, dives in the air and shakes the floor
-
-[color=#ffd159]SHIELD AND GRAB[/color]
-Shield: hold LT, RT or LB, or J / L. Tilt it with the stick. Jump or grab out of it at once
-Grab: RB or O, or attack while shielding. Beats shields
-Holding someone: attack pummels, a new push of the stick throws that way
-Held or dizzy: press everything, fast
-
-[color=#ffd159]WHEN HIT, DURING THE FREEZE[/color]
-DI: hold across the launch to bend it, up to 18 degrees
-SDI: tap the stick again and again. Each tap bends the launch up to 4 degrees more
-Crouch as you are hit: a third less knockback. Keep holding down to stay grounded
-
-[color=#ffd159]KNOCKED DOWN[/color]
-Tech: tap shield up to 20 frames before the floor, a wall or a ceiling. A side rolls
-Up while teching a wall leaps off. Lying down: a side rolls, up stands, attack kicks
-
-[color=#ffd159]MATCH[/color]
-Enter / Start pauses. The pause menu leads back to the fighters and the title
-
-[color=#ffd159]TRAINING ONLY[/color]
-P / Enter / Start  pause    N / Back  next frame    R  reset positions    H  this panel
-1  boxes    2  state    3  input    4  value editor    0  last hit    T  training dummy
-5  input buffer    6  tap jump    7  smooth drawing    8  second fighter    9  character"""
-
-const ValueEditor := preload("res://view/value_editor.gd")
+## The others: [what to press, name, what it does]. A row of four has its own first part for the keyboard, second.
+const PAGES := [
+	{"name": "BASICS"},
+	{"name": "MOVING", "rows": [
+		["Flick {side}", "{side}", "Dash and run", "Keep holding to run. Flick back and forth to dash dance"],
+		["Push {side} gently", "{half} + {side}", "Walk", "Slow and careful, for small steps"],
+		["{jump+}", "Jump", "Let go within 8 frames for a short hop. Once more in the air"],
+		["Flick {down}", "{down}", "Fall faster", "On the way down. On a platform it drops you through"],
+		["{shield} + {move} in the air", "Air dodge", "Any direction. It can grab the ledge"],
+		["{jump}  then  {shield} + {down} and {side}", "{jump}  then  {half} + {down} + {side} + {shield}", "Wavedash", "An air dodge into the ground, right as you take off"],
+		["Run, flick back, {jump}", "Run, tap the other way, {jump}", "Reverse rush", "Jump ahead facing backward, for a back air"],
+		["{side}   {shield}   {jump}   {down}", "On the ledge", "Climb, roll, jump, or let go"],
+	]},
+	{"name": "ATTACKS", "rows": [
+		["{attack}", "Jab", "In a run it is a dash attack"],
+		["Push {move} gently + {attack}", "{half} + {move} + {attack}", "Tilts", "To the side, up and down. Up and behind turns around first"],
+		["{rs}   or flick {move} + {attack}", "{smash} + {move}   or both at once with {attack}", "Smashes", "Hold {attack} to charge. They work out of a skid too"],
+		["{attack} + {move}  or  {rs}", "{attack} + {move}  or  {smash} + {move}", "Aerials", "In the air: neutral, forward, back, up and down"],
+		["{jump} + {attack}", "Short hop aerial", "Both at once, with a direction if you like"],
+		["{down} as it hits", "Hitfall", "An aerial that lands goes straight into a fast fall"],
+		["{special}", "Specials", "Alone, or with a side, up or down. Each fighter has a page here"],
+	]},
+	{"name": "DEFENSE", "rows": [
+		["Hold {shield}", "Shield", "Tilt it with {move}. Jump or grab out of it at once"],
+		["{grab}   or {shield} + {attack}", "Grab", "Beats shields. Then {attack} hits, and a new push throws that way"],
+		["Press everything", "Break free", "When you are held or dizzy. The faster, the sooner"],
+		["Hold {move} as you are hit", "Bend the launch", "Across its path, up to 18 degrees. Taps bend it up to 4 more each"],
+		["Hold {down} as you are hit", "Crouch cancel", "A third less knockback, and you stay on the ground"],
+		["{shield} just before landing", "Tech", "Up to 20 frames before the floor, a wall or a ceiling. A side rolls"],
+		["{up} during a wall tech", "Wall jump", "Leaps off the wall"],
+		["{side}   {up}   {attack}", "Lying down", "Roll, stand up, or kick both ways"],
+	]},
+	{"name": "FLAK", "id": "flak", "rows": [
+		["{special}", "Tracer", "Hold it or keep tapping for more shots"],
+		["{side} + {special}", "Barrel Roll", "{special} again cuts it short"],
+		["{up} + {special}", "Afterburner", "{move} picks the way just as he takes off"],
+		["{down} + {special}", "Shine", "{jump} cancels it. It sends needles and shots back"],
+	]},
+	{"name": "HALVARD", "id": "halvard", "rows": [
+		["Hold {special}", "Gatebreaker", "Hold to wind it up, let go to strike. Eats shields"],
+		["{side} + {special}", "Pack Hunt", "Again and again, up to four cuts. {up} or {down} picks the next one"],
+		["{up} + {special}", "Moonrise", "Strongest as he takes off. {side} leans it, or turns him first"],
+		["{down} + {special}", "Bite Back", "Hit him while he waits, and it comes back harder"],
+	]},
+	{"name": "TALON", "id": "talon", "rows": [
+		["{special}", "War Eagle", "Slow and huge. Pull back early to turn it around"],
+		["{side} + {special}", "Shock Charge", "Touching someone sets off an uppercut, or a hammer in the air"],
+		["{up} + {special}", "Airlift", "Catches on the way up, through shields. After a catch he can do it again"],
+		["{down} + {special}", "Dive Bomb", "Slides on the ground, dives in the air and shakes the floor"],
+	]},
+	{"name": "YUZU", "id": "yuzu", "rows": [
+		["Hold {special}", "Needles", "Gathers six. Let go to throw, {shield} to keep them"],
+		["Hold {side} + {special}", "Chain", "Swing it with {move}"],
+		["{up} + {special}", "Vanish", "{move} picks the way just as he disappears"],
+		["{down} + {special}", "Bouncing Fish", "{attack} kicks sooner. After a hit, {attack} again"],
+	]},
+	{"name": "TRAINING", "wide": 330.0, "step": 31.0, "rows": [
+		["{menu}", "{=Escape}", "Menu", "Pause, options, and back to the fighters"],
+		["{pause+}", "Freeze", "Stops time"],
+		["{step}", "Next frame", "One at a time. Hold it to keep going"],
+		["{reset}", "Start positions", "Puts both fighters back"],
+		["{dummy}", "Dummy", "Shows it and its settings, or puts it away"],
+		["{character}", "Next fighter", ""],
+		["{second}", "Second player", "Hanging on the ledge"],
+		["{boxes}", "Boxes", "Where attacks hit and bodies get hit"],
+		["{state}", "State", "What your fighter is doing"],
+		["{input}", "Input", "Stick and buttons"],
+		["{report}", "Last hit", "Damage, knockback, combo or not"],
+		["{editor}", "Value editor", "Every number of the fighter and his moves"],
+		["{buffer}", "Input buffer", "Off, 4, 6 or 9 frames"],
+		["{tap_jump}", "Tap jump", "Flick up to jump"],
+		["{smooth}", "Smooth drawing", "For screens faster than 60 Hz"],
+		["{help}", "These pages", ""],
+	]},
+]
 
 var main
+var page := 0
 
 
 func _ready() -> void:
 	visible = false
-	add_theme_stylebox_override("panel", ValueEditor.panel_style())
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var label := RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.text = TEXT
-	label.add_theme_font_size_override("normal_font_size", 14)
-	label.fit_content = true
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	label.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(label)
-	set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	offset_top = 12
-	grow_horizontal = GROW_DIRECTION_BOTH
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
+
+func turn(by: int) -> void:
+	page = posmod(page + by, PAGES.size())
+
+
+func _draw() -> void:
+	Style.write(self, Vector2(70, 74), "CONTROLS", 46, Style.GOLD, 0.0, 8)
+	_draw_tabs(self, PAGES.map(func(p): return p.name), page, 110.0, true)
+	if page == 0:
+		_draw_basics()
+	else:
+		_draw_moves(PAGES[page])
+
+
+## Names in a line, with the open one lit. Shared with the menu that changes the controls.
+static func _draw_tabs(on: Control, names: Array, open: int, y: float, chosen: bool) -> void:
+	var x := 70.0
+	for i in names.size():
+		var wide := Style.width(names[i], 19) + 30.0
+		var r := Rect2(x, y, wide, 32.0)
+		Style.bar(on, r, Color(Style.GOLD, 0.95 if chosen else 0.55) if i == open else Color(0.10, 0.11, 0.19, 0.85), 9.0)
+		Style.write(on, Vector2(x + wide * 0.5 + 4, y + 23), names[i], 19, Color(0.07, 0.06, 0.10) if i == open else Style.DIM, 0.5)
+		x += wide + 10.0
+
+
+func _draw_basics() -> void:
+	var columns := [420.0, 800.0]
+	var controller: int = main.prompts.some_controller()
+	Style.write(self, Vector2(columns[0], 186), "KEYBOARD", 20, Style.DIM)
+	Style.write(self, Vector2(columns[1], 186), "CONTROLLER", 20, Style.DIM)
+	for i in BASICS.size():
+		var row: Array = BASICS[i]
+		var y := 206.0 + i * 47.0
+		Style.bar(self, Rect2(70, y, size.x - 160, 41), Color(0.10, 0.11, 0.19, 0.82 if i % 2 == 0 else 0.55))
+		var base := y + 27.0
+		Style.write(self, Vector2(96, base), row[0], 20, Color.WHITE, 0.0, 0, Style.plain())
+		main.prompts.write(self, Vector2(columns[0], base), "{%s}" % row[1], 19, Color.WHITE, 0.0, main.prompts.KEYS)
+		var text: String = row[2]
+		var action: String = row[1].trim_suffix("+")
+		if text == "" or not main.controls.names(main.devices.set_of(controller), action).is_empty():
+			text += ("   " if text != "" else "") + "{%s}" % row[1]
+		main.prompts.write(self, Vector2(columns[1], base), text, 19, Color.WHITE if "{" in text else Style.DIM, 0.0, controller)
+
+
+func _draw_moves(p: Dictionary) -> void:
+	var step: float = p.get("step", 58.0)
+	var letters := 15 if step < 40.0 else 18
+	var names_at: float = 70.0 + p.get("wide", 470.0)
+	var left := 0.0
+	var top := 170.0
+	if p.has("id"):
+		# His face, and his moves beside it.
+		left = 190.0
+		names_at += 60.0
+		Style.bar(self, Rect2(64, 190, 184, 226), Color(0.16, 0.17, 0.28, 0.9))
+		draw_texture_rect(main.portraits.heads[p.id], Rect2(66, 192, 188, 188), false)
+		Style.write(self, Vector2(160, 407), main.fighter_name(p.id).to_upper(), 22, Color.WHITE, 0.5, 6)
+		top = 190.0
+	for i in p.rows.size():
+		var row: Array = p.rows[i]
+		var keys: String = row[1] if row.size() == 4 and main.prompts.source() == main.prompts.KEYS else row[0]
+		var y: float = top + i * step
+		Style.bar(self, Rect2(70 + left, y, size.x - 160 - left, step - 6.0), Color(0.10, 0.11, 0.19, 0.82 if i % 2 == 0 else 0.55))
+		var base: float = y + (step - 6.0) * 0.5 + letters * 0.36
+		main.prompts.write(self, Vector2(98 + left, base), keys, letters)
+		if step < 40.0:
+			Style.write(self, Vector2(names_at, base), row[-2], letters, Style.GOLD, 0.0, 0, Style.plain())
+			main.prompts.write(self, Vector2(names_at + 190, base), row[-1], letters - 1, Style.DIM)
+		else:
+			Style.write(self, Vector2(names_at, base - 11), row[-2].to_upper(), 20, Style.GOLD)
+			main.prompts.write(self, Vector2(names_at, base + 13), row[-1], 15, Style.DIM)
