@@ -188,5 +188,12 @@
 		"to": ["wait", "fall"]},
 	"getup_attack": {"move": true, "floored": true, "ground": true, "duration": "move", "next": "wait", "physics": "attack", "edge": "stop",
 		"interrupts": [],
-		"to": ["wait", "fall"]}
+		"to": ["wait", "fall"]},
+
+	"gone": {"ground": false, "forced": true, "out_of_play": true, "no_grab": true, "duration": 0, "physics": "none", "intangible": [0, 99999],
+		"interrupts": [],
+		"to": ["revive"]},
+	"revive": {"ground": false, "out_of_play": true, "no_grab": true, "duration": "revive_frames", "next": "fall", "physics": "revive", "intangible": [0, 99999],
+		"interrupts": [["air_special", "revive_drop_frames"], ["air_attack", "revive_drop_frames"], ["air_dodge", "revive_drop_frames"], ["air_jump", "revive_drop_frames"], ["step_off", "revive_drop_frames"]],
+		"to": ["air_attack", "air_dodge", "air_jump", "fall"]}
 }

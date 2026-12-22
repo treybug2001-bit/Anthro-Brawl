@@ -1,0 +1,8 @@
+{
+	"stocks": 3,
+	"minutes": 8,
+	"tie": "percent",
+	"start_percent": 0,
+	"launch_rate": 1.0,
+	"set_length": 1
+}

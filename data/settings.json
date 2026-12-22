@@ -1,5 +1,5 @@
 {
-	"input_buffer_frames": 0,
+	"input_buffer_frames": 4,
 	"tap_jump": true,
 	"interpolate_rendering": false,
 	"world_scale": 0.1,
@@ -8,5 +8,6 @@
 	"roster": ["flak", "halvard", "talon", "yuzu"],
 	"stage": "airstrip",
 	"training_dummy": true,
-	"ko_slow_motion": true
+	"ko_slow_motion": true,
+	"volume": 7
 }

@@ -9,10 +9,12 @@ const GRAB := Color(0.75, 0.35, 1.0, 0.45)
 const SHIELD := Color(0.4, 0.75, 1.0, 0.25)
 
 var main
+## Not in matches.
+var allowed := true
 
 
 func _process(_delta: float) -> void:
-	visible = main.show_boxes
+	visible = main.show_boxes and allowed
 	queue_redraw()
 
 

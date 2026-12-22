@@ -29,6 +29,11 @@ var _smash_tapped := false
 var _last_side := 1
 ## Newest key wins when two opposite directions are held.
 var _key_order: Array = []
+## In a match, what each player holds: KEYS or the number of a gamepad. Empty for the usual arrangement.
+const KEYS := -1
+var seats: Array = []
+## Buttons still down from a menu. They count for nothing until they are let go: {source: bits}
+var _spent := {}
 
 
 func handle(event: InputEvent) -> void:
@@ -54,15 +59,37 @@ func clear_latched() -> void:
 	_latched.clear()
 
 
-## Player 0 uses the keyboard and the first gamepad. Player 1 the second gamepad.
+## Unless the players have picked seats, player 0 uses the keyboard and the first gamepad, and player 1
+## the second gamepad.
 func read(player: int, settings: Dictionary, keyboard_free: bool):
 	var pad = Pad.new()
 	var pads := Input.get_connected_joypads()
-	if player < pads.size():
-		_read_gamepad(pad, pads[player], settings)
-	if player == 0 and keyboard_free:
-		_read_keyboard(pad)
+	var held: Array = []
+	if player < seats.size():
+		held = seats[player]
+	else:
+		held = [pads[player]] if player < pads.size() else []
+		if player == 0:
+			held.append(KEYS)
+	for source in held:
+		var before: int = pad.buttons
+		pad.buttons = 0
+		if source == KEYS and keyboard_free:
+			_read_keyboard(pad)
+		elif source in pads:
+			_read_gamepad(pad, source, settings)
+		if _spent.get(source, 0) != 0:
+			_spent[source] &= pad.buttons
+			pad.buttons &= ~_spent[source]
+		pad.buttons |= before
 	return pad
+
+
+## A menu has closed. Whatever is down right now was meant for it.
+func hold_off() -> void:
+	clear_latched()
+	for source in Input.get_connected_joypads() + [KEYS]:
+		_spent[source] = 0xFFFF
 
 
 func _read_gamepad(pad, device: int, settings: Dictionary) -> void:

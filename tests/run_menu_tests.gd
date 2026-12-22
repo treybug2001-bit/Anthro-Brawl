@@ -1,0 +1,282 @@
+extends SceneTree
+## Starts the real game and plays through it by pressing keys: title, fighter select, rules, a match, pause,
+## results, the next match, and training.
+
+const Menus := preload("res://view/menus.gd")
+const KEYS := -1
+
+var main
+var m
+var passed := 0
+var failed := 0
+
+
+func check(what: String, ok: bool, got = "") -> void:
+	passed += int(ok)
+	failed += int(not ok)
+	print("  ok    " if ok else "  FAIL  ", what, "" if ok else "   got: %s" % [got])
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	# The player's own choices stay as they are.
+	main.choices_path = ""
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+## Presses a real key for a few frames.
+func key(code: int, hold := 2) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(hold if down else 2)
+
+
+func choose(text: String) -> void:
+	var at: int = m.rows().find_custom(func(r): return r.text == text)
+	check("there is a row %s in %s" % [text, m.screen], at >= 0, m.rows().map(func(r): return r.text))
+	m._row[m.screen] = maxi(at, 0)
+	m.act(KEYS, "ok")
+
+
+func _run() -> void:
+	m = main.menus
+	await frames(20)
+	check("the game opens on its title", m.screen == "title" and main.mode == "title", [m.screen, main.mode])
+	var was: int = main.world.frame
+	await frames(30)
+	check("two computer players fight behind it", main.world.frame > was and main.cpus[0] != null and main.cpus[1] != null)
+
+	await _rules()
+	await _to_a_match()
+	await _pause()
+	await _to_the_end()
+	await _set_of_three()
+	await _two_controllers()
+	await _training()
+	await _sounds()
+	# Let the last sounds go before the program ends.
+	main.queue_free()
+	await frames(20)
+	print("\n%d passed, %d failed" % [passed, failed])
+	quit(1 if failed else 0)
+
+
+func _rules() -> void:
+	await key(KEY_DOWN)
+	await key(KEY_DOWN)
+	await key(KEY_ENTER)
+	check("arrow keys and Enter open the rules", m.screen == "rules", m.screen)
+	check("three stocks and eight minutes to begin with", main.rules.stocks == 3 and main.rules.minutes == 8, main.rules)
+	await key(KEY_RIGHT)
+	check("right adds a stock", main.rules.stocks == 4, main.rules.stocks)
+	for i in 4:
+		await key(KEY_LEFT)
+	check("left takes them away, down to endless", main.rules.stocks == 0, main.rules.stocks)
+	m._row.rules = 1
+	for i in 8:
+		m.act(KEYS, "left")
+	check("without stocks there has to be a timer", main.rules.minutes == 0 and main.rules.stocks == 3 or main.rules.minutes > 0, main.rules)
+	for row in [2, 3, 4, 5]:
+		var before: String = m.rows()[row].text + m.rows()[row].value
+		m._row.rules = row
+		m.act(KEYS, "right")
+		check("%s can be changed" % m.rows()[row].text.to_lower(), m.rows()[row].text + m.rows()[row].value != before)
+	choose("BACK TO THE USUAL RULES")
+	check("and everything goes back to usual at once", main.rules == main.data.rules, main.rules)
+	await key(KEY_ESCAPE)
+	check("Escape goes back to the title", m.screen == "title", m.screen)
+
+
+func _to_a_match() -> void:
+	choose("VERSUS")
+	check("versus opens the fighter select", m.screen == "select" and m.picking_for == "versus", m.screen)
+	check("the computer waits on the other side", m.picks[1].source == Menus.CPU)
+	m.picks[0].id = "flak"
+	m.picks[1].id = "halvard"
+	await key(KEY_RIGHT)
+	check("right moves to the next fighter", m.picks[0].id == "halvard", m.picks[0].id)
+	await key(KEY_ENTER)
+	check("Enter picks him", m.picks[0].ready)
+	await key(KEY_LEFT)
+	check("then the same keys choose for the computer", m.picks[1].id == "flak" and m.picks[0].id == "halvard", m.picks)
+	await key(KEY_UP)
+	check("and up raises its level", m.picks[1].level == 6, m.picks[1].level)
+	await key(KEY_ESCAPE)
+	check("Escape takes the own pick back", not m.picks[0].ready and m.screen == "select")
+	await key(KEY_ENTER)
+	await key(KEY_ENTER)
+	check("both are ready", m.picks[0].ready and m.picks[1].ready)
+	await key(KEY_ENTER, 6)
+	check("and one more press starts the match", main.mode == "versus" and not m.is_open(), [main.mode, m.screen])
+	var v = main.world.versus
+	check("with the rules as they stand", v.stocks == [3, 3] and v.time_text() == "8:00", [v.stocks, v.time_text()])
+	check("the fighters are the ones picked", main.world.fighters[0].character.id == "halvard" and main.world.fighters[1].character.id == "flak")
+	check("the computer plays only the second one", main.cpus[0] == null and main.cpus[1] != null and main.cpus[1].level == 6)
+	check("the numbers for testing are hidden", not main.hud.visible and main.match_hud.visible and main.world.training.is_empty())
+	await frames(130)
+	check("after the count it is on", v.phase == "play", v.phase)
+	var before: String = main.world.fighters[0].character.id
+	await key(KEY_9)
+	await key(KEY_T)
+	check("the testing keys do nothing in a match", main.world.fighters[0].character.id == before and main.world.training.is_empty())
+
+
+func _pause() -> void:
+	await key(KEY_ESCAPE)
+	check("Escape pauses", m.screen == "pause" and main.paused, m.screen)
+	var was: int = main.world.versus.clock
+	await frames(20)
+	check("and the clock stands still", main.world.versus.clock == was, was - main.world.versus.clock)
+	# U is also the attack button.
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_U
+	e.pressed = true
+	m._row.pause = 0
+	Input.parse_input_event(e)
+	await frames(3)
+	check("resume goes on", not m.is_open() and not main.paused)
+	await frames(8)
+	check("the press that closed the menu is no attack", main.world.fighters[0].pad.buttons & 16 == 0 and main.world.fighters[0].move_id == "", main.world.fighters[0].move_id)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await frames(3)
+
+
+func knock_out(i: int) -> void:
+	var f = main.world.fighters[i]
+	f._leave_ground()
+	f._set_state("fall", 0)
+	f.x = 260.0
+	f.y = 20.0
+	await frames(3)
+
+
+func _to_the_end() -> void:
+	main.cpus[1] = null
+	for i in 3:
+		await knock_out(1)
+		if i < 2:
+			await frames(90)
+	check("three knockouts end it", main.world.versus.phase == "over" and main.world.versus.winner == 0, main.world.versus.phase)
+	check("the picture stays on the winner for a moment", not m.is_open())
+	await frames(260)
+	check("then the results come up", m.screen == "results", m.screen)
+	check("they name the winner", m._result.winner == 0 and m._result.sides[0].stocks == 3 and m._result.sides[1].stocks == 0, m._result)
+	await frames(60)
+	choose("REMATCH")
+	await frames(3)
+	check("rematch starts afresh with the same fighters", main.mode == "versus" and main.world.versus.stocks == [3, 3] and main.world.fighters[0].character.id == "halvard" and not m.is_open())
+
+
+func _set_of_three() -> void:
+	main.rules.stocks = 1
+	main.rules.set_length = 3
+	main.begin_versus(m.picks)
+	for n in 3:
+		main.cpus[1] = null
+		await frames(128)
+		await knock_out(0 if n == 1 else 1)
+		await frames(260)
+		check("after match %d of the set" % (n + 1), m.screen == "results" and main.wins == [[1, 0], [1, 1], [2, 1]][n], [m.screen, main.wins])
+		await frames(50)
+		if n < 2:
+			choose("NEXT MATCH")
+			await frames(2)
+	check("two wins decide a best of three", m.rows()[0].text == "REMATCH", m.rows()[0].text)
+	main.rematch()
+	check("and the next one starts from nothing", main.wins == [0, 0], main.wins)
+	m.close()
+	main.rules = main.data.rules.duplicate()
+
+
+## Gamepads cannot be plugged in here, so their presses come in as the menu gets them.
+func _two_controllers() -> void:
+	m.pick_fighters("versus")
+	m._touched = false
+	m.picks[1].source = Menus.CPU
+	m.act(KEYS, "right")
+	check("the keyboard has the left side", m.picks[0].source == KEYS)
+	m.act(1, "ok")
+	check("a second controller joins on the right", m.picks[1].source == 1, m.picks[1].source)
+	var mine: String = m.picks[0].id
+	m.act(1, "right")
+	check("and only moves its own fighter", m.picks[0].id == mine)
+	m.act(1, "ok")
+	m.act(KEYS, "ok")
+	m.act(KEYS, "ok")
+	await frames(3)
+	check("then it is one against one", main.mode == "versus" and main.cpus == [null, null] and main.devices.seats == [[KEYS], [1]], [main.cpus, main.devices.seats])
+	main.to_title()
+	m.pick_fighters("versus")
+	m.act(1, "back")
+	check("B on the right gives the side back to the computer", m.picks[1].source == Menus.CPU, m.picks[1].source)
+
+
+func _training() -> void:
+	main.to_title()
+	choose("TRAINING")
+	m.picks[0].id = "talon"
+	m.picks[1].id = "yuzu"
+	for i in 3:
+		m.act(KEYS, "ok")
+	await frames(5)
+	check("training starts with both fighters as chosen", main.mode == "training" and main.world.fighters[0].character.id == "talon" and main.world.fighters[1].character.id == "yuzu", main.mode)
+	check("with a dummy and no match", not main.world.training.is_empty() and main.world.versus == null and main.hud.visible)
+	await key(KEY_9)
+	check("the testing keys work there", main.world.fighters[0].character.id == "yuzu", main.world.fighters[0].character.id)
+	await key(KEY_P)
+	check("P still stops time for single frames", main.paused and not m.is_open())
+	await key(KEY_P)
+	await key(KEY_ESCAPE)
+	check("and Escape opens the menu", m.screen == "pause", m.screen)
+	choose("CONTROLS")
+	check("the controls can be read from there", m.screen == "controls" and main.help.visible)
+	m.act(KEYS, "back")
+	check("and back", m.screen == "pause" and not main.help.visible, m.screen)
+	choose("MAIN MENU")
+	check("main menu is the title again", m.screen == "title" and main.mode == "title")
+
+
+func _sounds() -> void:
+	var s = main.sounds
+	var missing := []
+	var used := RegEx.create_from_string("(?:_hear|play)\\(\"([a-z_]+)\"")
+	for file in ["res://view/sounds.gd"]:
+		for hit in used.search_all(FileAccess.get_file_as_string(file)):
+			if not s.has(hit.get_string(1)) and hit.get_string(1) != "menu_":
+				missing.append(hit.get_string(1))
+	for id in s.FEET.values() + ["grab", "escape", "tech", "shield_break", "counter", "leap", "shot", "reflect", "ko", "count", "go", "game", "revive", "hit_slash", "hit_tip", "hit_light", "hit_medium", "hit_heavy", "swing_light", "swing_heavy", "swing_sword", "menu_move", "menu_ok", "menu_back", "menu_pick"]:
+		if not s.has(id):
+			missing.append(id)
+	for id in main.data.settings.roster:
+		for move in main.GameData.load_character(id).moves.values():
+			for sound in move.get("sounds", []):
+				if not s.has(sound[1]):
+					missing.append(sound[1])
+	check("every sound the game asks for exists", missing.is_empty(), missing)
+	main.begin_training("flak", "halvard")
+	var f = main.world.fighters[0]
+	var g = main.world.fighters[1]
+	f._stand_on(0)
+	f._set_state("wait", 0)
+	f.x = -7.0
+	g.x = 0.0
+	s.played.clear()
+	await frames(4)
+	await key(KEY_U)
+	await frames(12)
+	check("a jab that lands is heard", "swing_light" in s.played and "hit_light" in s.played, s.played)
+	main.sounds.set_volume(0)
+	check("volume 0 is silence", AudioServer.is_bus_mute(0))
+	main.sounds.set_volume(main.data.settings.volume)

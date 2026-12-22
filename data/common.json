@@ -145,6 +145,17 @@
 		"ledge_invincible_frames": 37,
 		"ledge_regrab_frames": 30
 	},
+	"Matches": {
+		"match_count_frames": 40,
+		"match_gone_frames": 55,
+		"match_credit_frames": 300,
+		"match_sudden_percent": 300.0,
+		"revive_drop": 60.0,
+		"revive_drop_frames": 40,
+		"revive_frames": 300,
+		"revive_safe_frames": 120,
+		"step_off_stick": 0.5
+	},
 	"Camera (looks only)": {
 		"camera_near_height": 134.0,
 		"camera_launch_height": 160.0,

@@ -16,6 +16,7 @@ const SHIELD_FULL := Color(0.35, 0.68, 1.0)
 const SHIELD_WORN := Color(1.0, 0.24, 0.16)
 ## A mirrored fighter who has gone this far without a knockout starts over from the middle, in metres.
 const ROAM := 300.0
+const OTHER_COLORS := Color(0.52, 0.72, 1.10)
 ## How far a hit character shakes during hitlag, in game units.
 const SHAKE := 0.7
 ## Loose parts that swing: [first bone, last bone, stiffness, drag, gravity, radius]
@@ -202,6 +203,22 @@ func tick() -> void:
 	_light_up()
 
 
+## Two of the same fighter: the second one gets a cooler, darker version of his colours.
+func wear_other_colors() -> void:
+	for m in _meshes:
+		for i in m.mesh.get_surface_count():
+			var mat: Material = m.get_active_material(i)
+			if mat is StandardMaterial3D:
+				var other: StandardMaterial3D = mat.duplicate()
+				other.albedo_color = mat.albedo_color * OTHER_COLORS
+				m.set_surface_override_material(i, other)
+
+
+## Can he be seen at all right now?
+func is_shown() -> bool:
+	return _model.visible
+
+
 ## Follows the pose frame by frame, blending when a new clip starts.
 func _play() -> void:
 	var pose = fighter.pose
@@ -304,7 +321,7 @@ func _drawn_from() -> Transform3D:
 
 func _place() -> void:
 	# Nobody sees a vanishing act on its way.
-	_model.visible = not fighter.special.flying()
+	_model.visible = not fighter.special.flying() and fighter.state != "gone"
 	var p: Vector2 = main.draw_position(fighter)
 	if not fighter.thrown_from.is_empty():
 		p = Vector2(fighter.thrown_from.x, fighter.thrown_from.y)

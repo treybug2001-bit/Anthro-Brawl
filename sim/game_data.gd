@@ -10,6 +10,8 @@ var states: Dictionary
 var stage: Dictionary
 ## Which animation clip shows each state. Only the views use it.
 var animations: Dictionary
+## The rules a match starts with, before the players change them. See sim/versus.gd.
+var rules: Dictionary
 
 
 static func load_json(path: String) -> Dictionary:
@@ -62,6 +64,7 @@ func load_all() -> void:
 	states = load_json("res://data/states.json")
 	animations = load_json("res://data/animations.json")
 	stage = load_json("res://data/stages/%s.json" % settings.stage)
+	rules = load_json("res://data/rules.json")
 	_check_states()
 
 

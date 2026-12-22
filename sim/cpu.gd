@@ -1,0 +1,486 @@
+extends RefCounted
+## A computer player. It looks at the match and holds a controller like anyone else: think() returns the
+## Pad for this frame. It sees the other fighter a few frames late, so it cannot react faster than a person,
+## and it knows what its attacks reach from trying each one out in an empty world first.
+##
+## Levels run from 1 to 9. Higher ones look later, wait less, and block, tech and steer their launches more often.
+
+const GameData := preload("res://sim/game_data.gd")
+const Pad := preload("res://sim/pad.gd")
+const Combat := preload("res://sim/combat.gd")
+const BEST := 9
+
+## How to ask for each attack: stick, right stick, button. x is toward the way he faces.
+const GROUND := {
+	"jab": [0.0, 0.0, 0, 0, Pad.ATTACK], "ftilt": [0.55, 0.0, 0, 0, Pad.ATTACK], "utilt": [0.0, 0.58, 0, 0, Pad.ATTACK], "dtilt": [0.0, -0.58, 0, 0, Pad.ATTACK],
+	"fsmash": [0.0, 0.0, 1, 0, 0], "usmash": [0.0, 0.0, 0, 1, 0], "dsmash": [0.0, 0.0, 0, -1, 0], "grab": [0.0, 0.0, 0, 0, Pad.GRAB],
+	"sspecial": [1.0, 0.0, 0, 0, Pad.SPECIAL], "dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL],
+}
+const AIR := {
+	"nair": [0.0, 0.0, 0, 0, Pad.ATTACK], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0],
+}
+## Half as wide and as tall as a fighter, for judging whether an attack will reach.
+const BODY := Vector2(3.0, 8.0)
+const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield", "shield_off"]
+const CAN_ACT_IN_AIR := ["jump", "air_jump", "fall", "platform_drop", "tumble"]
+
+## What each character's attacks reach, learned once: {id: {ground: {}, air: {}, rise}}
+static var _known := {}
+
+var level := 5
+var me := 1
+var _rng := RandomNumberGenerator.new()
+## What it has seen of the other fighter, newest last.
+var _seen: Array = []
+var _delay := 12
+var _skill := 0.5
+## Pads still to come of something that takes several frames.
+var _script: Array = []
+var _last = Pad.new()
+var _plan := "approach"
+var _plan_left := 0
+## No attack before this frame.
+var _ready_at := 0
+var _guard_until := 0
+## Choices made once for each thing that happens, so that it does not get a new chance every frame.
+var _judged := {}
+var _edge := 70.0
+
+
+func _init(index: int, how_good: int, rng_seed: int) -> void:
+	me = index
+	level = clampi(how_good, 1, BEST)
+	_skill = (level - 1) / float(BEST - 1)
+	_delay = roundi(lerpf(26.0, 6.0, _skill))
+	_rng.seed = rng_seed
+
+
+# --- Learning ---
+
+## Tries every attack in an empty world and notes where and when it can hit.
+static func learn(data, character: Dictionary) -> Dictionary:
+	if _known.has(character.id):
+		return _known[character.id]
+	var out := {"ground": {}, "air": {}, "rise": 0.0}
+	for name in GROUND:
+		if character.moves.has(name) or name == "dspecial" and character.moves.has("shine"):
+			_try_out(data, character, name, GROUND[name], out.ground, false)
+	for name in AIR:
+		if character.moves.has(name):
+			_try_out(data, character, name, AIR[name], out.air, true)
+	if character.moves.has("uspecial"):
+		var w = _empty_world(data, character, true)
+		var f = w.fighters[0]
+		var from: float = f.y
+		for i in 90:
+			w.step([Pad.make(0, 1, Pad.SPECIAL if i == 0 else 0)])
+			out.rise = maxf(out.rise, f.y - from)
+	_known[character.id] = out
+	return out
+
+
+static func _empty_world(data, character: Dictionary, in_air: bool):
+	# Loaded late, as the world does not know about computer players either.
+	var w = load("res://sim/world.gd").new(data)
+	var f = w.add_fighter(character)
+	if in_air:
+		f.y = 100.0
+		f.x = 0.0
+	else:
+		f.x = -20.0
+		f.y = 0.0
+		f._stand_on(0)
+		f._set_state("wait", 0)
+	f.facing = 1
+	return w
+
+
+static func _try_out(data, character: Dictionary, name: String, how: Array, into: Dictionary, in_air: bool) -> void:
+	var w = _empty_world(data, character, in_air)
+	var f = w.fighters[0]
+	var from := Vector2(f.x, f.y)
+	var reach := Rect2()
+	var note := {"first": 0, "last": 0, "damage": 0.0, "kbg": 0.0, "bkb": 0.0, "end": 0, "grab": name == "grab", "reach": Rect2()}
+	for i in 80:
+		w.step([press(how, 1) if i == 0 else Pad.new()])
+		if i == 0:
+			note.end = f.move.get("iasa", 0)
+		if f.move.is_empty() or i > 40 and f.hitboxes.is_empty():
+			break
+		if in_air:
+			from = Vector2(f.x, f.y)
+		for h in f.hitboxes:
+			var r: Vector2 = Vector2.ONE * h.box.radius
+			var box := Rect2(h.to - from - r, r * 2.0)
+			reach = box if note.first == 0 else reach.merge(box)
+			if note.first == 0:
+				note.first = i + 1
+			note.last = i + 1
+			if h.box.get("damage", 0.0) > note.damage:
+				note.damage = h.box.damage
+				note.kbg = h.box.get("kbg", 0.0)
+				note.bkb = h.box.get("bkb", 0.0)
+	note.reach = reach
+	if note.first > 0:
+		into[name] = note
+
+
+static func press(how: Array, side: int):
+	var p = Pad.make(how[0] * side, how[1], how[4])
+	p.cx = how[2] * side * 80
+	p.cy = how[3] * 80
+	return p
+
+
+# --- Every frame ---
+
+func think(w) -> Variant:
+	var f = w.fighters[me]
+	var q = w.fighters[1 - me]
+	_look(q)
+	# Whoever has just hit somebody knows where they are going. Better players make more of it.
+	var following: bool = q.info().get("stun", false) and w.report.get("attacker", -1) == me and _judge("follow %d" % q.state_count, lerpf(0.15, 0.95, _skill))
+	if following:
+		_ready_at = mini(_ready_at, w.frame)
+	var pad = _choose(w, f, q, _seen[-1 if following else maxi(_seen.size() - 1 - _delay, 0)])
+	_last = pad
+	return pad
+
+
+func _look(q) -> void:
+	_seen.append({"at": Vector2(q.x, q.y), "speed": Vector2(q.vx + q.kx, q.vy + q.ky), "state": q.state, "count": q.state_count, "frame": q.state_frame,
+		"move": q.move, "facing": q.facing, "grounded": q.grounded, "safe": q.is_intangible(), "percent": q.percent, "ledge": q.ledge >= 0})
+	if _seen.size() > 40:
+		_seen.pop_front()
+
+
+## True with this chance, but always the same answer for the same thing.
+func _judge(what: String, chance: float) -> bool:
+	if not _judged.has(what):
+		if _judged.size() > 60:
+			_judged.clear()
+		_judged[what] = _rng.randf() < chance
+	return _judged[what]
+
+
+func _choose(w, f, q, seen: Dictionary):
+	_edge = w.surfaces[0].right
+	if f.state == "gone" or (w.versus and w.versus.phase != "play"):
+		_script.clear()
+		return Pad.new()
+	var busy = _when_hit(w, f)
+	if busy != null:
+		_script.clear()
+		return busy
+	if not _script.is_empty():
+		return _script.pop_front()
+	if f.state == "revive":
+		return Pad.make(_way(-f.x) if f.state_frame > 50 + _rng.randi() % 60 else 0.0, 0)
+	if f.ledge >= 0:
+		return _on_ledge(f, seen)
+	if f.state in ["hold", "catch", "pummel"]:
+		return _holding(f, q)
+	if not f.grounded and (absf(f.x) > _edge + 0.5 or f.y < -1.0):
+		return _recover(w, f)
+	return _play(w, f, q, seen)
+
+
+func _way(v: float) -> float:
+	return -1.0 if v < 0.0 else 1.0
+
+
+## Everything he cannot choose the time for: held, dizzy, struck, tumbling, down.
+func _when_hit(w, f) -> Variant:
+	var every := roundi(lerpf(14.0, 4.0, _skill))
+	if f.held_by >= 0 or f.state == "dizzy":
+		return Pad.make(0, 0, Pad.ATTACK if w.frame % every < every / 2 else 0)
+	if f.hitlag > 0:
+		if f.pending_launch.is_empty():
+			return Pad.make(0, 0, Pad.SHIELD_L) if f.info().get("shield", false) else null
+		if _judge("di %d" % f.state_count, lerpf(0.1, 0.9, _skill)):
+			var stick: Vector2 = w._best_di(f)
+			return Pad.make(stick.x, stick.y)
+		return Pad.new()
+	if f.info().get("tech", false) and f.vy + f.ky < 0.0:
+		# Shield just before the floor, once, and mostly rolling.
+		var near: bool = f._find_landing(f.x + (f.vx + f.kx) * 5.0, f.y + (f.vy + f.ky) * 5.0) >= 0
+		if near and _judge("tech %d" % f.state_count, lerpf(0.05, 0.85, _skill)):
+			return Pad.make([-1.0, 0.0, 1.0][w.frame / 8 % 3], 0, Pad.SHIELD_L if _last.buttons == 0 else 0)
+	if f.state == "down":
+		if f.state_frame < lerpf(40.0, 8.0, _skill):
+			return Pad.new()
+		return [Pad.make(0, 1), Pad.make(1, 0), Pad.make(-1, 0), Pad.make(0, 0, Pad.ATTACK)][_rng.randi() % 4]
+	return Pad.new() if f.hitstun > 0 else null
+
+
+func _on_ledge(f, seen: Dictionary):
+	if f.state != "ledge_hang" or f.state_frame < lerpf(45.0, 10.0, _skill) + _rng.randi() % 12:
+		return Pad.new()
+	var close: bool = absf(seen.at.x - f.x) < 26.0
+	var pick := _rng.randf()
+	if pick < (0.45 if close else 0.15):
+		return Pad.make(0, 0, Pad.SHIELD_L)
+	if pick < 0.7:
+		return Pad.make(0, 0, Pad.JUMP_X)
+	return Pad.make(-_way(f.x), 0)
+
+
+func _holding(f, q):
+	if f.state != "hold" or f.state_frame < 6 + _rng.randi() % 14:
+		return Pad.new()
+	if q.percent > 35.0 and _judge("pummel %d" % f.state_count, 0.35):
+		return Pad.make(0, 0, Pad.GRAB)
+	# Out over the nearer edge once it might not come back, up or down before that.
+	if q.percent > 70.0 or _judge("out %d" % f.state_count, 0.35):
+		return Pad.make(_way(f.x), 0)
+	return Pad.make(0, 1.0 if _rng.randf() < 0.5 else -1.0)
+
+
+# --- Coming back ---
+
+func _recover(w, f):
+	var side := _way(f.x)
+	var out: float = absf(f.x) - _edge
+	var home := -side
+	if out < 0.0 and f.y < -1.0:
+		# Under the stage. Out from there first.
+		home = side
+	if f.state == "helpless" or not f.state in CAN_ACT_IN_AIR:
+		return Pad.make(home, 0)
+	var rise: float = learn(w.data, f.character).rise
+	var trip: float = maxf(out, 0.0) / f.a.air_speed
+	var low: float = f.y + f.vy - f.a.fall_speed * 0.7 * maxf(trip - 6.0, 0.0)
+	if f.vy < 0.0 and f.jumps_used < int(f.a.max_jumps) and (low < -14.0 or f.y < -8.0) and _judge("late %d" % f.state_count, lerpf(0.75, 1.0, _skill)):
+		return Pad.make(home, 0, Pad.JUMP_X if _last.buttons & Pad.JUMP_X == 0 else 0)
+	if f.vy < 0.0 and f.jumps_used >= int(f.a.max_jumps) and (f.y < -rise * 0.55 or low < -rise * 0.8) and not f.special.is_used_up("uspecial") and f.character.moves.has("uspecial"):
+		# The stick then stays where it is, as some pick their way only as they go.
+		var to: Vector2 = Vector2(side * (_edge + 1.5), 1.0) - Vector2(f.x, f.y)
+		var aim := to.normalized()
+		if aim.y < 0.62:
+			aim = Vector2(_way(aim.x) * 0.75, 0.66)
+		_script.append(Pad.make(aim.x * 0.6, maxf(aim.y, 0.8), Pad.SPECIAL))
+		for i in 60:
+			_script.append(Pad.make(aim.x, aim.y))
+		return Pad.make(0, 0)
+	return Pad.make(home, 0)
+
+
+# --- On the stage ---
+
+func _play(w, f, q, seen: Dictionary):
+	if f.grounded and not f.state in CAN_ACT or not f.grounded and not f.state in CAN_ACT_IN_AIR:
+		if f.state == "air_attack" and f.vy < 0.0:
+			return Pad.make(clampf((seen.at.x - f.x) / 8.0, -1, 1) if absf(f.x) < _edge - 12.0 else -_way(f.x), 0)
+		return _keep_charging(f)
+	var guard = _defend(w, f, seen)
+	if guard != null:
+		return guard
+	if w.frame >= _ready_at and not seen.safe and not seen.state in ["gone", "revive"]:
+		var attack = _pick_attack(w, f, seen)
+		if attack != null:
+			return attack
+	return _move(w, f, seen)
+
+
+## Smash attacks are let go at once, needles and heavy blows are held for a while.
+func _keep_charging(f):
+	if f.move.has("stock") and f.special.needles < int(f.move.stock.most):
+		return Pad.make(0, 0, Pad.SPECIAL)
+	return Pad.make(_last.sx / 80.0 if f.state == "jumpsquat" else 0.0, 0)
+
+
+## Blocks an attack it has seen start, and grabs out of the shield.
+func _defend(w, f, seen: Dictionary) -> Variant:
+	var off: Vector2 = seen.at - Vector2(f.x, f.y)
+	if not f.grounded:
+		return null
+	var threat: bool = seen.state in ["attack", "air_attack"] and not seen.move.is_empty() and absf(off.x) < 26.0 and absf(off.y) < 24.0
+	if threat and _judge("block %d" % seen.count, lerpf(0.05, 0.62, _skill)):
+		_guard_until = w.frame + 14
+	if w.frame >= _guard_until or f.shield_hp < 16.0:
+		if f.info().get("shield", false) and absf(off.x) < 11.0 and absf(off.y) < 8.0 and _rng.randf() < 0.7:
+			return Pad.make(0, 0, Pad.GRAB)
+		return null
+	var known: Dictionary = f.character.moves.get("dspecial", {})
+	if known.has("counter") and f.state in ["wait", "walk", "crouch"] and _judge("counter %d" % seen.count, 0.3):
+		_guard_until = 0
+		return Pad.make(0, -1, Pad.SPECIAL)
+	return Pad.make(0, 0, Pad.SHIELD_L)
+
+
+## The attack that will reach the other one and does the most good, or null.
+func _pick_attack(w, f, seen: Dictionary) -> Variant:
+	var known: Dictionary = learn(w.data, f.character)
+	var attacks: Dictionary = known.ground if f.grounded else known.air
+	var best := ""
+	var best_worth := 0.0
+	var best_side := 1
+	var helpless: bool = seen.state in ["dizzy", "shield_break"]
+	for name in attacks:
+		if name == "grab" and (not seen.grounded or seen.state in ["down", "knockdown", "launched", "tumble"]):
+			continue
+		if f.state in ["dash", "run"] and not name in ["grab", "sspecial", "dspecial", "usmash", "fsmash"]:
+			continue
+		if f.state in ["shield", "shield_off"] and not name in ["grab"]:
+			continue
+		if f.state == "skid" and name in ["sspecial", "dspecial"]:
+			continue
+		var m: Dictionary = attacks[name]
+		if m.first > 30 and not helpless:
+			continue
+		# Where he will be by then, if he goes on as he was seen.
+		var lead: float = m.first + _delay * 0.5
+		var to: Vector2 = seen.at + seen.speed * lead * Vector2(0.8, 0.5) - Vector2(f.x, f.y)
+		to.y = maxf(to.y, -f.y if f.y > 0.0 and absf(seen.at.x) < _edge else to.y)
+		if not f.grounded:
+			to -= Vector2(f.vx, maxf(f.vy - f.a.gravity * m.first * 0.5, -f.a.fall_speed)) * m.first
+		for side in ([1, -1] if f.grounded and not f.state in ["dash", "run"] else [f.facing]):
+			var reach: Rect2 = m.reach
+			if side < 0:
+				reach.position.x = -reach.end.x
+			if not reach.intersects(Rect2(to.x - BODY.x, to.y, BODY.x * 2.0, BODY.y * 2.0)):
+				continue
+			var worth := _worth(f, m, name, seen)
+			worth *= _rng.randf_range(lerpf(0.2, 0.75, _skill), 1.0)
+			if worth > best_worth:
+				best = name
+				best_worth = worth
+				best_side = side
+	if best == "":
+		return null
+	_ready_at = w.frame + roundi(lerpf(70.0, 6.0, _skill)) + _rng.randi() % roundi(lerpf(60.0, 14.0, _skill))
+	if _rng.randf() < lerpf(0.45, 0.04, _skill):
+		# Did not see the chance.
+		return null
+	var how: Array = GROUND[best] if f.grounded else AIR[best]
+	if f.grounded and best_side != f.facing and best in ["jab", "grab", "dtilt", "usmash", "dsmash", "dspecial"]:
+		# These do not turn him around, so he turns first.
+		_script.append(press(how, best_side))
+		return Pad.make(0.45 * best_side, 0)
+	return press(how, best_side if f.grounded else f.facing)
+
+
+## Damage, what it takes to do it, and whether it would finish him.
+func _worth(f, m: Dictionary, name: String, seen: Dictionary) -> float:
+	var worth: float = 6.0 + m.damage
+	if m.grab:
+		worth = 24.0 if seen.state in ["shield", "shield_on", "shield_stun"] else 9.0
+	else:
+		var kb := Combat.knockback(seen.percent + m.damage, m.damage, 95.0, m.kbg, m.bkb)
+		var smash: bool = name.ends_with("smash")
+		if kb > 125.0:
+			worth += 14.0
+		elif smash:
+			# Too slow to follow up on. Those are for the end.
+			worth *= 0.55
+		elif kb < 85.0 and m.end - m.first < 30:
+			# Light and quick: the next one may connect too.
+			worth *= 1.35
+		if seen.state in ["shield", "shield_on", "shield_stun"]:
+			worth *= 0.35
+	worth *= 1.0 - 0.012 * m.first
+	worth *= 1.0 - 0.10 * f.stale.count(name)
+	return worth
+
+
+# --- Moving about ---
+
+func _move(w, f, seen: Dictionary):
+	var off: Vector2 = seen.at - Vector2(f.x, f.y)
+	var toward := _way(off.x)
+	_plan_left -= 1
+	if _plan_left <= 0:
+		_make_plan(f, seen, off)
+	if not f.grounded:
+		return _drift(f, seen, off)
+	var away: bool = seen.ledge or absf(seen.at.x) > _edge or seen.safe
+	if away:
+		# Waits for him a little way in from the edge, or keeps out of reach while he cannot be hit.
+		var spot: float = _way(seen.at.x) * (_edge - 22.0)
+		if seen.safe and not seen.ledge:
+			spot = f.x - toward * 25.0 if absf(off.x) < 34.0 else f.x
+		return _go_to(f, clampf(spot, -_edge + 14.0, _edge - 14.0))
+	if off.y > 14.0 and absf(off.x) < 30.0 and seen.state in ["launched", "hurt_air", "tumble"] and seen.speed.y < 1.5:
+		return _jump(toward, off.y > 30.0)
+	if off.y > 15.0 and absf(off.x) < 34.0 and seen.grounded or off.y > 24.0 and absf(off.x) < 20.0:
+		return _jump(toward if absf(off.x) > 6.0 else 0.0, true) if _rng.randf() < lerpf(0.03, 0.14, _skill) else _go_to(f, f.x + clampf(off.x, -10.0, 10.0))
+	if off.y < -12.0 and f._on_platform():
+		if f.state in ["squat", "crouch"]:
+			return Pad.make(0, 0) if _last.sy < 0 else Pad.make(0, -1)
+		return Pad.make(0, -1 if _last.sy == 0 else 0)
+	match _plan:
+		"wait":
+			return Pad.make(0.42 * toward if f.facing != toward else 0.0, 0)
+		"back":
+			return _go_to(f, clampf(f.x - toward * 30.0, -_edge + 16.0, _edge - 16.0))
+		"shoot":
+			_plan_left = 0
+			if f.facing != toward:
+				return Pad.make(0.42 * toward, 0)
+			return _shoot(f)
+		"hop":
+			if absf(off.x) < 44.0 and f.state in ["wait", "walk", "dash", "run"]:
+				_plan_left = 0
+				return _jump(toward, false)
+	return _go_to(f, seen.at.x - toward * 5.0)
+
+
+func _make_plan(f, seen: Dictionary, off: Vector2) -> void:
+	_plan_left = 12 + _rng.randi() % roundi(lerpf(60.0, 28.0, _skill))
+	var pick := _rng.randf()
+	var m: Dictionary = f.character.moves.get("nspecial", {})
+	if absf(off.x) > 45.0 and (m.has("shots") or m.has("stock")) and pick < 0.45 and seen.grounded:
+		_plan = "shoot"
+	elif pick < lerpf(0.5, 0.10, _skill):
+		_plan = "wait"
+	elif pick < lerpf(0.6, 0.24, _skill):
+		_plan = "back"
+	elif pick < lerpf(0.75, 0.56, _skill):
+		_plan = "hop"
+	else:
+		_plan = "approach"
+
+
+## Runs there. A dash needs a fresh push, so the stick lets go first where it has to.
+func _go_to(f, x: float):
+	var gap: float = x - f.x
+	if absf(gap) < 4.0:
+		return Pad.new()
+	var way := _way(gap)
+	if f.state in ["squat", "crouch", "shield", "shield_off", "skid"]:
+		return Pad.new()
+	if absf(gap) < 11.0 and not f.state in ["dash", "run"]:
+		return Pad.make(0.5 * way, 0)
+	if f.state in ["wait", "walk", "turn", "squat_rise"] and _last.sx != 0:
+		return Pad.new()
+	return Pad.make(way, 0)
+
+
+## Jump is held for the whole of the jumpsquat for a full hop, and let go at once for a short one.
+func _jump(way: float, high: bool):
+	for i in (12 if high else 0):
+		_script.append(Pad.make(way, 0, Pad.JUMP_X))
+	return Pad.make(way, 0, Pad.JUMP_X)
+
+
+func _drift(f, seen: Dictionary, off: Vector2):
+	var x := clampf(off.x / 10.0, -1.0, 1.0)
+	if absf(f.x) > _edge - 8.0 and f.x * x > 0.0:
+		x = -_way(f.x)
+	if off.y > 14.0 and f.vy < 0.0 and f.jumps_used < int(f.a.max_jumps) and absf(off.x) < 22.0 and _rng.randf() < lerpf(0.02, 0.10, _skill):
+		return Pad.make(x, 0, Pad.JUMP_X)
+	if f.vy < 0.0 and f.vy > -1.0 and off.y < 4.0 and not f.fast_falling and absf(f.x) < _edge - 4.0 and _judge("fast %d" % f.state_count, 0.5 * _skill):
+		return Pad.make(0, -1 if _last.sy == 0 else 0)
+	return Pad.make(x, 0)
+
+
+func _shoot(f):
+	var m: Dictionary = f.character.moves.nspecial
+	var taps := 1 + _rng.randi() % 3 if m.has("shots") else 1
+	var hold: int = 2 if m.has("shots") else 12 + _rng.randi() % 50
+	for t in taps:
+		for i in hold:
+			_script.append(Pad.make(0, 0, Pad.SPECIAL))
+		for i in 10:
+			_script.append(Pad.new())
+	return Pad.new()

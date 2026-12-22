@@ -148,8 +148,9 @@ func g_moves(id: String) -> Dictionary:
 	return GameData.load_character(id).moves
 
 
+## The two states between stocks only come up in matches. run_match_tests.gd looks after those.
 func _missing(seen: Dictionary) -> Array:
-	return w.data.states.keys().filter(func(s): return not seen.has(s))
+	return w.data.states.keys().filter(func(s): return not seen.has(s) and not w.data.states[s].get("out_of_play", false))
 
 
 func _set_scene(g, scene: Array) -> void:

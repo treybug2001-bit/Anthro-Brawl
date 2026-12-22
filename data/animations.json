@@ -57,5 +57,7 @@
 	"getup_attack": {"clip": "move", "play": "frame", "blend": 2},
 	"wall_tech": {"clip": "wall_tech", "play": "fit", "blend": 1},
 	"wall_tech_jump": {"clip": "wall_tech", "play": "once", "blend": 1},
-	"ceiling_tech": {"clip": "ceiling_tech", "play": "fit", "blend": 1}
+	"ceiling_tech": {"clip": "ceiling_tech", "play": "fit", "blend": 1},
+	"gone": {"clip": "idle", "play": "loop", "blend": 0},
+	"revive": {"clip": "idle", "play": "loop", "blend": 0}
 }

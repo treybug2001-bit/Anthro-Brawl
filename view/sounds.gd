@@ -1,0 +1,166 @@
+extends Node
+## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
+## doing. Decoration only. The files are made by art/sound/make_sounds.gd.
+
+const VOICES := 24
+## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true.
+const WANDER := 0.06
+const STEADY := ["count", "go", "game", "revive", "menu_move", "menu_ok", "menu_back", "menu_pick"]
+const STEP_LENGTH := 19.0
+const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash",
+	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash"}
+
+var main
+var _streams := {}
+var _voices: Array = []
+var _next := 0
+## What each fighter was doing on the last frame.
+var _seen := {}
+var _walked := {}
+## {sound: frame it was last played}, so the same one never doubles up on a frame.
+var _last := {}
+## Everything played, for the tests.
+var played: Array = []
+
+
+func _ready() -> void:
+	for file in ResourceLoader.list_directory("res://sounds"):
+		if file.ends_with(".wav"):
+			_streams[file.get_basename()] = load("res://sounds/" + file)
+	for i in VOICES:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		_voices.append(voice)
+	set_volume(main.data.settings.volume)
+
+
+## 0 to 10. Each step sounds about as big as the one before it.
+func set_volume(v: float) -> void:
+	AudioServer.set_bus_mute(0, v <= 0.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(pow(v / 10.0, 1.6)) if v > 0.0 else -80.0)
+
+
+func _exit_tree() -> void:
+	for voice in _voices:
+		voice.stop()
+		voice.stream = null
+
+
+func has(sound: String) -> bool:
+	return _streams.has(sound)
+
+
+func play(sound: String, loud := 0.0, pitch := 1.0) -> void:
+	played.append(sound)
+	if played.size() > 200:
+		played.pop_front()
+	var voice: AudioStreamPlayer = _voices[_next]
+	_next = (_next + 1) % VOICES
+	voice.stream = _streams[sound]
+	voice.volume_db = loud
+	voice.pitch_scale = pitch * (1.0 if sound in STEADY else randf_range(1.0 - WANDER, 1.0 + WANDER))
+	voice.play()
+
+
+## Once per simulation frame at most.
+func _hear(sound: String, loud := 0.0, pitch := 1.0) -> void:
+	if _last.get(sound, -1) != main.world.frame:
+		_last[sound] = main.world.frame
+		play(sound, loud, pitch)
+
+
+## One simulation frame has passed.
+func tick() -> void:
+	for e in main.world.events:
+		_hear_event(e)
+	for f in main.world.fighters:
+		_listen_to(f)
+
+
+func _hear_event(e: Dictionary) -> void:
+	match e.type:
+		"hit":
+			_hear_hit(e)
+		"shield":
+			_hear("shield_hit", clampf(e.damage * 0.4 - 5.0, -5.0, 1.0), 1.15 - e.damage * 0.012)
+		"pummel":
+			_hear("hit_light")
+		"blocked", "clash":
+			_hear("tick" if e.get("small", false) else "clash", -3.0)
+		"wound":
+			_hear("wound_full" if e.full else "wound", 0.0, 1.0 if e.full else 0.9 + 0.09 * e.level)
+		"needle_ready":
+			_hear("needle_ready", 0.0, 1.3 if e.full else 1.0)
+		"needle_stuck", "bullet_stuck":
+			_hear("tick", -6.0)
+		"graze":
+			_hear("hit_light", -7.0, 1.3)
+		"rush":
+			_hear("burst" if main.world.fighters[e.fighter].move.rush.has("aim_clip") else "gale")
+		"vanish_out":
+			_hear("vanish")
+		"vanish_in":
+			_hear("appear")
+		"bounce":
+			_hear("knockdown", -2.0, 1.2)
+		"grab", "escape", "tech", "shield_break", "counter", "leap", "shot", "reflect", "ko", "count", "go", "game", "revive":
+			_hear(e.type)
+
+
+func _hear_hit(e: Dictionary) -> void:
+	var by = main.world.fighters[e.attacker] if e.attacker < main.world.fighters.size() else null
+	var sword: bool = by != null and by.character.has("blade") and not e.move.ends_with("throw")
+	if e.electric:
+		_hear("hit_electric")
+	if sword:
+		_hear("hit_tip" if e.sweet else "hit_slash", clampf(e.damage * 0.35 - 4.0, -4.0, 1.5))
+	else:
+		_hear("hit_light" if e.damage < 7.0 else "hit_medium" if e.damage < 13.0 else "hit_heavy", 0.0, 1.12 - minf(e.damage, 24.0) * 0.008)
+	if e.doomed:
+		_hear("hit_final")
+
+
+func _listen_to(f) -> void:
+	var fresh: bool = _seen.get(f.index, -1) != f.state_count
+	_seen[f.index] = f.state_count
+	if fresh:
+		_walked[f.index] = 0.0
+		if FEET.has(f.state):
+			var sound: String = FEET[f.state]
+			_hear("land_heavy" if sound == "land" and f.weight() > 100.0 else sound)
+	if f.state == "run" and f.grounded:
+		_walked[f.index] = _walked.get(f.index, 0.0) + absf(f.vx)
+		if _walked[f.index] >= STEP_LENGTH:
+			_walked[f.index] -= STEP_LENGTH
+			_hear("step", 2.0 if f.weight() > 100.0 else 0.0, 0.85 if f.weight() > 100.0 else 1.0)
+	if f.charge == 1:
+		_hear("charge")
+	if not f.move.is_empty() and f.hitlag == 0:
+		_hear_swing(f, fresh)
+
+
+## An attack is heard a moment before it can hit. Its data can name the sounds itself: "sounds": [[frame, name], ...]
+func _hear_swing(f, fresh: bool) -> void:
+	if f.move.has("sounds"):
+		for s in f.move.sounds:
+			if f.state_frame == s[0]:
+				_hear(s[1])
+		return
+	if f.move_id == "shine" and fresh:
+		_hear("shine")
+		return
+	if f.move.has("needles") and f.special.to_throw() > 0 and f.state_frame >= f.move.needles.throw_frame and (f.state_frame - f.move.needles.throw_frame) % f.move.needles.every_frames == 0:
+		_hear("needle")
+	if f.move.has("chain") and f.state_frame % 26 == 9:
+		_hear("chain")
+	if f.move.has("rush") and f.state_frame == 6:
+		_hear("wind_up")
+	var before := -99
+	for box in f.move.get("hitboxes", []):
+		var at: int = maxi(box.active[0] - 2, 1)
+		if at == f.state_frame and at - before > 3 and not box.has("link") and not f.move.has("rush"):
+			var heavy: bool = f.move.has("charge_frame") or box.damage >= 14.0
+			_hear("swing_sword" if f.character.has("blade") else "swing_heavy" if heavy else "swing_light", 0.0, 0.88 if heavy else 1.0)
+			break
+	if f.move.has("throw") and f.state_frame == maxi(f.move.throw.frame - 5, 1):
+		_hear("swing_heavy")

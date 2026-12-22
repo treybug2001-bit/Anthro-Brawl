@@ -16,9 +16,16 @@ const Effects := preload("res://view/effects.gd")
 const Gear := preload("res://view/gear.gd")
 const KoOverlay := preload("res://view/ko_overlay.gd")
 const CameraRig := preload("res://view/camera_rig.gd")
+const Versus := preload("res://sim/versus.gd")
+const Cpu := preload("res://sim/cpu.gd")
+const Menus := preload("res://view/menus.gd")
+const MatchHud := preload("res://view/match_hud.gd")
+const Portraits := preload("res://view/portraits.gd")
+const Sounds := preload("res://view/sounds.gd")
 
-const BUFFER_STEPS := [0, 3, 5, 10]
+const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
+const REVIVE_UNSEEN := 12
 
 const CAMERA_FOV := 28.0
 ## How far the camera sits above the middle of the view, for each unit of distance. It looks
@@ -32,12 +39,31 @@ const CAMERA_NEAR := 1.0
 const KO_FREEZE_PACE := 4
 const KO_FLIGHT_PACE := 3
 const KO_FLIGHT_FRAMES := 8
+## The end of a match goes by a little slower, for this many frames, and then the results come up.
+const END_PACE := 2
+const END_SLOW_FRAMES := 45
+const END_FRAMES := 150
+## Behind the title two computer players fight, this well.
+const SHOW_LEVEL := 7
+## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
+var choices_path := "user://choices.json"
+const KEPT_OPTIONS := ["volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering"]
 
 var data = GameData.new()
 var world
 var devices = DeviceInput.new()
 var character: Dictionary
 var pads: Array = []
+## For each player the computer that plays him, or null.
+var cpus: Array = []
+## "title", "training" or "versus".
+var mode := "title"
+## The rules for the next match, and matches won in this set.
+var rules: Dictionary = {}
+var wins: Array = [0, 0]
+## "P1", "CPU 5"
+var player_names: Array = ["P1", "P2"]
+var _picks: Array = []
 
 var paused := false
 var show_boxes := true
@@ -64,9 +90,13 @@ var hud = Hud.new()
 var editor = Editor.new()
 var help = Help.new()
 var training = Training.new()
-var effects = Effects.new()
-var gear = Gear.new()
+var effects
+var gear
 var ko_overlay = KoOverlay.new()
+var menus = Menus.new()
+var match_hud = MatchHud.new()
+var portraits = Portraits.new()
+var sounds = Sounds.new()
 
 
 func _ready() -> void:
@@ -74,31 +104,201 @@ func _ready() -> void:
 	data.load_all()
 	for id in data.settings.roster:
 		_models.append(load("res://models/%s.glb" % id))
+	rules = data.rules.duplicate()
+	_recall_choices()
 	character = GameData.load_character(data.settings.character)
-	world = World.new(data)
-	camera_rig = CameraRig.new(data.common, world.blast)
 
 	var stage_view = StageView.new()
 	stage_view.main = self
 	add_child(stage_view)
 	add_child(camera)
-	effects.main = self
-	add_child(effects)
-	gear.main = self
-	add_child(gear)
-	# After the fighters have been placed for the picture, as needles and chain hang on their hands.
-	gear.process_priority = 1
+	portraits.main = self
+	add_child(portraits)
+	sounds.main = self
+	add_child(sounds)
+	_new_field()
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	for panel in [ko_overlay, debug_draw, hud, training, editor, help]:
+	_add_player(character)
+	for panel in [ko_overlay, debug_draw, hud, match_hud, training, editor, menus, help]:
 		panel.main = self
 		layer.add_child(panel)
+	Input.joy_connection_changed.connect(_controller_changed)
+	to_title()
+
+
+# --- Title, training and matches ---
+
+## An empty stage: a new world, and nothing left over from the last one.
+func _new_field() -> void:
+	for old in fighter_views + [effects, gear]:
+		if old:
+			old.queue_free()
+	fighter_views.clear()
+	pads.clear()
+	cpus.clear()
+	world = World.new(data)
+	camera_rig = CameraRig.new(data.common, world.blast)
+	effects = Effects.new()
+	effects.main = self
+	add_child(effects)
+	gear = Gear.new()
+	gear.main = self
+	# After the fighters have been placed for the picture, as needles and chain hang on their hands.
+	gear.process_priority = 1
+	add_child(gear)
+	devices.set("seats", [])
+	paused = false
+	_ko_victim = null
+	_pace = 1
+	_ticks_to_wait = 0
+	_smooth = false
+	ko_focus = 0.0
+
+
+func _show_panels() -> void:
+	hud.visible = mode == "training"
+	debug_draw.allowed = mode == "training"
+
+
+## The title, with two computer players fighting it out behind it.
+func to_title() -> void:
+	mode = "title"
+	_new_field()
+	var roster: Array = data.settings.roster.duplicate()
+	roster.shuffle()
+	_start_match([{"id": roster[0], "level": SHOW_LEVEL}, {"id": roster[1], "level": SHOW_LEVEL}], {"stocks": 0, "minutes": 0, "tie": "percent", "start_percent": 0, "launch_rate": 1.0})
+	world.versus.phase = "play"
+	_show_panels()
+	editor.visible = false
+	menus.open("title")
+
+
+func begin_training(one := "", two := "") -> void:
+	mode = "training"
+	menus.screen = ""
+	menus.visible = false
+	_new_field()
+	character = GameData.load_character(one if one != "" else data.settings.character)
 	_add_player(character)
+	_show_panels()
+	editor.rebuild()
 	if data.settings.training_dummy:
 		_toggle_dummy()
+		if two != "" and two != world.fighters[1].character.id:
+			_recast(1, GameData.load_character(two))
+			_place_dummy()
+
+
+## picks: for each side {id, source, level}. See view/menus.gd.
+func begin_versus(picks: Array) -> void:
+	mode = "versus"
+	wins = [0, 0]
+	_picks = picks.duplicate(true)
+	rematch()
+
+
+## Plays the next match of the set, or starts a new set once this one is decided.
+func rematch() -> void:
+	if wins.max() >= wins_needed():
+		wins = [0, 0]
+	_new_field()
+	_start_match(_picks, rules)
+	var seats := []
+	for i in 2:
+		var p: Dictionary = _picks[i]
+		player_names[i] = "CPU %d" % p.level if p.source == Menus.CPU else "P%d" % (i + 1)
+		seats.append([] if p.source == Menus.CPU else [p.source])
+		if p.source == Menus.CPU:
+			# Alone, the other controllers in the room work for him too.
+			seats[0] = [Menus.KEYS] + Input.get_connected_joypads()
+	devices.set("seats", seats)
+	match_hud.clear()
+	_show_panels()
+
+
+func _start_match(picks: Array, how: Dictionary) -> void:
+	for i in 2:
+		_add_player(GameData.load_character(picks[i].id))
+		if picks[i].get("source", Menus.CPU) == Menus.CPU:
+			Cpu.learn(data, world.fighters[i].character)
+			cpus[i] = Cpu.new(i, picks[i].level, randi())
+	character = world.fighters[0].character
+	world.versus = Versus.new(world, how)
+	if picks[0].id == picks[1].id:
+		fighter_views[1].wear_other_colors()
+
+
+func wins_needed() -> int:
+	return (int(rules.set_length) + 1) / 2
+
+
+func fighter_name(id: String) -> String:
+	if not _names.has(id):
+		_names[id] = GameData.load_character(id).name
+	return _names[id]
+
+
+var _names := {}
+
+
+## The match is over and the winner has stood there for a moment.
+func _finish_match() -> void:
+	if world.versus.winner >= 0:
+		wins[world.versus.winner] += 1
+	menus.open("results")
+
+
+func _controller_changed(device: int, connected: bool) -> void:
+	if not connected and mode == "versus" and not menus.is_open() and world.versus.phase != "over" and _picks.any(func(p): return p.source == device):
+		paused = true
+		menus.open("pause")
+
+
+func _open_pause() -> void:
+	if mode == "versus" and world.versus.phase == "over":
+		return
+	paused = true
+	menus.open("pause")
+
+
+## Remembers rules, options and fighters for the next time.
+func keep_choices() -> void:
+	if choices_path == "":
+		return
+	var options := {}
+	for key in KEPT_OPTIONS:
+		options[key] = data.settings[key]
+	GameData.save_json(choices_path, {"rules": rules, "options": options, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
+
+
+func _recall_choices() -> void:
+	if choices_path == "" or not FileAccess.file_exists(choices_path):
+		return
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(choices_path))
+	if not kept is Dictionary:
+		return
+	for key in kept.get("rules", {}):
+		if rules.has(key) and typeof(kept.rules[key]) == typeof(rules[key]):
+			rules[key] = kept.rules[key]
+	for key in kept.get("options", {}):
+		if key in KEPT_OPTIONS and typeof(kept.options[key]) == typeof(data.settings[key]):
+			data.settings[key] = kept.options[key]
+	for i in mini(kept.get("fighters", []).size(), 2):
+		if kept.fighters[i] in data.settings.roster:
+			menus.picks[i].id = kept.fighters[i]
+	menus.picks[1].level = clampi(int(kept.get("level", 5)), 1, Cpu.BEST)
+
+
+func is_full_screen() -> bool:
+	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+
+
+func set_full_screen(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func world_scale() -> float:
@@ -118,6 +318,7 @@ func to_screen(x: float, y: float) -> Vector2:
 func _add_player(char_data: Dictionary) -> void:
 	var f = world.add_fighter(char_data)
 	pads.append(devices.Pad.new())
+	cpus.append(null)
 	fighter_views.append(_make_view(f))
 
 
@@ -173,6 +374,7 @@ func _toggle_second_player() -> void:
 	if world.fighters.size() > 1:
 		world.remove_last_fighter()
 		pads.pop_back()
+		cpus.pop_back()
 		fighter_views.pop_back().queue_free()
 		return
 	_add_player(GameData.load_character(_next_id(character.id)))
@@ -225,7 +427,7 @@ func _physics_process(_delta: float) -> void:
 	_step_requested = false
 	var keyboard_free: bool = not _is_typing()
 	for i in pads.size():
-		pads[i] = devices.read(i, data.settings, keyboard_free)
+		pads[i] = cpus[i].think(world) if cpus[i] else devices.read(i, data.settings, keyboard_free)
 	devices.clear_latched()
 	world.step(pads)
 	for v in fighter_views:
@@ -234,13 +436,22 @@ func _physics_process(_delta: float) -> void:
 	gear.tick()
 	camera_rig.tick(world.events)
 	hud.tick()
+	match_hud.tick()
+	if mode != "title":
+		sounds.tick()
 	_set_pace()
+	if mode == "versus" and world.versus.phase == "over" and world.versus.age >= END_FRAMES and not menus.is_open():
+		_finish_match()
 
 
-## There are no stocks yet, so every probable KO plays it, not just the last one.
+## Does this knockout deserve the slow motion? In training all of them do, in a match only the one that ends it.
+func _is_decisive(victim: int) -> bool:
+	return mode == "training" or mode == "versus" and world.versus.on_last_stock(victim)
+
+
 func _set_pace() -> void:
 	for e in world.events:
-		if e.type == "hit" and e.doomed and data.settings.ko_slow_motion:
+		if e.type == "hit" and e.doomed and data.settings.ko_slow_motion and _is_decisive(e.victim):
 			_ko_victim = world.fighters[e.victim]
 			_ko_frames_left = KO_FLIGHT_FRAMES
 			ko_spot = Vector2(e.x, e.y)
@@ -256,6 +467,8 @@ func _set_pace() -> void:
 			_pace = KO_FLIGHT_PACE
 		else:
 			_ko_victim = null
+	elif mode == "versus" and world.versus.phase == "over" and world.versus.age < END_SLOW_FRAMES and data.settings.ko_slow_motion:
+		_pace = END_PACE
 	_smooth = _pace > 1 and before > 1
 	_ticks_to_wait = _pace - 1
 
@@ -277,7 +490,9 @@ func _update_advance_repeat() -> void:
 func _process(delta: float) -> void:
 	var subjects := []
 	for f in world.fighters:
-		subjects.append(CameraRig.subject(f, draw_position(f)))
+		# Nobody has to be shown while he is out, or before his pad has come down into the picture.
+		if not f.info().get("out_of_play", false) or f.state == "revive" and f.state_frame > REVIVE_UNSEEN:
+			subjects.append(CameraRig.subject(f, draw_position(f)))
 	# Close in only while the hit is frozen. The view opens up again as the launch begins.
 	var frozen := _pace == KO_FREEZE_PACE
 	ko_focus = lerpf(ko_focus, 1.0 if frozen else 0.0, 1.0 - exp((-14.0 if frozen else -6.0) * delta))
@@ -328,15 +543,32 @@ func see_through(alpha: float, area: Rect2, delta: float) -> float:
 # --- Debug controls ---
 
 func _input(event: InputEvent) -> void:
-	devices.handle(event)
+	if not menus.is_open():
+		devices.handle(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
-		paused = not paused
+	if menus.is_open():
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_DPAD_UP and mode == "training" or event.button_index == JOY_BUTTON_START and mode == "versus":
+			_open_pause()
+		elif event.button_index == JOY_BUTTON_START:
+			paused = not paused
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	match event.physical_keycode:
+	if event.physical_keycode == KEY_ESCAPE:
+		_open_pause()
+	elif mode == "versus":
+		# The keys for testing would spoil a real match.
+		if event.physical_keycode in [KEY_P, KEY_ENTER]:
+			_open_pause()
+	else:
+		_test_key(event.physical_keycode)
+
+
+func _test_key(key: int) -> void:
+	match key:
 		KEY_P, KEY_ENTER:
 			paused = not paused
 		KEY_N:

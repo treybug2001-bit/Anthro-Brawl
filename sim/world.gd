@@ -24,6 +24,10 @@ var events: Array = []
 var report: Dictionary = {}
 ## Settings for fighter 1 as a training dummy. Empty when there is none.
 var training: Dictionary = {}
+## The match being played, or null in training. See sim/versus.gd.
+var versus = null
+## All knockback times this. A match rule. 1 changes nothing.
+var launch_rate := 1.0
 
 
 func _init(game_data) -> void:
@@ -59,6 +63,8 @@ func remove_last_fighter() -> void:
 func step(pads: Array) -> void:
 	frame += 1
 	events.clear()
+	if versus:
+		pads = versus.begin_frame(pads)
 	var frozen: Array = []
 	for i in fighters.size():
 		frozen.append(fighters[i].hitlag > 0)
@@ -70,7 +76,10 @@ func step(pads: Array) -> void:
 		if is_out(f.x, f.y):
 			var at := _exit_point(Vector2(f.prev_x, f.prev_y), Vector2(f.x, f.y))
 			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i})
-			f.respawn()
+			if versus:
+				versus.knocked_out(i)
+			else:
+				f.respawn()
 			frozen[i] = false
 	_run_training()
 	_measure_report()
@@ -92,6 +101,8 @@ func step(pads: Array) -> void:
 	projectiles.resolve()
 	_resolve_grabs(frozen)
 	_run_holds(frozen)
+	if versus:
+		versus.end_frame()
 
 
 func is_out(x: float, y: float) -> bool:
@@ -277,6 +288,8 @@ func _land_hit(hit: Dictionary) -> void:
 		kb = pull.knockback
 	if crouched:
 		kb *= c.crouch_knockback_mult
+	if pull.is_empty():
+		kb *= launch_rate
 	var angle := Combat.launch_angle(box.angle, kb, victim.grounded, c)
 	var side := _side_of(hit)
 	if not pull.is_empty():
@@ -314,7 +327,7 @@ func land_from_afar(hit: Dictionary) -> void:
 ## The event for effects, and the readout.
 func _tell_hit(hit: Dictionary, kb: float, angle: float, side: int, freeze: int, late: int, crouched: bool) -> void:
 	events.append({"type": "hit", "x": hit.spot.x, "y": hit.spot.y, "damage": hit.damage, "side": side, "angle": angle, "tumble": kb >= data.common.tumble_knockback,
-		"victim": hit.victim.index, "lethal": hit.victim.will_be_ko(), "doomed": hit.victim.is_doomed(), "sweet": hit.box.get("sweet", false), "at": hit.box.get("at", ""), "electric": hit.box.get("electric", false)})
+		"victim": hit.victim.index, "attacker": hit.attacker.index, "move": hit.move, "lethal": hit.victim.will_be_ko(), "doomed": hit.victim.is_doomed(), "sweet": hit.box.get("sweet", false), "at": hit.box.get("at", ""), "electric": hit.box.get("electric", false)})
 	_start_report(hit, kb, angle, freeze, late, crouched)
 
 
@@ -443,7 +456,7 @@ func _release_throw(f, victim) -> void:
 	var at: Vector2 = victim.body_point("chest")
 	var clip_time: float = victim.pose.time
 	victim.percent = minf(victim.percent + damage, 999.0)
-	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb)
+	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb) * launch_rate
 	var angle := Combat.launch_angle(t.angle, kb, false, c)
 	var side: int = -f.facing if t.get("back", false) else f.facing
 	var freeze := Combat.hitlag(damage)
@@ -691,4 +704,6 @@ func state_hash() -> int:
 	all.append(training)
 	all.append(_dummy_swung)
 	all.append(projectiles.list)
+	if versus:
+		all.append(versus.snapshot())
 	return hash(var_to_bytes(all))

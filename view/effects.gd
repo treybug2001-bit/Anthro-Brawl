@@ -6,6 +6,7 @@ const FirePlume := preload("res://view/fire_plume.gd")
 const SmokePuff := preload("res://view/smoke_puff.gd")
 const Burner := preload("res://view/burner.gd")
 const Gale := preload("res://view/gale.gd")
+const Style := preload("res://view/style.gd")
 
 const LIFE := 12
 
@@ -29,6 +30,9 @@ var _burners := {}
 var _gales: Array = []
 ## {fighter index: [nodes]}, circling the heads of dizzy fighters.
 var _dizzy := {}
+## The hovering pads that bring fighters back in a match: {fighter index: {node, away}}
+var _pads := {}
+const PAD_LEAVES := 26
 
 
 func _ready() -> void:
@@ -222,6 +226,66 @@ func tick() -> void:
 	_circle_stars()
 	_burn_around()
 	_blow()
+	_carry_back()
+
+
+## A pad hangs under whoever comes back, and flies off once he has left it.
+func _carry_back() -> void:
+	for f in main.world.fighters:
+		if f.state == "revive":
+			if _pads.has(f.index) and _pads[f.index].away > 0:
+				_pads[f.index].node.queue_free()
+				_pads.erase(f.index)
+			if not _pads.has(f.index):
+				_pads[f.index] = {"node": _make_pad(Style.PLAYER[f.index % 2]), "away": 0}
+			_pads[f.index].node.position = main.to_world(f.x, f.y - 0.4)
+	for index in _pads.keys():
+		var pad: Dictionary = _pads[index]
+		if index < main.world.fighters.size() and main.world.fighters[index].state == "revive":
+			continue
+		pad.away += 1
+		pad.node.position.y += 0.004 * pad.away
+		pad.node.scale = Vector3.ONE * (1.0 - float(pad.away) / PAD_LEAVES)
+		if pad.away >= PAD_LEAVES:
+			pad.node.queue_free()
+			_pads.erase(index)
+
+
+## Dark metal with a glowing rim in the player's colour, and the beam it hovers on.
+func _make_pad(col: Color) -> Node3D:
+	var pad := Node3D.new()
+	var plate := CylinderMesh.new()
+	plate.top_radius = 0.62
+	plate.bottom_radius = 0.40
+	plate.height = 0.13
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.58
+	rim.outer_radius = 0.67
+	var beam := CylinderMesh.new()
+	beam.top_radius = 0.34
+	beam.bottom_radius = 0.05
+	beam.height = 0.62
+	for part in [[plate, -0.065, Color(0.20, 0.21, 0.29), 0.0, 1.0], [rim, 0.0, col, 1.8, 1.0], [beam, -0.44, col, 0.9, 0.30]]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(part[2], part[4])
+		if part[3] > 0.0:
+			mat.emission_enabled = true
+			mat.emission = part[2]
+			mat.emission_energy_multiplier = part[3]
+		if part[4] < 1.0:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		else:
+			mat.metallic = 0.4
+			mat.roughness = 0.4
+		var node := MeshInstance3D.new()
+		node.mesh = part[0]
+		node.material_override = mat
+		node.position.y = part[1]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pad.add_child(node)
+	add_child(pad)
+	return pad
 
 
 ## Wind for a dash without fire. It starts as he winds up and lives on for a moment after he has stopped.

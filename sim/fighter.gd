@@ -155,6 +155,10 @@ var _hitbox_trail: Dictionary = {}
 var free := false
 var frames_free := 999
 
+## Match play: where he comes back after a knockout, and how long before it he was last hit.
+var _revive_at := Vector2.ZERO
+var hit_age_at_ko := 999
+
 ## Debug only: recent [state, frames spent] pairs, and any broken rules.
 var history: Array = []
 var errors: Array = []
@@ -211,6 +215,18 @@ func respawn() -> void:
 	tech_lock = 0
 	tech_note = {}
 	_set_state("fall", 0)
+
+
+## Knocked out in a match: out of sight and out of reach, until the match brings him back over this spot.
+func leave_play(spot: Vector2) -> void:
+	_revive_at = spot
+	x = spot.x
+	y = spot.y + c.revive_drop
+	prev_x = x
+	prev_y = y
+	facing = 1 if x < 0.0 else -1
+	jumps_used = 0
+	_set_state("gone", 0)
 
 
 # --- Frame ------------------------------------------------------------------
@@ -440,6 +456,8 @@ func _check(rule: String) -> String:
 				return "air_dodge"
 		"apex":
 			return "fall" if vy <= 0.0 else ""
+		"step_off":
+			return "fall" if absf(pad.x) >= c.step_off_stick or pad.y <= -c.step_off_stick else ""
 		"shield":
 			if pad.shield_held():
 				pad.shield_age = Reader.NEVER
@@ -595,6 +613,10 @@ func _speed_to_rise(height: float) -> float:
 
 
 func _enter(next: String, from: String) -> void:
+	if from == "revive":
+		# Leaving the pad is like leaving the ground: the jump in the air is still his.
+		invincible = int(c.revive_safe_frames)
+		jumps_used = 0 if next == "air_jump" else 1
 	match next:
 		"attack", "air_attack", "pummel", "throw", "getup_attack":
 			_start_move()
@@ -719,6 +741,13 @@ func _run_physics() -> void:
 			else:
 				vx = 0.0
 				vy = 0.0
+		"revive":
+			# Rides his pad down, slower and slower, until it hangs still.
+			var left := 1.0 - minf(state_frame / float(c.revive_drop_frames), 1.0)
+			x = _revive_at.x
+			y = _revive_at.y + c.revive_drop * left * left
+			vx = 0.0
+			vy = 0.0
 		"ledge":
 			_hang()
 		"ledge_climb":
@@ -789,7 +818,7 @@ func _fall_and_drift() -> void:
 
 func _move() -> void:
 	at_edge = false
-	if ledge >= 0 or info().get("held", false):
+	if ledge >= 0 or info().get("held", false) or info().get("out_of_play", false):
 		return
 	if grounded:
 		_move_on_ground()
@@ -1811,4 +1840,4 @@ func snapshot() -> Array:
 		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, pending_launch, _launched_now, _reeled, stale, weight_override,
 		tech_left, tech_lock, tech_sure, tech_plan, open_frames,
 		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age,
-		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, special.snapshot(), pose.snapshot(), pad.snapshot()]
+		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, hit_age_at_ko, special.snapshot(), pose.snapshot(), pad.snapshot()]
