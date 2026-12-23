@@ -38,23 +38,27 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 ## Online
 
-- **Host:** Online, Make a lobby. After a moment you get a code of twelve letters. Copy it and send it to your friend.
-- **Friend:** Online, Join with a code. Type or paste it. Then both of you choose a fighter, and the host picks the rules and the stage.
-- The two games talk to each other directly, with no server in between. So the code holds the internet address of the host's computer:
-  only give it to people you trust. It works until the lobby is closed.
+- **Host:** Online, Make a lobby. You get a code of five letters and digits. Tell it to your friend, or copy and send it.
+- **Friend:** Online, Join with a code. Type it on the keyboard and press Enter, paste it with Ctrl+V, or pick the letters with a controller.
+  Then both of you choose a fighter, and the host picks the rules and the stage.
+- A code works until the lobby is closed. Codes have no O, 0, I or 1. Whoever has the code can join and then knows the internet address of
+  your home, so only give it to people you trust.
+- **How they find each other:** five letters cannot hold an address. So both games go to [ntfy.sh](https://ntfy.sh), a free public message service, at a
+  place worked out from the code. There they tell each other their addresses, locked with the code and not stored. After that the two games talk
+  directly, and the match itself never goes over a server. If that service is down, only lobbies in the same house can be found. Another
+  one can be set under `"meeting_places"` in `data/net.json`, also a server of your own (ntfy is open source). Both players need the same one.
 - The first time, Windows asks if the game may use the network. Allow it, or nobody gets in.
 - Both need exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, top right.
-- **If your friend gets no answer,** the host's router is in the way. After 5 seconds your friend's game shows a second code. They send it to
-  you, and you enter it in your lobby under "My friend gets no answer". If both routers are of the strict kind, as on some mobile
-  networks, there is no way through. Let the other one host, or use another connection.
+- **If the lobby is found but the games do not connect,** the routers are in the way. Usual ones let both in by themselves. A strict one, as on some
+  mobile networks, may not. Let the other one make the lobby, or use another connection.
 - The game asks the host's router to open one port (UPnP) while the lobby is open. `"open_router": false` in `data/net.json` stops that.
 - Your own presses take effect after 1 to 4 frames, depending on the ping. Online, Input delay sets it by hand. Your friend's are guessed until they
   arrive, and if the guess was wrong the last frames are played again, up to 8 of them. That is rollback.
 - The menu does not pause an online match. If the connection breaks for 9 seconds, the match is over.
 - To try it alone, start the game twice on one computer, make a lobby in one and join in the other. Keys go to the window in front.
 
-How it works, for changing it: `net/code.gd` makes the codes, `net/link.gd` finds the other game and keeps the line, `net/rollback.gd` guesses and
-plays again, `sim/keeper.gd` keeps and restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and
+How it works, for changing it: `net/code.gd` makes the codes, `net/finder.gd` brings the two games together at a meeting place (`net/meeting.gd`),
+`net/link.gd` makes and keeps the line between them, `net/rollback.gd` guesses and plays again, `sim/keeper.gd` keeps and restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and
 `view/online.gd` runs lobby and matches. Twice a second both games compare a fingerprint of the match. Should they ever differ, the host's version
 counts and is sent over. For that to work, the simulation may only depend on its own state and the two pads: no `randf()`, no clock, no views.
 
@@ -114,7 +118,7 @@ counts and is sent over. For that to work, the simulation may only depend on its
 |---|---|
 | `data/` | Every number: characters, moves, shared rules, state table, animation table, stage, settings |
 | `sim/` | The 60 Hz simulation. No nodes, no delta time, no engine physics |
-| `net/` | Codes, the connection between two games, and rollback |
+| `net/` | Codes, finding the other game, the connection between the two, and rollback |
 | `view/` | 3D drawing, camera, device input, menus, online lobby, debug tools. Reads the simulation, never drives it |
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`) |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
@@ -157,7 +161,7 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
 `run_net_tests.gd` plays over a pretended internet with delay, loss and routers. `run_online_tests.gd` starts a second real game by itself
-and plays a match against it.
+and plays a match against it. Both bring their own small meeting place, so no test needs the internet.
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side.
 
@@ -641,6 +645,8 @@ Your table gives six values for each of the first three characters. Everything e
 - Sound and Music in the options are now separate. Sound used to be everything.
 
 **Online** (`data/net.json`)
+- Codes have five letters and digits: 33 million different ones. The friend asks for the lobby at once and then more and more rarely, and hears
+  after about 7 seconds that there is none.
 - Two players. The host is on the left, the friend on the right. The host's rules count for both, and your own come back afterwards.
 - Automatic input delay: 1 frame up to 45 ms ping, 2 up to 100, 3 up to 160, else 4. Each side has its own.
 - Tap jump and the input buffer stay as each player has set them.
@@ -690,7 +696,8 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 
 **Online**
 - [ ] Start the game twice on your computer, make a lobby in one, join in the other. Is every step clear?
-- [ ] Then with a friend in another home. Does the code alone get them in? If not, does the second code?
+- [ ] Type the code on the keyboard, and once pick it with a controller. Is five letters comfortable?
+- [ ] Then with a friend in another home. Does the code get them in? If not, does it work the other way round?
 - [ ] What ping do you get (top right), and how does it feel? Try other input delays.
 - [ ] Do fighters jump around too often, or do sounds or hits seem wrong?
 - [ ] Rematch, change fighters, best of 3, and one of you leaving in the middle.

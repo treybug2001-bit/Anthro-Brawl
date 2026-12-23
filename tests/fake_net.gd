@@ -17,8 +17,14 @@ var rng := RandomNumberGenerator.new()
 ## Nothing gets through while this is set.
 var cut := false
 var sent := 0
+## The meeting place cannot be reached, or loses what is said.
+var is_place_shut := false
+var place_loss := 0.0
+## Everything that was said there: [place, text]
+var said: Array = []
 
 var _wires: Array = []
+var _places: Array = []
 var _flying: Array = []
 const SERVERS := {"stun.cloudflare.com": "9.9.9.1", "stun.l.google.com": "9.9.9.2"}
 
@@ -35,6 +41,14 @@ func wire(home: String, inside: String, router: String) -> Wire:
 	w.router = router
 	_wires.append(w)
 	return w
+
+
+## A meeting place as net/meeting.gd makes them.
+func place() -> Place:
+	var p := Place.new()
+	p.net = self
+	_places.append(p)
+	return p
 
 
 func pass_time(ms: int) -> void:
@@ -72,6 +86,39 @@ func _answer(p: Dictionary) -> void:
 	var door: int = p.from_port ^ (COOKIE >> 16)
 	var b: PackedByteArray = PackedByteArray([1, 1, 0, 12]) + p.bytes.slice(4, 20) + PackedByteArray([0, 0x20, 0, 8, 0, 1, door >> 8, door & 255, n >> 24 & 255, n >> 16 & 255, n >> 8 & 255, n & 255])
 	_post(p.to, p.to_port, p.from, p.from_port, b)
+
+
+class Place extends RefCounted:
+	var net
+	var state := "going"
+	var heard: Array = []
+	var _name := ""
+	var _coming: Array = []
+	var _since := 0
+
+	func open(name: String) -> void:
+		_name = name
+		_since = net.time
+
+	func say(text: String) -> void:
+		net.said.append([_name, text])
+		if net.rng.randf() < net.place_loss:
+			return
+		for p in net._places:
+			if p._name == _name and p.state == "open":
+				p._coming.append([net.time + 120, text])
+
+	func tick(now: int) -> void:
+		if net.is_place_shut:
+			state = "shut"
+		elif state != "open" and now - _since > 400:
+			state = "open"
+		while not _coming.is_empty() and _coming[0][0] <= now:
+			heard.append(_coming.pop_front()[1])
+
+	func close() -> void:
+		state = "shut"
+		_name = ""
 
 
 class Wire extends RefCounted:

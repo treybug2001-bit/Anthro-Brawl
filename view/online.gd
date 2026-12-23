@@ -1,6 +1,6 @@
 extends Node
-## Playing with somebody far away. The host makes a lobby and gets a code, a friend types it in, and from then on the two
-## games talk to each other directly: no server in between. What they say:
+## Playing with somebody far away. The host makes a lobby and gets a code of five letters, a friend types it in, and the
+## two games find each other by it (net/finder.gd). From then on they talk to each other directly. What they say:
 ##
 ##   hello   version, fingerprints and options: do the two games fit together?
 ##   pick    which fighter, and ready or not
@@ -15,11 +15,13 @@ const Pad := preload("res://sim/pad.gd")
 const Code := preload("res://net/code.gd")
 const Wire := preload("res://net/wire.gd")
 const Link := preload("res://net/link.gd")
+const Meeting := preload("res://net/meeting.gd")
+const Finder := preload("res://net/finder.gd")
 const Router := preload("res://net/router.gd")
 const Rollback := preload("res://net/rollback.gd")
 const Replay := preload("res://view/replay.gd")
 
-const NOWHERE := "0.0.0.0"
+const NO_INTERNET := "The internet cannot be reached. The code works for games in the same house"
 const WANTS := ["rematch", "fighters"]
 
 var main
@@ -29,12 +31,11 @@ var state := "off"
 ## Which side is ours: the host is player one.
 var me := 0
 var link
+var finder
 var router
 var roll
-## The code of our lobby, once it is known.
+## The code of our lobby.
 var code := ""
-## For the host, when the friend cannot get in by the code alone.
-var reply_code := ""
 ## Something the players should know, for the menus.
 var note := ""
 ## Is that good news?
@@ -43,6 +44,7 @@ var note_is_good := false
 var wants := ["", ""]
 ## Makes the socket. Tests put another one here.
 var make_wire: Callable = func(): return Wire.new()
+var make_places: Callable = func(): return how.meeting_places.map(func(address): return Meeting.new(address))
 
 var _port := 0
 var _since := 0
@@ -104,45 +106,30 @@ func host() -> void:
 		_say("Every port for online play is in use. Is the game open more than once?")
 		return
 	_begin_talks(wire, 0, "hosting")
-	_chance = randi()
-	# Nobody can know this one. The real key comes with the code.
-	link.wait_for(randi() | 1 << 31)
 	router = Router.new()
 	if how.open_router:
 		router.open(_port, int(how.router_lease_seconds))
+	code = Code.make()
+	var it := Code.read(code)
+	link.wait_for(it.key)
+	finder = Finder.new(link, make_places.call(), it, true, how, _my_address)
 
 
 func join(text: String) -> void:
 	var to := Code.read(text)
 	leave()
 	if to.is_empty():
-		_say("That is not a code. Check every letter: there is no O, 0, I or 1 in it")
-		return
-	if to.reply:
-		_say("That is a reply code. It is for the one who made the lobby")
+		_say("A code has %d letters and digits" % Code.LENGTH)
 		return
 	_say("")
 	_begin_talks(make_wire.call(), 1, "joining")
 	# Whoever sits in the same room or at the same computer is called directly.
-	var targets := [] if to.ip == NOWHERE else [[to.ip, to.port]]
+	var targets := []
 	for port in how.ports:
 		targets.append([Link.HERE, int(port)])
 		targets.append([Link.EVERYBODY, int(port)])
 	link.call_to(to.key, targets)
-
-
-## The host types in the code the friend's game shows when it gets no answer.
-func let_in(text: String) -> bool:
-	var to := Code.read(text)
-	if to.is_empty():
-		_say("That is not a code. Check every letter: there is no O, 0, I or 1 in it")
-	elif not to.reply:
-		_say("That is the code of a lobby. This needs the one your friend's game shows after a few seconds")
-	else:
-		link.knock_at([to.ip, to.port])
-		_say("Calling your friend's game now", true)
-		return true
-	return false
+	finder = Finder.new(link, make_places.call(), to, false, how, _my_address)
 
 
 func _begin_talks(wire, side: int, as_what: String) -> void:
@@ -152,7 +139,6 @@ func _begin_talks(wire, side: int, as_what: String) -> void:
 	_since = _now()
 	_greeted = false
 	code = ""
-	reply_code = ""
 	wants = ["", ""]
 	_own = {"rules": main.rules, "picks": main.menus.picks.duplicate(true)}
 
@@ -162,6 +148,7 @@ func leave() -> void:
 	if state == "off":
 		return
 	state = "off"
+	_stop_looking()
 	if link:
 		link.close()
 	if router:
@@ -193,30 +180,40 @@ func _fall_back(why: String) -> void:
 		main.menus.open("online")
 
 
-## A code can be made once we know how the internet sees us. Without an answer it still works in the same house.
-func _make_code() -> void:
-	if router.state == "asking" and _now() - _since < how.address_patience_ms * 1.5:
-		return
-	if link.outside_ip == "" and _now() - _since < how.address_patience_ms:
-		return
-	var ip: String = link.outside_ip if link.outside_ip != "" else router.outside_ip
-	var port: int = link.outside_port
-	if router.state == "open" and (link.outside_ip == "" or router.outside_ip in ["", link.outside_ip]):
-		port = _port
-	if ip == "":
-		ip = NOWHERE
-		# Nobody needs this port. It keeps two lobbies in one house from having the same code.
-		port = _chance >> 5 & 0xFFFF
-		_say("The internet cannot be reached. The code works for games in the same house")
-	var fresh := Code.make(ip, port, false, _chance)
-	if fresh != code:
-		if code != "":
-			_say("Your address has changed. This is the new code")
-		code = fresh
-		link.wait_for(Code.read(code).key)
+func _stop_looking() -> void:
+	if finder:
+		finder.close()
+	finder = null
 
 
-var _chance := 0
+## Where the internet can reach this game, as [address, port], for the other one. Empty while there is hope to find out.
+func _my_address() -> Array:
+	if router and router.state == "asking" and waited() < how.address_patience_ms * 1.5:
+		return []
+	if link.outside_ip == "" and waited() < how.address_patience_ms:
+		return []
+	var is_let_in: bool = router != null and router.state == "open"
+	if is_let_in and link.outside_ip == "" and router.outside_ip != "":
+		return [router.outside_ip, _port]
+	if link.outside_ip == "":
+		return [Finder.NOWHERE, 0]
+	return [link.outside_ip, _port if is_let_in and router.outside_ip in ["", link.outside_ip] else link.outside_port]
+
+
+## Nobody is here yet. Tells how it goes, and when it makes no sense to go on.
+func _look() -> void:
+	finder.tick()
+	if state == "hosting":
+		if finder.is_blocked():
+			_say("Your friend's game cannot get through to yours. Try it the other way round: let them make the lobby")
+		elif finder.is_found:
+			_say("Your friend has the code and is connecting", true)
+		else:
+			_say(NO_INTERNET if finder.is_shut() else "")
+	elif finder.is_in_vain():
+		_fall_back("There is no lobby with this code. Check the letters, and that the lobby is still open")
+	elif finder.is_shut() and waited() > how.nobody_after_ms:
+		_fall_back("The internet cannot be reached, and nobody in your house has this lobby")
 
 
 ## Milliseconds since we began to host or to call.
@@ -233,16 +230,15 @@ func tick() -> bool:
 	link.tick()
 	if router:
 		router.tick()
-	if state == "hosting":
-		_make_code()
-	elif state == "joining" and reply_code == "" and waited() > how.reply_code_after_ms and link.outside_ip != "":
-		reply_code = Code.make(link.outside_ip, link.outside_port, true, randi())
 	if link.state == "joined" and not _greeted:
 		_greeted = true
+		_stop_looking()
 		_say("")
 		_greet()
 	while link and not link.inbox.is_empty():
 		_hear(link.inbox.pop_front())
+	if finder and link.state in ["open", "calling"]:
+		_look()
 	if link and link.state == "lost":
 		_fall_back({"left": "Your friend has left", "silent": "The connection to your friend is gone", "full": "Somebody else is playing in this lobby already"}[link.why])
 	match state:

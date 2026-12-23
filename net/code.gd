@@ -1,40 +1,34 @@
 extends RefCounted
-## The code of a lobby. There is no server that keeps a list of lobbies: the code itself holds the address of the
-## host's game, twelve letters for 60 bits. They are scrambled, so every lobby gets a code that looks entirely
-## different, and a slip while typing is noticed. Scrambled is not secret: whoever has the code can find the address.
+## The code of a lobby: five letters and digits by chance, 33 million different ones. That is too short to hold an
+## address, so both games work out the same three things from it: a meeting place where they find each other (see
+## net/finder.gd), a lock for what they say there, and a key that has to be on the first packets between them.
 ##
-##   32 bits address, 16 bits port, 1 bit "this is a reply", 5 bits by chance, 6 bits to check the rest
+## The lock keeps the addresses from whoever happens to look at the meeting place. It is no stronger than the code:
+## somebody with a fast computer and enough interest could try all of them.
 
 ## No 0 and O, no 1 and I.
 const LETTERS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-const LENGTH := 12
-const HALF := (1 << 30) - 1
-const ROUNDS := 4
+const LENGTH := 5
+const ROUNDS := 2000
 
 
-static func make(ip: String, port: int, reply: bool, chance: int) -> String:
-	var v := (_number(ip) << 28) | (port << 12) | (int(reply) << 11) | ((chance & 31) << 6)
-	v = _scramble(v | (_mix(v >> 6, 7) & 63))
+static func make() -> String:
 	var out := ""
-	for i in LENGTH:
-		out = LETTERS[v & 31] + out
-		v >>= 5
+	for b in Crypto.new().generate_random_bytes(LENGTH):
+		out += LETTERS[b & 31]
 	return out
 
 
-## {ip, port, reply, key}, or empty if this is no code. Both sides know the key, and only take packets that carry it.
+## {place, lock, key}, or empty if this is no code.
 static func read(code: String) -> Dictionary:
 	code = tidy(code)
 	if code.length() != LENGTH:
 		return {}
-	var v := 0
-	for letter in code:
-		v = (v << 5) | LETTERS.find(letter)
-	v = _unscramble(v)
-	if v & 63 != _mix(v >> 6, 7) & 63:
-		return {}
-	var n := v >> 28
-	return {"ip": "%d.%d.%d.%d" % [n >> 24 & 255, n >> 16 & 255, n >> 8 & 255, n & 255], "port": v >> 12 & 0xFFFF, "reply": v >> 11 & 1 == 1, "key": _mix(v >> 30, _mix(v & HALF, 3))}
+	# Many times over, so that trying every code takes a while.
+	var seed_ := ("lobby " + code).to_utf8_buffer()
+	for i in ROUNDS:
+		seed_ = _hash(seed_)
+	return {"place": _hash(seed_ + "place".to_utf8_buffer()).hex_encode().left(32), "lock": _hash(seed_ + "lock".to_utf8_buffer()), "key": _hash(seed_ + "key".to_utf8_buffer()).decode_u32(0)}
 
 
 ## Only what can be in a code, in capitals. Dashes and spaces between the letters do not matter.
@@ -46,41 +40,40 @@ static func tidy(text: String) -> String:
 	return out.left(LENGTH)
 
 
-## "ABCD-EFGH-JKLM"
-static func pretty(code: String) -> String:
-	return "%s-%s-%s" % [code.substr(0, 4), code.substr(4, 4), code.substr(8)]
+## Makes a text unreadable for everybody without the code. The same text looks different every time.
+static func seal(text: String, lock: PackedByteArray) -> String:
+	var inside := text.to_utf8_buffer()
+	inside = _hash(inside).slice(0, 8) + inside
+	while inside.size() % 16 != 0:
+		inside.append(0)
+	var start := Crypto.new().generate_random_bytes(16)
+	return (start + _aes(AESContext.MODE_CBC_ENCRYPT, inside, lock, start)).hex_encode()
 
 
-static func _number(ip: String) -> int:
-	var n := 0
-	for part in ip.split("."):
-		n = (n << 8) | (int(part) & 255)
-	return n & 0xFFFFFFFF
+## The text again, or "" if it was not sealed with this lock.
+static func unseal(sealed: String, lock: PackedByteArray) -> String:
+	if sealed.length() < 64 or sealed.length() > 1024 or sealed.length() % 32 != 0 or not sealed.is_valid_hex_number():
+		return ""
+	var b := sealed.hex_decode()
+	var inside := _aes(AESContext.MODE_CBC_DECRYPT, b.slice(16), lock, b.slice(0, 16))
+	var end := inside.size()
+	while end > 8 and inside[end - 1] == 0:
+		end -= 1
+	var text := inside.slice(8, end)
+	return text.get_string_from_utf8() if _hash(text).slice(0, 8) == inside.slice(0, 8) else ""
 
 
-static func _mix(v: int, salt: int) -> int:
-	var h := ((v ^ (v >> 32)) & 0xFFFFFFFF) ^ ((salt * 0x9E3779B1) & 0xFFFFFFFF)
-	for i in 3:
-		h = (h * 0x45D9F3B) & 0xFFFFFFFF
-		h ^= h >> 16
-	return h
+static func _aes(way: int, bytes: PackedByteArray, lock: PackedByteArray, start: PackedByteArray) -> PackedByteArray:
+	var aes := AESContext.new()
+	aes.start(way, lock, start)
+	var out := aes.update(bytes)
+	aes.finish()
+	return out
 
 
-static func _scramble(v: int) -> int:
-	var a := v >> 30
-	var b := v & HALF
-	for i in ROUNDS:
-		var c := a ^ (_mix(b, i + 11) & HALF)
-		a = b
-		b = c
-	return (a << 30) | b
-
-
-static func _unscramble(v: int) -> int:
-	var a := v >> 30
-	var b := v & HALF
-	for i in range(ROUNDS - 1, -1, -1):
-		var c := b ^ (_mix(a, i + 11) & HALF)
-		b = a
-		a = c
-	return (a << 30) | b
+static func _hash(bytes: PackedByteArray) -> PackedByteArray:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	if not bytes.is_empty():
+		h.update(bytes)
+	return h.finish()

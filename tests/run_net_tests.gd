@@ -5,6 +5,9 @@ extends "res://tests/base.gd"
 
 const Code := preload("res://net/code.gd")
 const Link := preload("res://net/link.gd")
+const Finder := preload("res://net/finder.gd")
+const Meeting := preload("res://net/meeting.gd")
+const FakeMeeting := preload("res://tests/fake_meeting.gd")
 const Rollback := preload("res://net/rollback.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Versus := preload("res://sim/versus.gd")
@@ -19,31 +22,48 @@ var how: Dictionary = GameData.load_json("res://data/net.json")
 # --- Codes ---
 
 func test_codes() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
+	var codes := {}
+	for i in 3000:
+		codes[Code.make()] = true
+	check("codes have five letters or digits, none of which look alike", codes.keys().all(func(c): return c.length() == 5 and Code.tidy(c) == c and not c.contains("O") and not c.contains("0") and not c.contains("I") and not c.contains("1")))
+	check("and every lobby gets another one", codes.size() > 2990, codes.size())
+	var one := Code.read("K7M2X")
+	check("both games work out the same from a code", Code.read(" k7-m2x\n") == one and one.place.length() == 32 and one.lock.size() == 32)
+	var other := Code.read("K7M2Y")
+	check("and something else from another", one.place != other.place and one.key != other.key and one.lock != other.lock)
+	check("the place does not tell the code", not one.place.to_upper().contains("K7M2X"))
+	check("too short is no code", Code.read("ABCD").is_empty() and Code.read("").is_empty() and Code.read("AB-01").is_empty())
+	var began := Time.get_ticks_msec()
+	Code.read("ABCDE")
+	check("that takes no time worth mentioning", Time.get_ticks_msec() - began < 60, Time.get_ticks_msec() - began)
+
+
+func test_what_is_said_is_locked() -> void:
+	var lock: PackedByteArray = Code.read("K7M2X").lock
 	var wrong := 0
-	var typos := 0
-	var caught := 0
-	for i in 1500:
-		var ip := "%d.%d.%d.%d" % [rng.randi() % 256, rng.randi() % 256, rng.randi() % 256, rng.randi() % 256]
-		var port := rng.randi() % 65536
-		var reply := rng.randf() < 0.5
-		var code := Code.make(ip, port, reply, rng.randi())
-		var got := Code.read(Code.pretty(code).to_lower())
-		wrong += int(code.length() != 12 or got.is_empty() or got.ip != ip or got.port != port or got.reply != reply)
-		var at := rng.randi() % 12
-		var other: String = Code.LETTERS[(Code.LETTERS.find(code[at]) + 1 + rng.randi() % 31) % 32]
-		typos += 1
-		caught += int(Code.read(code.left(at) + other + code.substr(at + 1)).is_empty())
-	check("every address comes back out of its code", wrong == 0, wrong)
-	check("nearly every slip while typing is noticed", caught > typos * 0.96, [caught, typos])
-	var a_ := Code.make("81.12.3.4", 47600, false, 1)
-	var b := Code.make("81.12.3.4", 47600, false, 2)
-	var same := range(12).filter(func(i): return a_[i] == b[i]).size()
-	check("two lobbies of one host have different codes", same < 5, [a_, b])
-	check("and different keys", Code.read(a_).key != Code.read(b).key)
-	check("dashes, spaces and small letters do not matter", Code.tidy(" abcd-efgh jklm\n") == "ABCDEFGHJKLM")
-	check("too short is no code", Code.read("ABCD").is_empty() and Code.read("").is_empty())
+	for text in ["ask 123 81.0.0.1 47600", "x", "", "exactly8", "just 24 letters in here!", "Grüße"]:
+		wrong += int(Code.unseal(Code.seal(text, lock), lock) != text)
+	check("what is locked can be read again", wrong == 0, wrong)
+	var sealed := Code.seal("ask 123 81.0.0.1 47600", lock)
+	check("it looks different every time", sealed != Code.seal("ask 123 81.0.0.1 47600", lock))
+	check("somebody with another code cannot read it", Code.unseal(sealed, Code.read("K7M2Y").lock) == "")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var believed := 0
+	for i in 600:
+		var bad := sealed
+		match i % 4:
+			0:
+				var at := rng.randi() % sealed.length()
+				bad = sealed.left(at) + "0123456789abcdef"[("0123456789abcdef".find(sealed[at]) + 1 + rng.randi() % 15) % 16] + sealed.substr(at + 1)
+			1:
+				bad = sealed.left(rng.randi() % sealed.length())
+			2:
+				bad = "z".repeat(rng.randi() % 200)
+			3:
+				bad = "ab".repeat(16 * (rng.randi() % 40))
+		believed += int(Code.unseal(bad, lock) != "")
+	check("nothing that was changed or made up is believed", believed == 0, believed)
 
 
 # --- Finding each other ---
@@ -62,39 +82,132 @@ func _both_in(links: Array) -> bool:
 	return links.all(func(l): return l.state == "joined")
 
 
-## A host behind one kind of router and a caller behind another. Gives [joined by the code alone, joined with a reply]
-func _meet(host_router: String, guest_router: String) -> Array:
+## A host behind one kind of router and a friend behind another, who only share a code.
+func _meet(host_router: String, guest_router: String, before := Callable(), friends_code := "K7M2X", ms := 20000) -> Dictionary:
 	var net = FakeNet.new(3)
 	net.delay = 30
 	net.jitter = 10
 	net.loss = 0.05
+	if before.is_valid():
+		before.call(net)
 	var wire = net.wire("81.0.0.1", "192.168.0.5", host_router)
 	wire.open(how.ports)
-	var host = Link.new(wire, how)
-	host.wait_for(0)
-	_run_links(net, [host], 3000, func(): return host.outside_ip != "")
-	var code := Code.make(host.outside_ip, host.outside_port, false, 9)
-	host.wait_for(Code.read(code).key)
-	var guest = Link.new(net.wire("82.0.0.2", "192.168.0.7", guest_router), how)
-	var to := Code.read(code)
-	guest.call_to(to.key, [[to.ip, to.port], [Link.EVERYBODY, 47600]])
-	var links := [host, guest]
-	if _run_links(net, links, 5000, func(): return _both_in(links)) >= 0:
-		return [true, true]
-	var reply := Code.read(Code.make(guest.outside_ip, guest.outside_port, true, 4))
-	host.knock_at([reply.ip, reply.port])
-	return [false, _run_links(net, links, 6000, func(): return _both_in(links)) >= 0, host.is_strict, guest.is_strict]
+	var links := [Link.new(wire, how), Link.new(net.wire("82.0.0.2", "192.168.0.7", guest_router), how)]
+	var finders := []
+	for i in 2:
+		var link = links[i]
+		var it := Code.read("K7M2X" if i == 0 else friends_code)
+		if i == 0:
+			link.wait_for(it.key)
+		else:
+			link.call_to(it.key, [[Link.EVERYBODY, 47600]])
+		finders.append(Finder.new(link, [net.place()], it, i == 0, how, func(): return [link.outside_ip, link.outside_port] if link.outside_ip != "" else []))
+	var began: int = net.time
+	var in_vain := -1
+	while net.time - began < ms and not _both_in(links):
+		net.pass_time(TICK)
+		for i in 2:
+			links[i].tick()
+			finders[i].tick()
+		if in_vain < 0 and finders[1].is_in_vain():
+			in_vain = net.time - began
+	return {"met": _both_in(links), "ms": net.time - began, "links": links, "finders": finders, "in_vain": in_vain, "net": net}
 
 
 func test_ways_through_routers() -> void:
-	check("a host whose router lets us in is found with the code alone", _meet("open", "home")[0])
-	check("even from behind a strict router", _meet("open", "strict")[0])
-	var usual := _meet("home", "home")
-	check("two usual routers let nobody in at first", not usual[0])
-	check("but with the reply code they do", usual[1])
-	check("and nobody is called strict", not usual[2] and not usual[3])
+	for pair in [["open", "home"], ["open", "strict"], ["home", "home"], ["home", "open"], ["strict", "open"]]:
+		var r := _meet(pair[0], pair[1])
+		check("the code is enough with routers %s and %s" % pair, r.met, r.ms)
+		check("and it is quick", r.ms < 4000, r.ms)
 	var strict := _meet("home", "strict")
-	check("a strict router is recognised", strict.size() == 4 and strict[3], strict)
+	check("a strict router and a usual one do not come together", not strict.met)
+	check("both players are told so", strict.finders.all(func(f): return f.is_blocked()) and not strict.finders[1].is_in_vain())
+	check("a strict router is recognised", strict.links[1].is_strict and not strict.links[0].is_strict)
+	check("the friend asks a few times, not all the time", strict.net.said.size() <= 10, strict.net.said.size())
+
+
+func test_finding_the_lobby() -> void:
+	var lossy := _meet("home", "home", func(net): net.place_loss = 0.5)
+	check("they meet even if the meeting place loses every second word", lossy.met, lossy.ms)
+	var wrong := _meet("home", "home", Callable(), "K7M2Y")
+	check("with another code nobody is found", not wrong.met and not wrong.finders[0].is_found and not wrong.finders[1].is_found)
+	check("and the friend is told after some seconds", wrong.in_vain > 5000 and wrong.in_vain < 10000, wrong.in_vain)
+	var shut := _meet("home", "home", func(net): net.is_place_shut = true)
+	check("without a meeting place both know why", not shut.met and shut.finders.all(func(f): return f.is_shut() and not f.is_open()))
+	check("that is not the same as no lobby", shut.in_vain < 0, shut.in_vain)
+	var said: Array = lossy.net.said
+	check("nothing readable is said there", said.size() > 1 and not said.any(func(s): return "81.0" in s[1] or "82.0" in s[1] or "ask" in s[1]), said)
+	# A friend who asks and then gives up.
+	var gone := _meet("home", "strict")
+	gone.finders[1].close()
+	for t in 46000 / TICK:
+		gone.net.pass_time(TICK)
+		gone.finders[0].tick()
+	check("a friend who gives up is forgotten", not gone.finders[0].is_found)
+
+
+func test_rubbish_at_the_meeting_place() -> void:
+	var net = FakeNet.new(3)
+	var it := Code.read("K7M2X")
+	var link = Link.new(net.wire("81.0.0.1", "192.168.0.5", "home"), how)
+	link.wait_for(it.key)
+	var place = net.place()
+	var finder = Finder.new(link, [place], it, true, how, func(): return ["81.0.0.1", 5000])
+	for text in ["", "ask", "ask 1 2", "here 1 81.0.0.1 5", "ask 1 0.0.0.0 0", "ask 1 255.255.255.255 80", "ask 1 239.1.1.1 80", "ask 1 1.2.3 80", "ask 1 1.2.3.4 99999", "ask 1 1.2.3.4 -5", "ask 1 a.b.c.d 80", "ask 1 ::1 80"]:
+		place.heard.append(Code.seal(text, it.lock))
+		place.heard.append(text)
+	finder.tick()
+	check("only a real address is ever called", link._found.is_empty(), link._found)
+	for i in 50:
+		place.heard.append(Code.seal("ask %d 81.2.3.%d 80" % [i, i + 1], it.lock))
+	finder.tick()
+	check("and not many at once", link._found.size() <= Link.MOST_FOUND and finder._to_answer.size() <= Finder.MOST_WAITING, [link._found.size(), finder._to_answer.size()])
+
+
+## The real thing, against a small meeting place on this computer that speaks like the one on the internet.
+func test_a_real_meeting_place() -> void:
+	var there = FakeMeeting.new()
+	there.open()
+	var two := [Meeting.new(there.address()), Meeting.new(there.address())]
+	for m in two:
+		m.open("abc")
+	var other = Meeting.new(there.address())
+	other.open("xyz")
+	var all := two + [other]
+	check("everybody can listen", _wait_there(there, all, func(): return all.all(func(m): return m.state == "open")), all.map(func(m): return m.state))
+	two[0].say("one")
+	two[0].say("two")
+	two[1].say("three")
+	check("what is said is heard by all who are there", _wait_there(there, all, func(): return two.all(func(m): return m.heard.size() == 3)), two.map(func(m): return m.heard))
+	check("in the order it was said", two[1].heard.filter(func(t): return t != "three") == ["one", "two"], two[1].heard)
+	check("and not somewhere else", other.heard.is_empty())
+	check("we ask that nothing is kept", there.said.all(func(s): return "Cache: no" in s[2] and "Firebase: no" in s[2]))
+	there.hang_up()
+	check("a broken line is made again", _wait_there(there, all, func(): return two[0].state != "open") and _wait_there(there, all, func(): return all.all(func(m): return m.state == "open")))
+	two[0].heard.clear()
+	two[1].say("still here")
+	check("and works as before", _wait_there(there, all, func(): return two[0].heard == ["still here"]), two[0].heard)
+	there.refuse = true
+	there.hang_up()
+	check("a place that sends us away counts as shut", _wait_there(there, all, func(): return two[0].state == "shut"), two[0].state)
+	there.refuse = false
+	check("until it takes us again", _wait_there(there, all, func(): return two[0].state == "open"), two[0].state)
+	there.close()
+	check("and so does one that is gone", _wait_there(there, all, func(): return two[0].state == "shut", 11000), two[0].state)
+	for m in all:
+		m.close()
+
+
+func _wait_there(there, all: Array, is_so: Callable, ms := 5000) -> bool:
+	var end := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < end:
+		there.tick()
+		for m in all:
+			m.tick(Time.get_ticks_msec())
+		if is_so.call():
+			return true
+		OS.delay_msec(4)
+	return false
 
 
 func test_same_house() -> void:

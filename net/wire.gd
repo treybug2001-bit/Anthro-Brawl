@@ -37,10 +37,10 @@ func take() -> Array:
 
 ## The address of a server, or "" while it is still being looked up.
 func look_up(name: String) -> String:
-	if only_here:
-		return ""
 	if name.is_valid_ip_address():
 		return name
+	if only_here:
+		return ""
 	if not _asked.has(name):
 		_asked[name] = IP.resolve_hostname_queue_item(name, IP.TYPE_IPV4)
 	if _asked[name] is String:

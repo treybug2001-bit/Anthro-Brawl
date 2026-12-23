@@ -80,8 +80,10 @@ func open(which: String) -> void:
 				picks[i].ready = false
 		if picking_for == "online":
 			main.online.tell_pick()
-	if which in TYPING:
-		_entry = {"letters": Array("            ".split("")).slice(0, Code.LENGTH), "at": 0}
+	if which == "join":
+		main.online._say("")
+		_entry = {"letters": [], "at": 0}
+		_entry.letters.resize(Code.LENGTH)
 		_entry.letters.fill("")
 	if which == "stage":
 		_stage_at = _stages().find(main.stage_choice)
@@ -107,7 +109,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	main.devices.take(event, main.data.settings.trigger_press)
-	if screen in TYPING and event is InputEventKey and _type(event):
+	if screen == "join" and event is InputEventKey and _type(event):
 		return
 	var name: String = main.devices.fresh
 	if name == "":
@@ -155,7 +157,7 @@ func _way_held(source: int) -> String:
 	if source == KEYS:
 		for way in WAYS:
 			# While a code is typed in, letters are letters.
-			var keys: Array = [] if screen in TYPING else main.controls.names("keyboard", way).filter(func(n): return not FIXED_KEYS.has(n))
+			var keys: Array = [] if screen == "join" else main.controls.names("keyboard", way).filter(func(n): return not FIXED_KEYS.has(n))
 			if (keys + [way.capitalize()]).any(func(n): return main.devices.is_down(KEYS, n)):
 				return way
 		return ""
@@ -189,7 +191,7 @@ func act(who: int, what: String) -> void:
 	match screen:
 		"title", "pause", "rules", "options", "results", "online", "lobby":
 			_act_in_list(who, what)
-		"join", "reply":
+		"join":
 			_act_in_entry(what)
 		"select":
 			_act_in_select(who, what)
@@ -236,8 +238,8 @@ func rows() -> Array:
 				{"text": "MAKE A LOBBY", "go": func():
 					main.online.host()
 					if main.online.is_on():
-						go_to("lobby"), "hint": "You get a code to give to your friend"},
-				{"text": "JOIN WITH A CODE", "go": go_to.bind("join"), "hint": "Your friend has made a lobby and sent you its code"},
+						go_to("lobby"), "hint": "You get a code of five letters to give to your friend"},
+				{"text": "JOIN WITH A CODE", "go": go_to.bind("join"), "hint": "Type in the five letters your friend has given you"},
 				{"text": "INPUT DELAY", "value": "Automatic" if d < 0 else "%d frame%s" % [d, "" if d == 1 else "s"], "turn": func(by): main.data.settings.online_delay_frames = clampi(d + by, -1, int(main.online.how.most_delay_frames)),
 					"hint": "Fewer frames answer faster, more frames look smoother on a slow connection. Automatic goes by the ping"},
 				{"text": "BACK", "go": _back},
@@ -245,7 +247,7 @@ func rows() -> Array:
 		"lobby":
 			return [
 				{"text": "COPY THE CODE", "go": _copy.bind(main.online.code), "hint": "Then paste it into a message to your friend"},
-				{"text": "MY FRIEND GETS NO ANSWER", "go": go_to.bind("reply"), "hint": "Some routers let nobody in who was not called first. Then your friend's game shows a second code, for you to enter here"},
+
 				{"text": "CLOSE THE LOBBY", "go": _close_lobby},
 			]
 		"pause" when main.online.is_on():
@@ -405,8 +407,6 @@ func rules_text() -> String:
 
 # --- Online: the lobby and its code ---
 
-## Screens where a code is typed in.
-const TYPING := ["join", "reply"]
 ## In the order they come by with up and down.
 const TURNING := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 var _entry := {"letters": [], "at": 0}
@@ -415,12 +415,13 @@ var _copied := -99.0
 
 func _copy(code: String) -> void:
 	if code != "":
-		DisplayServer.clipboard_set(Code.pretty(code))
+		DisplayServer.clipboard_set(code)
 		_copied = _age
 
 
 func _close_lobby() -> void:
 	main.online.leave()
+	main.online._say("")
 	open("online")
 
 
@@ -428,9 +429,13 @@ func entered() -> String:
 	return "".join(_entry.letters)
 
 
-## A key, on a screen where a code is typed in. True if it was meant for the code.
+func _is_calling() -> bool:
+	return main.online.state == "joining"
+
+
+## A key, while a code is typed in. True if it was meant for the code.
 func _type(event: InputEventKey) -> bool:
-	if not event.pressed:
+	if not event.pressed or _is_calling():
 		return false
 	if event.keycode == KEY_V and event.is_command_or_control_pressed():
 		_paste()
@@ -446,7 +451,11 @@ func _type(event: InputEventKey) -> bool:
 	if letter != "":
 		_entry.letters[_entry.at] = letter
 		_entry.at = mini(_entry.at + 1, Code.LENGTH - 1)
+		main.online._say("")
 		_sound("move")
+	elif event.unicode > 32 and char(event.unicode).to_upper() in "O0I1":
+		main.online._say("Codes never have an O, 0, I or 1 in them, as these look too much alike")
+		_sound("back")
 	# Every key with a letter on it is a letter here, also those that mean yes or back elsewhere.
 	return event.unicode > 32 or event.keycode == KEY_SPACE
 
@@ -465,8 +474,8 @@ func _paste() -> void:
 
 
 func _act_in_entry(what: String) -> void:
-	# A code is out and nobody has answered yet: only going back, or copying the reply, makes sense.
-	var calling: bool = screen == "join" and main.online.state == "joining"
+	# While we look for the lobby, only going back makes sense.
+	var calling := _is_calling()
 	match what:
 		"left", "right":
 			if not calling:
@@ -479,20 +488,13 @@ func _act_in_entry(what: String) -> void:
 				_sound("move")
 		"ok":
 			if calling:
-				_copy(main.online.reply_code)
-				if main.online.reply_code != "":
-					_sound("ok")
+				pass
 			elif entered().length() < Code.LENGTH:
 				_entry.at = maxi(_entry.letters.find(""), 0)
 				_sound("move")
-			elif screen == "join":
+			else:
 				_sound("ok")
 				main.online.join(entered())
-			elif main.online.let_in(entered()):
-				_sound("ok")
-				open("lobby")
-			else:
-				_sound("back")
 		"more":
 			if not calling:
 				_paste()
@@ -516,18 +518,19 @@ func meet_online() -> void:
 	open("select")
 
 
-## A code in twelve boxes. at is the box that is being filled, or -1.
-func _draw_code(middle: Vector2, letters: Array, at: int, tall := 74.0) -> void:
-	var wide := tall * 0.70
-	var gap := tall * 0.32
-	var left := middle.x - (wide * Code.LENGTH + gap * 2.0) * 0.5
+## A code in five boxes. at is the box that is being filled, or -1.
+func _draw_code(middle: Vector2, letters: Array, at: int) -> void:
+	var tall := 116.0
+	var wide := tall * 0.80
+	var gap := 12.0
+	var left := middle.x - (wide * Code.LENGTH + gap * (Code.LENGTH - 1)) * 0.5
 	for i in Code.LENGTH:
-		var box := Rect2(left + i * wide + i / 4 * gap, middle.y - tall * 0.5, wide - 7.0, tall)
+		var box := Rect2(left + i * (wide + gap), middle.y - tall * 0.5, wide, tall)
 		Style.bar(self, box, Color(0.24, 0.24, 0.36, 0.98) if i == at else Color(0.10, 0.11, 0.19, 0.92), 6.0)
 		if i == at:
 			Style.frame(self, box, Style.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(_age * 7.0)), 3.0, 6.0)
 		if i < letters.size() and letters[i] != "":
-			Style.write(self, Vector2(box.get_center().x + 3.0, middle.y + tall * 0.27), letters[i], int(tall * 0.72), Color.WHITE, 0.5, 4)
+			Style.write(self, Vector2(box.get_center().x, middle.y + tall * 0.27), letters[i], int(tall * 0.72), Color.WHITE, 0.5, 4)
 
 
 func _draw_note(at: Vector2, align := 0.5) -> void:
@@ -542,49 +545,41 @@ func _dots() -> String:
 func _draw_lobby() -> void:
 	var middle := size.x * 0.5
 	Style.write(self, Vector2(middle, 112), "YOUR LOBBY", 56, Style.GOLD, 0.5, 8)
-	var code: String = main.online.code
-	if code == "":
-		Style.write(self, Vector2(middle, 246), "Making a code" + _dots(), 30, Style.DIM, 0.5, 5)
-	else:
-		Style.write(self, Vector2(middle, 166), "Give this code to your friend", 21, Color.WHITE, 0.5, 5, Style.plain())
-		_draw_code(Vector2(middle, 230), Array(code.split("")), -1, 84.0)
-		if _age - _copied < 2.5:
-			Style.write(self, Vector2(middle, 304), "Copied", 21, Style.GOOD, 0.5, 5, Style.plain())
-		else:
-			Style.write(self, Vector2(middle, 304), "Waiting for your friend" + _dots(), 21, Style.DIM, 0.5, 5, Style.plain())
-	_draw_note(Vector2(middle, 338))
-	_draw_rows(Vector2(middle - 260, 372), 520.0, 50.0, 25)
+	Style.write(self, Vector2(middle, 166), "Give this code to your friend", 21, Color.WHITE, 0.5, 5, Style.plain())
+	_draw_code(Vector2(middle, 248), Array(main.online.code.split("")), -1)
+	if _age - _copied < 2.5:
+		Style.write(self, Vector2(middle, 346), "Copied", 21, Style.GOOD, 0.5, 5, Style.plain())
+	elif not main.online.note_is_good:
+		Style.write(self, Vector2(middle, 346), "Waiting for your friend" + _dots(), 21, Style.DIM, 0.5, 5, Style.plain())
+	_draw_note(Vector2(middle, 382))
+	_draw_rows(Vector2(middle - 260, 418), 520.0, 50.0, 25)
 	var all := rows()
-	Style.write(self, Vector2(middle, 372 + all.size() * 50.0 + 26), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 16, Style.DIM, 0.5, 4, Style.plain())
-	Style.write(self, Vector2(middle, size.y - 58), "The code holds the address of your computer on the internet. Only give it to people you trust.", 15, Style.DIM, 0.5, 4, Style.plain())
+	Style.write(self, Vector2(middle, 418 + all.size() * 50.0 + 26), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 16, Style.DIM, 0.5, 4, Style.plain())
+	Style.write(self, Vector2(middle, size.y - 58), "Whoever has the code can join, and then knows the internet address of your home. Only give it to people you trust.", 15, Style.DIM, 0.5, 4, Style.plain())
 	_foot("{choose}  Choose     {ok}  Pick     {back}  Close the lobby")
 
 
 func _draw_entry() -> void:
 	var middle := size.x * 0.5
-	var calling: bool = screen == "join" and main.online.state == "joining"
-	Style.write(self, Vector2(middle, 128), "JOIN A LOBBY" if screen == "join" else "LET YOUR FRIEND IN", 56, Style.GOLD, 0.5, 8)
-	Style.write(self, Vector2(middle, 176), "Enter the code your friend has sent you" if screen == "join" else "Enter the code your friend's game shows now", 21, Color.WHITE, 0.5, 5, Style.plain())
-	_draw_code(Vector2(middle, 252), _entry.letters, -1 if calling else _entry.at, 88.0)
-	_draw_note(Vector2(middle, 338))
+	var calling := _is_calling()
+	Style.write(self, Vector2(middle, 112), "JOIN A LOBBY", 56, Style.GOLD, 0.5, 8)
+	Style.write(self, Vector2(middle, 166), "Enter the code your friend has given you", 21, Color.WHITE, 0.5, 5, Style.plain())
+	_draw_code(Vector2(middle, 248), _entry.letters, -1 if calling else _entry.at)
 	if not calling:
-		_foot("{steer}  Choose     {more}  Paste     {ok}  %s     {back}  Back" % ("Go" if entered().length() == Code.LENGTH else "Next"))
-		if main.prompts.source() == KEYS:
-			Style.write(self, Vector2(middle, 378), "Type it in, or paste it with Ctrl+V", 17, Style.DIM, 0.5, 4, Style.plain())
+		# Also for somebody with a controller in hand: a keyboard is quicker.
+		Style.write(self, Vector2(middle, 346), "Type it on the keyboard, or paste it with Ctrl+V", 21, Color.WHITE, 0.5, 5, Style.plain())
+		_draw_note(Vector2(middle, 390))
+		_foot("{steer}  Choose     {more}  Paste     {ok}  %s     {back}  Back" % ("Join" if entered().length() == Code.LENGTH else "Next"))
 		return
-	Style.write(self, Vector2(middle, 374), "Calling your friend's game" + _dots(), 26, Color.WHITE, 0.5, 5)
-	var reply: String = main.online.reply_code
-	if reply != "":
-		Style.bar(self, Rect2(middle - 430, 404, 860, 216), Color(Style.DARK, 0.88))
-		Style.write(self, Vector2(middle, 438), "NO ANSWER YET", 26, Style.GOLD, 0.5, 5)
-		Style.write(self, Vector2(middle, 466), "A router may be in the way. Send this code back to your friend, who enters it", 17, Color.WHITE, 0.5, 0, Style.plain())
-		Style.write(self, Vector2(middle, 489), "in the lobby under \"My friend gets no answer\". Keep this screen open.", 17, Color.WHITE, 0.5, 0, Style.plain())
-		_draw_code(Vector2(middle, 541), Array(reply.split("")), -1, 62.0)
-		var tail := "Copied" if _age - _copied < 2.5 else ""
-		if tail == "" and main.online.link.is_strict:
-			tail = "Your router is a strict one, so this may not work. Let your friend join your lobby instead."
-		Style.write(self, Vector2(middle, 603), tail, 16, Style.GOOD if tail == "Copied" else Style.HOT.lightened(0.25), 0.5, 0, Style.plain())
-	_foot(("{ok}  Copy the code     " if reply != "" else "") + "{back}  Stop")
+	var finder = main.online.finder
+	var found: bool = finder != null and finder.is_found
+	Style.write(self, Vector2(middle, 352), ("Lobby found, connecting" if found else "Looking for the lobby") + _dots(), 26, Style.GOOD if found else Color.WHITE, 0.5, 5)
+	if finder != null and finder.is_blocked():
+		Style.bar(self, Rect2(middle - 430, 396, 860, 104), Color(Style.DARK, 0.88))
+		Style.write(self, Vector2(middle, 432), "NO WAY THROUGH YET", 26, Style.GOLD, 0.5, 5)
+		Style.write(self, Vector2(middle, 463), "The routers do not let the two games talk to each other. Try it the other way round:", 17, Color.WHITE, 0.5, 0, Style.plain())
+		Style.write(self, Vector2(middle, 486), "you make a lobby, and your friend joins.", 17, Color.WHITE, 0.5, 0, Style.plain())
+	_foot("{back}  Stop")
 
 
 # --- Fighter select ---
@@ -1040,7 +1035,7 @@ func _draw() -> void:
 		"lobby":
 			_shade(0.86)
 			_draw_lobby()
-		"join", "reply":
+		"join":
 			_shade(0.86)
 			_draw_entry()
 		"rules", "options":

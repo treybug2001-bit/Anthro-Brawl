@@ -1,15 +1,13 @@
 extends RefCounted
 ## Two games that talk to each other directly, over UDP. Finds the way, keeps it open, and notices when it is gone.
 ##
-## The host waits ("open"), and the other one calls the address in the code ("calling"), as well as this computer and
-## everybody in the same house. The first answer wins, and both are "joined". Routers let nobody in who was not called
-## first, so when the host's router does not open a port for us, he can call out to the other one too: that is what the
-## reply code is for. Both calls make their router expect the other.
+## The host waits ("open"), and the other one calls this computer and everybody in the same house ("calling"). As soon
+## as net/finder.gd knows where the other game can be reached from outside, each calls the other there as well: routers
+## let nobody in who was not called first, and these calls make them expect the other. The first answer wins, and both
+## are "joined".
 ##
 ## Then there are two ways to talk: say() for messages, which arrive once, whole and in order, and cast() for the
 ## inputs of a match, which are sent again and again anyway and must never wait for a lost one.
-
-const Code := preload("res://net/code.gd")
 
 const MAGIC := 0xAB
 const HEAD := 6
@@ -18,6 +16,7 @@ enum {HELLO, WELCOME, BUSY, KNOCK, PING, PONG, MESSAGE, ACK, CAST, BYE}
 const PIECE := 1000
 const WINDOW := 24
 const MOST_BYTES := 1 << 19
+const MOST_FOUND := 6
 const EVERYBODY := "255.255.255.255"
 const HERE := "127.0.0.1"
 const STUN_COOKIE := 0x2112A442
@@ -48,8 +47,9 @@ var _session := 0
 ## Host: {id of a caller: session offered to him}
 var _offers := {}
 var _their_id := 0
-## Addresses to call out to: [ip, port]
+## Addresses to call out to: [ip, port], and those found on the way, with the time until when: [ip, port, until]
 var _targets: Array = []
+var _found: Array = []
 var _called_at := -99999
 var _pinged_at := -99999
 var _heard_at := 0
@@ -83,10 +83,12 @@ func call_to(key: int, targets: Array) -> void:
 	state = "calling"
 
 
-## The host calls out to somebody who cannot get through.
-func knock_at(target: Array) -> void:
-	_targets = [target]
-	_called_at = -99999
+## Somewhere else where the other one may be. Not for ever, as it may also be wrong.
+func also_call(target: Array) -> void:
+	_found = _found.filter(func(t): return t[0] != target[0] or t[1] != target[1])
+	if _found.size() >= MOST_FOUND:
+		_found.pop_front()
+	_found.append([target[0], target[1], wire.now() + how.call_found_ms])
 
 
 func tick() -> void:
@@ -104,7 +106,8 @@ func tick() -> void:
 		_ask_for_address(now)
 		if now - _called_at >= how.call_every_ms:
 			_called_at = now
-			for t in _targets:
+			_found = _found.filter(func(t): return t[2] > now)
+			for t in _targets + _found:
 				wire.send(t[0], t[1], _packet(KNOCK if is_host else HELLO, _key, _word(_me)))
 		return
 	if now - _heard_at > how.silent_ms:
@@ -222,6 +225,10 @@ func _hear_call(kind: int, from: String, at: int, more: PackedByteArray, now: in
 				port = at
 				_join(now)
 				_send(PING, _word(now))
+		KNOCK:
+			# The host's call has got through to us. The door it came from may be another one than he knows of.
+			if state == "calling" and not _found.any(func(t): return t[0] == from and t[1] == at):
+				also_call([from, at])
 		BUSY:
 			if state == "calling" and more.size() == 4 and more.decode_u32(0) == _me:
 				_lose("full")
@@ -231,6 +238,7 @@ func _join(now: int) -> void:
 	state = "joined"
 	_heard_at = now
 	_targets = []
+	_found = []
 
 
 # --- Messages ---

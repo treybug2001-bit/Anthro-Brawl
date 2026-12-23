@@ -1,10 +1,12 @@
 extends SceneTree
 ## Two real games on this computer play each other over the network, by pressing keys: a lobby, its code, fighters,
-## a stage, a match over a bad line, a rematch, and goodbye. This one is the host and starts the other one itself. Run:
+## a stage, a match over a bad line, a rematch, and goodbye. This one is the host and starts the other one itself. They
+## have to find each other through a small meeting place, as over the internet: the friend does not look in the house. Run:
 ##   Godot --headless --path . --script res://tests/run_online_tests.gd
 
 const SlowWire := preload("res://tests/slow_wire.gd")
 const Code := preload("res://net/code.gd")
+const FakeMeeting := preload("res://tests/fake_meeting.gd")
 const KEYS := -1
 
 var main
@@ -14,6 +16,7 @@ var passed := 0
 var failed := 0
 var guest := false
 var told := {}
+var there
 var rng := RandomNumberGenerator.new()
 
 
@@ -33,14 +36,21 @@ func _initialize() -> void:
 	m = main.menus
 	o = main.online
 	var args := OS.get_cmdline_user_args()
-	guest = args.size() == 3
+	guest = args.size() == 5
 	_run.call_deferred(args)
 
 
 func _run(args: Array) -> void:
 	o.make_wire = func(): return SlowWire.new()
 	o.how.open_router = false
-	o.how.address_patience_ms = 300
+	if guest:
+		o.how.ports = []
+		_use_meeting(int(args[3]), int(args[4]))
+	else:
+		there = FakeMeeting.new()
+		there.open()
+		physics_frame.connect(there.tick)
+		_use_meeting(there.port, there.address_port)
 	main.data.settings.ko_slow_motion = true
 	# Each brings other options along.
 	main.data.settings.tap_jump = guest
@@ -51,6 +61,9 @@ func _run(args: Array) -> void:
 	else:
 		await _be_host()
 	print("\n%d passed, %d failed" % [passed, failed])
+	if there:
+		physics_frame.disconnect(there.tick)
+		there.close()
 	# Closes the game properly, music and all.
 	main.queue_free()
 	await frames(5)
@@ -58,6 +71,11 @@ func _run(args: Array) -> void:
 	OS.delay_msec(200)
 	await frames(2)
 	quit(1 if failed else 0)
+
+
+func _use_meeting(port: int, address_port: int) -> void:
+	o.how.meeting_places = ["http://127.0.0.1:%d" % port]
+	o.how.address_servers = [["127.0.0.1", address_port]]
 
 
 func frames(n: int) -> void:
@@ -131,20 +149,19 @@ func _be_host() -> void:
 	check("there you can make a lobby or join one", m.screen == "online" and m.rows().size() == 4, m.screen)
 	await choose("MAKE A LOBBY")
 	check("the lobby is open", m.screen == "lobby" and o.state == "hosting", [m.screen, o.state])
-	await until("it has a code", func(): return o.code.length() == 12)
-	# Without internet there is no address to tell two lobbies in one house apart.
-	var codes := {}
-	for i in 200:
-		o._chance = randi()
-		o._make_code()
-		codes[o.code] = true
-	check("every lobby has a code of its own", codes.size() > 195, codes.size())
-	o._say("")
+	check("it has a code of five letters at once", o.code.length() == 5 and Code.tidy(o.code) == o.code, o.code)
+	var first: String = o.code
+	await choose("CLOSE THE LOBBY")
+	check("a closed lobby is gone", o.state == "off" and o.finder == null and m.screen == "online", [o.state, m.screen])
+	await choose("MAKE A LOBBY")
+	check("the next one has another code", o.code != first, o.code)
+	await until("it can be found", func(): return o.finder and o.finder.is_open())
 	var file := OS.get_user_data_dir().path_join("online_test_%d.json" % OS.get_process_id())
-	var other := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/run_online_tests.gd", "--", "guest", o.code, file])
-	if not await until("a friend with the code gets in", func(): return o.state == "lobby", 15.0):
+	var other := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/run_online_tests.gd", "--", "guest", o.code, file, str(there.port), str(there.address_port)])
+	if not await until("a friend with the code gets in", func(): return o.state == "lobby", 35.0):
 		OS.kill(other)
 		return
+	check("they have met at the meeting place, and left it", there.said.size() >= 2 and o.finder == null, there.said.size())
 	check("both choose their fighters now", m.screen == "select" and m.picking_for == "online", m.screen)
 	check("the left one is ours", m.who_is(0) == "YOU" and m.who_is(1) == "FRIEND")
 	# One stock and a hard hit: that is quick.
@@ -217,14 +234,27 @@ func _be_guest(code: String, file: String) -> void:
 	await key(KEY_BACKSPACE)
 	await key(KEY_BACKSPACE)
 	check("letters can be taken back", m.entered() == "", m.entered())
-	for i in 12:
-		await key(("ABCDEFGHJKLM" if code[0] != "A" else "BBCDEFGHJKLM").unicode_at(i))
-	await key(KEY_ENTER)
-	check("a wrong code is refused", o.state == "off" and "not a code" in o.note, [o.state, o.note])
-	m._entry.at = 0
-	for letter in code:
+	await key(KEY_O)
+	check("a letter that is in no code is explained", m.entered() == "" and "never have" in o.note, [m.entered(), o.note])
+	for letter in "WASD":
 		await key(letter.unicode_at(0))
-	check("letters that mean something else in menus are letters here", m.entered() == code, [m.entered(), code])
+	check("letters that mean something else in menus are letters here", m.entered() == "WASD" and m._entry.at == 4 and o.note == "", [m.entered(), o.note])
+	await key(KEY_ENTER)
+	check("four letters are not enough", o.state == "off" and m.screen == "join", o.state)
+	await key(KEY_J if code != "WASDJ" else KEY_K)
+	o.how.nobody_after_ms = 3000
+	await key(KEY_ENTER)
+	check("we look for that lobby", o.state == "joining", o.state)
+	await key(KEY_X)
+	check("while looking, keys change nothing", m.entered().begins_with("WASD") and m._entry.at == 4)
+	await until("a wrong code leads nowhere, and we are told", func(): return o.state == "off" and "no lobby with this code" in o.note)
+	check("the code is still there to be corrected", m.screen == "join" and m.entered().begins_with("WASD"), [m.screen, m.entered()])
+	for i in 5:
+		await key(KEY_BACKSPACE)
+	check("backspace takes all of it back", m.entered() == "" and m._entry.at == 0, [m.entered(), m._entry.at])
+	for letter in code.to_lower():
+		await key(letter.to_upper().unicode_at(0))
+	check("the friend's code is typed in", m.entered() == code, [m.entered(), code])
 	await key(KEY_ENTER)
 	await until("the code leads into the lobby", func(): return o.state == "lobby")
 	check("we are on the right", m.who_is(1) == "YOU" and m.who_is(0) == "FRIEND" and o.me == 1)
