@@ -47,6 +47,9 @@ const END_SLOW_FRAMES := 45
 const END_FRAMES := 150
 ## Behind the title two computer players fight, this well.
 const SHOW_LEVEL := 7
+## Looking at a stage by itself: how much of it is in the picture, for each unit of its floor, and how far the view drifts.
+const SIGHT_HEIGHT := 1.16
+const SIGHT_DRIFT := 9.0
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
 const KEPT_OPTIONS := ["volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons"]
@@ -63,6 +66,10 @@ var pads: Array = []
 var cpus: Array = []
 ## "title", "training" or "versus".
 var mode := "title"
+## The stage the players have picked, or "" for a different one every time.
+var stage_choice := ""
+## Nobody is there, and the camera shows the stage by itself, for choosing one.
+var sightseeing := false
 ## The rules for the next match, and matches won in this set.
 var rules: Dictionary = {}
 var wins: Array = [0, 0]
@@ -85,6 +92,7 @@ var _ticks_to_wait := 0
 ## From the second slow frame on, movement is drawn smoothly between frames.
 var _smooth := false
 
+var stage_view = StageView.new()
 var camera := Camera3D.new()
 var camera_rig
 ## Keeps every model loaded, so switching character does not stall.
@@ -110,13 +118,14 @@ func _ready() -> void:
 	for id in data.settings.roster:
 		_models.append(load("res://models/%s.glb" % id))
 	rules = data.rules.duplicate()
+	stage_choice = data.settings.stage
+	stage_view.prepare(data.settings.stages)
 	controls = Controls.new(GameData.load_json("res://data/controls.json"))
 	devices.controls = controls
 	prompts.main = self
 	_recall_choices()
 	character = GameData.load_character(data.settings.character)
 
-	var stage_view = StageView.new()
 	stage_view.main = self
 	add_child(stage_view)
 	add_child(camera)
@@ -124,7 +133,7 @@ func _ready() -> void:
 	add_child(portraits)
 	sounds.main = self
 	add_child(sounds)
-	_new_field()
+	_new_field(data.stage.id)
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()
 
@@ -141,14 +150,17 @@ func _ready() -> void:
 # --- Title, training and matches ---
 
 ## An empty stage: a new world, and nothing left over from the last one.
-func _new_field() -> void:
+func _new_field(stage: String) -> void:
 	for old in fighter_views + [effects, gear]:
 		if old:
 			old.queue_free()
 	fighter_views.clear()
 	pads.clear()
 	cpus.clear()
+	if data.stage.id != stage:
+		data.use_stage(stage)
 	world = World.new(data)
+	stage_view.show_stage(data.stage)
 	camera_rig = CameraRig.new(data.common, world.blast)
 	effects = Effects.new()
 	effects.main = self
@@ -159,6 +171,7 @@ func _new_field() -> void:
 	gear.process_priority = 1
 	add_child(gear)
 	devices.set("seats", [])
+	sightseeing = false
 	paused = false
 	_ko_victim = null
 	_pace = 1
@@ -167,15 +180,29 @@ func _new_field() -> void:
 	ko_focus = 0.0
 
 
+## The stage to play on next. By chance it is never the same one twice in a row.
+func _next_stage() -> String:
+	return stage_choice if stage_choice != "" else data.settings.stages.filter(func(id): return id != data.stage.id).pick_random()
+
+
 func _show_panels() -> void:
 	hud.visible = mode == "training"
 	debug_draw.allowed = mode == "training"
 
 
+## A stage with nobody on it, behind the menu that asks for one.
+func show_stage(id: String) -> void:
+	mode = "title"
+	_new_field(id)
+	sightseeing = true
+	_show_panels()
+	editor.visible = false
+
+
 ## The title, with two computer players fighting it out behind it.
 func to_title() -> void:
 	mode = "title"
-	_new_field()
+	_new_field(data.settings.stages.pick_random())
 	var roster: Array = data.settings.roster.duplicate()
 	roster.shuffle()
 	_start_match([{"id": roster[0], "level": SHOW_LEVEL}, {"id": roster[1], "level": SHOW_LEVEL}], {"stocks": 0, "minutes": 0, "tie": "percent", "start_percent": 0, "launch_rate": 1.0})
@@ -189,7 +216,7 @@ func begin_training(one := "", two := "") -> void:
 	mode = "training"
 	menus.screen = ""
 	menus.visible = false
-	_new_field()
+	_new_field(_next_stage())
 	character = GameData.load_character(one if one != "" else data.settings.character)
 	_add_player(character)
 	_show_panels()
@@ -203,7 +230,6 @@ func begin_training(one := "", two := "") -> void:
 
 ## picks: for each side {id, source, level}. See view/menus.gd.
 func begin_versus(picks: Array) -> void:
-	mode = "versus"
 	wins = [0, 0]
 	_picks = picks.duplicate(true)
 	rematch()
@@ -211,9 +237,10 @@ func begin_versus(picks: Array) -> void:
 
 ## Plays the next match of the set, or starts a new set once this one is decided.
 func rematch() -> void:
+	mode = "versus"
 	if wins.max() >= wins_needed():
 		wins = [0, 0]
-	_new_field()
+	_new_field(_next_stage())
 	_start_match(_picks, rules)
 	var seats := []
 	for i in 2:
@@ -282,7 +309,7 @@ func keep_choices() -> void:
 	var options := {}
 	for key in KEPT_OPTIONS:
 		options[key] = data.settings[key]
-	GameData.save_json(choices_path, {"rules": rules, "options": options, "controls": controls.sets, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
+	GameData.save_json(choices_path, {"rules": rules, "options": options, "stage": stage_choice, "controls": controls.sets, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
 
 
 func _recall_choices() -> void:
@@ -297,6 +324,8 @@ func _recall_choices() -> void:
 	for key in kept.get("options", {}):
 		if key in KEPT_OPTIONS and typeof(kept.options[key]) == typeof(data.settings[key]):
 			data.settings[key] = kept.options[key]
+	if kept.get("stage") is String and kept.stage in data.settings.stages + [""]:
+		stage_choice = kept.stage
 	controls.recall(kept.get("controls"))
 	for i in mini(kept.get("fighters", []).size(), 2):
 		if kept.fighters[i] in data.settings.roster:
@@ -435,6 +464,10 @@ func _physics_process(_delta: float) -> void:
 		# Presses made while waiting stay latched for the next frame.
 		_ticks_to_wait -= 1
 		return
+	if sightseeing:
+		devices.clear_latched()
+		world.step([])
+		return
 	_step_requested = false
 	var keyboard_free: bool = not _is_typing()
 	for i in pads.size():
@@ -505,6 +538,12 @@ func _process(delta: float) -> void:
 		if not f.info().get("out_of_play", false) or f.state == "revive" and f.state_frame > REVIVE_UNSEEN:
 			subjects.append(CameraRig.subject(f, draw_position(f)))
 	# Close in only while the hit is frozen. The view opens up again as the launch begins.
+	if sightseeing:
+		var wide: float = world.surfaces[0].right - world.surfaces[0].left
+		camera_rig.height = wide * SIGHT_HEIGHT
+		camera_rig.center = Vector2(SIGHT_DRIFT * sin(Time.get_ticks_msec() * 0.0004), 0.0)
+		_aim_camera()
+		return
 	var frozen := _pace == KO_FREEZE_PACE
 	ko_focus = lerpf(ko_focus, 1.0 if frozen else 0.0, 1.0 - exp((-14.0 if frozen else -6.0) * delta))
 	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect())

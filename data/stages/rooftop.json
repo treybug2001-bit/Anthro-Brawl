@@ -1,0 +1,32 @@
+{
+	"name": "Midnight Rooftop",
+	"about": "Wide, with three platforms on the move",
+	"solids": [
+		{"left": -84, "right": 84, "top": 0, "bottom": -16, "ledges": true},
+		{"left": -50, "right": 50, "top": -16, "bottom": -240, "ledges": false, "floor": false}
+	],
+	"platforms": [
+		{"left": -72, "right": -36, "y": 22, "route": [[0, 0], [0, 20]], "leg_frames": 240, "rest_frames": 120, "start_frame": 0},
+		{"left": 36, "right": 72, "y": 22, "route": [[0, 0], [0, 20]], "leg_frames": 240, "rest_frames": 120, "start_frame": 360},
+		{"left": -18, "right": 18, "y": 63, "route": [[-48, 0], [48, 0]], "leg_frames": 480, "rest_frames": 90, "start_frame": 0}
+	],
+	"blast": {"left": -212, "right": 212, "top": 186, "bottom": -118},
+	"spawns": [[0, 70, 1], [30, 70, -1]],
+	"starts": [[-48, 0, 1], [48, 0, -1]],
+	"revives": [[-32, 94], [32, 94]],
+	"look": {
+		"windows": 0.75,
+		"sky": {
+			"zenith": [0.045, 0.06, 0.16], "middle": [0.13, 0.13, 0.33], "horizon": [0.50, 0.25, 0.47], "below": [0.20, 0.13, 0.32],
+			"sun_dir": [0.075, 0.098, -0.99], "sun_color": [0.95, 0.95, 1.0], "sun_glow": [0.45, 0.50, 0.90], "sun_light": 1.7, "sun_size": 2.7, "glow_light": 0.22,
+			"moon": 1.0, "stars": 1.0, "cloud_lit": [0.45, 0.36, 0.60], "cloud_shade": [0.12, 0.12, 0.28], "cover_most": 0.45
+		},
+		"key": {"angle": [-54, 26], "color": [0.86, 0.91, 1.0], "energy": 2.2},
+		"rim": {"angle": [-9, 208], "color": [0.84, 0.55, 0.98], "energy": 2.0},
+		"ambient": 2.0, "exposure": 1.15, "saturation": 1.15, "contrast": 1.05, "glow": 0.6,
+		"haze": {"color": [0.30, 0.20, 0.44], "begin": 9.0, "end": 120.0, "most": 0.86},
+		"clouds": [[-12.0, -10.4, 80.0, 9.0, 1.0, 0.008], [-26.0, -10.0, 120.0, 14.0, 5.3, 0.005], [-60.0, -9.0, 230.0, 20.0, 9.1, 0.003]],
+		"cloud_lit": [0.62, 0.36, 0.60], "cloud_shade": [0.20, 0.15, 0.36],
+		"beacons": [[-5.4, 5.12, -1.42, 0.075], [5.4, 5.12, -1.42, 0.075], [7.9, 3.45, -4.8, 0.06], [-5.7, 2.65, -4.9, 0.05]]
+	}
+}

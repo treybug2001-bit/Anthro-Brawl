@@ -1,6 +1,6 @@
 # Platform Fighter
 
-A 2.5D platform fighter: 3D models and stage, with all play on a flat plane. Four characters, one stage, real matches
+A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
 against a friend or the computer, and a training mode with a dummy and every number on screen.
 
 | Character | Role | Who |
@@ -21,8 +21,25 @@ All four have full movesets and four special moves. The controls are in the game
   The rules can also send every tie on stocks to sudden death.
 - Fighter select: left and right choose, Enter or A picks. Then you pick the computer's fighter too, and up and down set its level, 1 to 9.
   A second person takes the right side by pressing A on another gamepad. Only one of you can play on the keyboard.
+- Then comes the stage, or Random. Either of you can choose. Change stage is also in the pause menu and after a match,
+  where a best of 3 or 5 goes on from where it was. Your last choice is remembered.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
 - The keys for testing (boxes, frame step, value editor and so on) work in training only.
+
+## Stages
+
+| Stage | What it is like | Floor | Blast lines: sides, top, bottom |
+|---|---|---|---|
+| Airstrip | Three platforms, and open air underneath | 140 wide | 190, 170, -110 |
+| Hidden Springs | Small and flat, no platforms, on a cliff whose walls go all the way down | 120 wide | 172, 165, -105 |
+| Midnight Rooftop | Wide. Two window lifts go up and down, a drone flies from side to side | 168 wide | 212, 186, -118 |
+
+- A stage is one file in `data/stages/`, plus its id in the list `stages` in `data/settings.json`. `solids` are floors with walls,
+  `platforms` can be jumped through. `"floor": false` makes a solid without a top to stand on, like the tower under the rooftop.
+- `route` in a platform makes it move: its stops, how many frames each leg takes and how long it rests. The simulation works its place out
+  from the frame number alone, so it is the same in every match and in every test.
+- `look` holds sky, lights, haze, clouds, steam, leaves and beacons. Whatever is left out is as on the airstrip (`LOOK` in `view/stage_view.gd`).
+- The model is `models/<id>.glb`. A platform that moves is a node named `Platform0`, `Platform1` and so on, built around the middle of its top.
 
 ## Controls
 
@@ -71,15 +88,22 @@ Run the tests (movement, combat, shields and grabs, techs, each fighter's moves 
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_stage_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last to run a third of the tests, so the thirds can run side by side.
 
-Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon` or `yuzu`), or the stage:
+Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon` or `yuzu`), or a stage (`airstrip`, `springs` or `rooftop`):
 
     blender -b --factory-startup --python export.py -- flak
-    blender -b --factory-startup --python stage.py
+    blender -b --factory-startup --python stage.py -- springs
+
+Take new pictures of the stages for the menu, then import them:
+
+    Godot_console.exe --path . --resolution 1600x900 --script res://art/stage_cards.gd
+    Godot_console.exe --headless --path . --import
 
 What every full moveset must pass, whoever it belongs to, is in `tests/moveset_base.gd`.
 
@@ -517,6 +541,19 @@ Your table gives six values for each of the first three characters. Everything e
   worn leather, stitches, zips, badges, laces, runes on the sword.
 - It costs some speed: about 460 frames a second here instead of 520, with the slowest frame at 8 ms.
 
+**Stages** (`data/stages/`)
+- The two new ones are my own designs and names. Yuzu's home is a hot spring in the mountains, Halvard's a rooftop bar at night.
+- A platform carries whoever stands on it, also during hitlag, in a shield and while holding someone. Jumping off adds none of its speed,
+  so a jump is as high as anywhere else.
+- Moving platforms have no ledge to grab, like all platforms here. The lifts take 4 seconds for a trip and rest 2, the drone takes 8 and rests 1.5.
+- KO forecasts (red lightning, slow motion) count on where a platform will be, not where it is.
+- Hidden Springs has walls that reach below the blast line, so there is no going underneath, and more wall to tech on.
+- Its sides are closer than on the airstrip and the rooftop's further away, so the same hit KOs sooner or later there.
+  All KO percents in this file are for the airstrip.
+- The title picks a stage by chance. Random in the menu never takes the same one twice in a row. Rematch stays where you are, unless you chose Random.
+- The first look at a stage takes about an eighth of a second. After that switching is instant.
+- Frames a second here, in a match: airstrip 450, springs 370, rooftop 430.
+
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
   aerial on the first frame in the air, however long jump is held. No damage penalty, unlike Smash Ultimate.
@@ -549,11 +586,20 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: music, more stages, more than two fighters at once, and online play.
+Not in yet: music, more than two fighters at once, and online play.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Stages**
+- [ ] Versus, pick both fighters, then look at every stage in the menu. Is it clear, and quick enough?
+- [ ] Hidden Springs: too small, or a good place for a close fight? Recover along the cliff, and tech off it when you are knocked into the wall.
+- [ ] Midnight Rooftop: ride a lift and the drone, fight on them, shield and grab there. Does anyone ever slide, sink in or fall through?
+- [ ] Do the platforms move at a good speed, or do they get in the way?
+- [ ] Can you always see both fighters well, also Halvard in his black suit at night?
+- [ ] Change stage in the pause menu, after a match, and in the middle of a best of 3.
+- [ ] Does it run smoothly on your machine on all three?
 
 **Faces and skins**
 - [ ] Are the fighters matte enough now, also the metal parts?

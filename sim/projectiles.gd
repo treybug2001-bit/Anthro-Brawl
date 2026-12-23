@@ -42,8 +42,10 @@ func step() -> void:
 ## Needles and bullets stop in the first floor, platform or wall they meet.
 func _sticks(p: Dictionary) -> bool:
 	for s in world.surfaces:
-		if p.py >= s.y and p.y < s.y:
-			var x: float = lerpf(p.px, p.x, (p.py - s.y) / (p.py - p.y))
+		# As seen from the floor, which may be on the move.
+		var from: float = p.py + s.dy
+		if from >= s.y and p.y < s.y:
+			var x: float = lerpf(p.px, p.x, (from - s.y) / (from - p.y))
 			if x >= s.left and x <= s.right:
 				_stuck(p, Vector2(x, s.y))
 				return true

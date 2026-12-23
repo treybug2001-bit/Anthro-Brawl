@@ -1,20 +1,55 @@
 extends Node3D
-## The 3D stage: the airstrip model from Blender, sky, clouds and lights.
-## Purely visual. Collision comes from the stage data file.
+## The 3D stage: its model from Blender, sky, clouds, water and lights. Purely visual: collision comes from
+## the stage data, and platforms that move are put where the simulation has them.
+## What a stage does not say in its "look" is as it is on the airstrip.
 
 const SkyShader := preload("res://view/sky.gdshader")
 const CloudShader := preload("res://view/cloud_sea.gdshader")
+const SteamShader := preload("res://view/steam.gdshader")
+## Materials of the models that are drawn by a shader of their own.
+const SHADERS := {
+	"Water": preload("res://view/water.gdshader"),
+	"Fall": preload("res://view/waterfall.gdshader"),
+	"City": preload("res://view/city.gdshader"),
+}
 ## How far the cloud banks go on downward, so the camera never sees under them.
 const CLOUD_DEPTH := 4.0
+const LOOK := {
+	"sky": {},
+	"key": {"angle": [-58, 24], "color": [1.0, 0.93, 0.84], "energy": 1.9},
+	"rim": {"angle": [-20, 205], "color": [1.0, 0.70, 0.45], "energy": 1.5},
+	"ambient": 0.8, "exposure": 1.15, "saturation": 1.18, "contrast": 1.05, "glow": 0.4,
+	# Far things fade into this colour, or not at all without it.
+	"haze": {},
+	# Banks of cloud: how far behind, how high, width, height, which clouds, how fast.
+	"clouds": [[-9.0, -7.5, 60.0, 13.0, 1.0, 0.020], [-20.0, -8.0, 90.0, 20.0, 5.3, 0.012], [-42.0, -9.0, 160.0, 32.0, 9.1, 0.006], [5.5, -8.6, 34.0, 7.0, 3.7, 0.030]],
+	"cloud_lit": [0.98, 0.82, 0.68], "cloud_shade": [0.35, 0.46, 0.54], "cloud_front": [0.80, 0.70, 0.62],
+	# Steam that rises: across, how high, how far behind, size.
+	"steam": [], "steam_color": [1.0, 1.0, 1.0],
+	# Leaves in the wind: their colours.
+	"leaves": [],
+	# Red lights that blink on top of things: across, how high, how far behind, size.
+	"beacons": [],
+	# How bright the windows of the city are.
+	"windows": 1.0,
+}
 
 var main
 
-
 var _noise := NoiseTexture2D.new()
+## Every stage that has been shown so far, whole. Only one of them is in the scene.
+var _built := {}
+## Models that are loaded in the background, and those that have arrived.
+var _coming: Array = []
+var _models := {}
+var _shown := ""
 var _key: DirectionalLight3D
+var _env: Environment
+var _look: Dictionary
+var _beacons: Array = []
 
 
-func _ready() -> void:
+func _init() -> void:
 	var source := FastNoiseLite.new()
 	source.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	source.frequency = 0.01
@@ -23,18 +58,136 @@ func _ready() -> void:
 	_noise.height = 512
 	_noise.seamless = true
 	_noise.noise = source
-	add_child(load("res://models/%s.glb" % main.data.settings.stage).instantiate())
-	_add_sky()
-	_add_lights()
+
+
+## Starts to load these stages in the background, so that switching between them does not stall.
+func prepare(ids: Array) -> void:
+	for id in ids:
+		if ResourceLoader.load_threaded_request(_path(id)) == OK:
+			_coming.append(id)
+
+
+static func _path(id: String) -> String:
+	return "res://models/%s.glb" % id
+
+
+## Waits for the model if it is still on its way.
+func _model_of(id: String) -> PackedScene:
+	if id in _coming:
+		_coming.erase(id)
+		_models[id] = ResourceLoader.load_threaded_get(_path(id))
+	elif not _models.has(id):
+		_models[id] = load(_path(id))
+	return _models[id]
+
+
+func _exit_tree() -> void:
+	for id in _coming.duplicate():
+		_model_of(id)
+	for id in _built:
+		if id != _shown:
+			_built[id].root.free()
+	_built.clear()
+
+
+## Puts this stage up instead of the one before.
+func show_stage(stage: Dictionary) -> void:
+	if stage.id == _shown:
+		return
+	if _shown != "":
+		remove_child(_built[_shown].root)
+	_shown = stage.id
+	if not _built.has(_shown):
+		_built[_shown] = _build(stage)
+	var b: Dictionary = _built[_shown]
+	_key = b.key
+	_env = b.env
+	_look = b.look
+	_beacons = b.beacons
+	add_child(b.root)
+
+
+func _build(stage: Dictionary) -> Dictionary:
+	var look := LOOK.duplicate(true)
+	look.merge(stage.get("look", {}), true)
+	var root := Node3D.new()
+	var model: Node3D = _model_of(stage.id).instantiate()
+	root.add_child(model)
+	for mesh in model.find_children("*", "MeshInstance3D"):
+		if mesh.name.begins_with("StageFar") or mesh.name.begins_with("StageCity"):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mesh.mesh.get_surface_count():
+			var kind: String = mesh.mesh.surface_get_material(i).resource_name
+			if SHADERS.has(kind):
+				var mat := ShaderMaterial.new()
+				mat.shader = SHADERS[kind]
+				mat.set_shader_parameter("noise_tex", _noise)
+				if kind == "City":
+					mat.set_shader_parameter("light", look.windows)
+				mesh.set_surface_override_material(i, mat)
+	var env := _add_sky(root, look)
+	var key := _add_light(root, look.key)
+	key.shadow_enabled = true
+	key.shadow_blur = 1.2
+	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# Light from behind, to lift outlines off the background.
+	_add_light(root, look.rim)
 	# Cloud banks at several depths, so they slide past each other as the camera moves.
-	for c in [[-9.0, -7.5, 60.0, 13.0, 1.0, 0.020], [-20.0, -8.0, 90.0, 20.0, 5.3, 0.012], [-42.0, -9.0, 160.0, 32.0, 9.1, 0.006], [5.5, -8.6, 34.0, 7.0, 3.7, 0.030]]:
-		_add_clouds(c[0], c[1], Vector2(c[2], c[3]), c[4], c[5])
+	for c in look.clouds:
+		_add_clouds(root, look, c)
+	for s in look.steam:
+		_add_steam(root, look, s)
+	if not look.leaves.is_empty():
+		_add_leaves(root, look)
+	var beacons := []
+	for b in look.beacons:
+		beacons.append(_add_beacon(root, b))
+	var movers := {}
+	for i in stage.solids.size() + stage.platforms.size():
+		var node := model.find_child("Platform%d" % i, true, false)
+		if node:
+			movers[i] = node
+	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "movers": movers}
 
 
-func _add_sky() -> void:
+static func _color(c: Array) -> Color:
+	return Color(c[0], c[1], c[2])
+
+
+## Shadows are sharpest when they reach no further than they have to.
+func _process(_delta: float) -> void:
+	for id in _coming.duplicate():
+		if ResourceLoader.load_threaded_get_status(_path(id)) == ResourceLoader.THREAD_LOAD_LOADED:
+			_model_of(id)
+	_key.directional_shadow_max_distance = main.camera.position.z + 15.0
+	if not _look.haze.is_empty():
+		# Never over the fighters, however far the camera is.
+		_env.fog_depth_begin = main.camera.position.z + _look.haze.begin
+		_env.fog_depth_end = main.camera.position.z + _look.haze.end
+	for b in _beacons:
+		b.visible = fmod(Time.get_ticks_msec() * 0.001 + b.position.x * 0.13, 1.6) < 0.8
+	_place_movers()
+
+
+## Where the simulation has them, drawn as far between two frames as the fighters are.
+func _place_movers() -> void:
+	var movers: Dictionary = _built[_shown].movers
+	var on: Array = main.world.data.stage.platforms
+	for i in movers:
+		var s: Dictionary = main.world.surfaces[main.world.surfaces.size() - on.size() + i]
+		var back: float = 1.0 - main.frame_share()
+		movers[i].position = main.to_world((s.left + s.right) * 0.5 - s.dx * back, s.y - s.dy * back)
+
+
+func _add_sky(root: Node3D, look: Dictionary) -> Environment:
 	var mat := ShaderMaterial.new()
 	mat.shader = SkyShader
 	mat.set_shader_parameter("noise_tex", _noise)
+	for key in look.sky:
+		var value = look.sky[key]
+		if value is Array:
+			value = Vector3(value[0], value[1], value[2]) if key == "sun_dir" else _color(value)
+		mat.set_shader_parameter(key, value)
 	var sky := Sky.new()
 	sky.sky_material = mat
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -43,62 +196,121 @@ func _add_sky() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = look.ambient
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = look.exposure
 	env.ssao_enabled = true
 	env.ssao_radius = 0.5
 	env.ssao_intensity = 2.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.4
+	env.glow_intensity = look.glow
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.7
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.18
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = look.saturation
+	env.adjustment_contrast = look.contrast
+	if not look.haze.is_empty():
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = _color(look.haze.color)
+		env.fog_density = look.haze.most
+		env.fog_sky_affect = 0.0
+		env.fog_depth_curve = 1.0
 	var node := WorldEnvironment.new()
 	node.environment = env
-	add_child(node)
+	root.add_child(node)
+	return env
 
 
-## Shadows are sharpest when they reach no further than they have to.
-func _process(_delta: float) -> void:
-	_key.directional_shadow_max_distance = main.camera.position.z + 15.0
+func _add_light(root: Node3D, how: Dictionary) -> DirectionalLight3D:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(how.angle[0], how.angle[1], 0)
+	light.light_color = _color(how.color)
+	light.light_energy = how.energy
+	root.add_child(light)
+	return light
 
 
-func _add_lights() -> void:
-	# Key light from high in front, so shadows land close under the feet.
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-58, 24, 0)
-	key.light_color = Color(1.0, 0.93, 0.84)
-	key.light_energy = 1.9
-	key.shadow_enabled = true
-	key.shadow_blur = 1.2
-	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	add_child(key)
-	_key = key
-	# Warm light from the low sun behind, to lift outlines off the background.
-	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-20, 205, 0)
-	rim.light_color = Color(1.0, 0.70, 0.45)
-	rim.light_energy = 1.5
-	add_child(rim)
-
-
-func _add_clouds(z: float, y: float, size: Vector2, shader_seed: float, speed: float) -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = CloudShader
-	mat.set_shader_parameter("noise_tex", _noise)
-	mat.set_shader_parameter("seed", shader_seed)
-	mat.set_shader_parameter("speed", speed)
-	mat.set_shader_parameter("deep", CLOUD_DEPTH)
-	if z > 0.0:
-		mat.set_shader_parameter("lit", Color(0.80, 0.70, 0.62))
+func _quad(root: Node3D, size: Vector2, mat: Material, at: Vector3) -> MeshInstance3D:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(size.x, size.y * CLOUD_DEPTH)
+	quad.size = size
 	quad.material = mat
 	var node := MeshInstance3D.new()
 	node.mesh = quad
-	node.position = Vector3(0, y - size.y * (CLOUD_DEPTH - 1.0) * 0.5, z)
+	node.position = at
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	root.add_child(node)
+	return node
+
+
+func _add_clouds(root: Node3D, look: Dictionary, c: Array) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = CloudShader
+	mat.set_shader_parameter("noise_tex", _noise)
+	mat.set_shader_parameter("seed", c[4])
+	mat.set_shader_parameter("speed", c[5])
+	mat.set_shader_parameter("deep", CLOUD_DEPTH)
+	mat.set_shader_parameter("lit", _color(look.cloud_front if c[0] > 0.0 else look.cloud_lit))
+	mat.set_shader_parameter("shade", _color(look.cloud_shade))
+	_quad(root, Vector2(c[2], c[3] * CLOUD_DEPTH), mat, Vector3(0, c[1] - c[3] * (CLOUD_DEPTH - 1.0) * 0.5, c[0]))
+
+
+func _add_steam(root: Node3D, look: Dictionary, s: Array) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = SteamShader
+	mat.set_shader_parameter("noise_tex", _noise)
+	mat.set_shader_parameter("seed", s[0] * 1.7)
+	mat.set_shader_parameter("color", _color(look.steam_color))
+	_quad(root, Vector2(s[3], s[3]), mat, Vector3(s[0], s[1] + s[3] * 0.5, s[2]))
+
+
+## A few leaves that sail past behind the fighters.
+func _add_leaves(root: Node3D, look: Dictionary) -> void:
+	var leaf := PlaneMesh.new()
+	leaf.size = Vector2(0.13, 0.085)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 0.9
+	leaf.material = mat
+	var p := CPUParticles3D.new()
+	p.mesh = leaf
+	p.amount = 34
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(13.0, 1.5, 2.6)
+	p.position = Vector3(6.0, 8.0, -5.0)
+	p.direction = Vector3(-1, -0.4, 0)
+	p.spread = 25.0
+	p.gravity = Vector3(-0.05, -0.05, 0)
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.3
+	p.angular_velocity_min = -140.0
+	p.angular_velocity_max = 140.0
+	p.angle_max = 360.0
+	p.particle_flag_rotate_y = true
+	var colors := Gradient.new()
+	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	colors.offsets = PackedFloat32Array(range(look.leaves.size()).map(func(i): return float(i) / look.leaves.size()))
+	colors.colors = PackedColorArray(look.leaves.map(_color))
+	p.color_initial_ramp = colors
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
+
+
+func _add_beacon(root: Node3D, at: Array) -> MeshInstance3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.16, 0.10) * 3.0
+	var ball := SphereMesh.new()
+	ball.radius = at[3]
+	ball.height = at[3] * 2.0
+	ball.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = ball
+	node.position = Vector3(at[0], at[1], at[2])
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(node)
+	return node

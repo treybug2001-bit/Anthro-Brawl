@@ -63,9 +63,20 @@ func load_all() -> void:
 	common = flatten(common_groups)
 	states = load_json("res://data/states.json")
 	animations = load_json("res://data/animations.json")
-	stage = load_json("res://data/stages/%s.json" % settings.stage)
+	use_stage(settings.stage)
 	rules = load_json("res://data/rules.json")
 	_check_states()
+
+
+## The stage that the next world is built from.
+func use_stage(id: String) -> void:
+	stage = load_stage(id)
+
+
+static func load_stage(id: String) -> Dictionary:
+	var s := load_json("res://data/stages/%s.json" % id)
+	s["id"] = id
+	return s
 
 
 ## Catches typos in states.json at startup rather than mid-game.

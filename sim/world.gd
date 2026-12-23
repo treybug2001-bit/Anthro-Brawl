@@ -11,8 +11,10 @@ var data
 var frame := 0
 var fighters: Array = []
 var projectiles = Projectiles.new(self)
-## Walkable tops: {left, right, y, platform}
+## Walkable tops: {left, right, y, platform, dx, dy}. dx and dy are how far it has come since the last frame.
 var surfaces: Array = []
+## No platform ever rises faster than this.
+var lift := 0.0
 var solids: Array = []
 ## Grabbable corners: {x, y, side, occupant}. side is -1 for a left corner.
 var ledges: Array = []
@@ -35,12 +37,53 @@ func _init(game_data) -> void:
 	blast = data.stage.blast
 	for s in data.stage.solids:
 		solids.append(s)
-		surfaces.append({"left": float(s.left), "right": float(s.right), "y": float(s.top), "platform": false})
+		if not s.get("floor", true):
+			# Its top is under another one.
+			continue
+		surfaces.append({"left": float(s.left), "right": float(s.right), "y": float(s.top), "platform": false, "dx": 0.0, "dy": 0.0})
 		if s.ledges:
 			ledges.append({"x": float(s.left), "y": float(s.top), "side": -1, "occupant": -1, "surface": surfaces.size() - 1})
 			ledges.append({"x": float(s.right), "y": float(s.top), "side": 1, "occupant": -1, "surface": surfaces.size() - 1})
 	for p in data.stage.platforms:
-		surfaces.append({"left": float(p.left), "right": float(p.right), "y": float(p.y), "platform": true})
+		var s := {"left": float(p.left), "right": float(p.right), "y": float(p.y), "platform": true, "dx": 0.0, "dy": 0.0}
+		if p.has("route"):
+			s.route = p
+			for i in p.route.size():
+				lift = maxf(lift, 1.5 * (p.route[(i + 1) % p.route.size()][1] - p.route[i][1]) / p.leg_frames)
+			_place(s, 0)
+		surfaces.append(s)
+
+
+# --- Moving platforms ---
+
+## Where a platform is on this frame, from the frame number alone. Its route is a list of stops, each
+## counted from the place in the stage file. It rests at every stop, sets off gently, and goes round and round.
+static func way_along(p: Dictionary, at_frame: int) -> Vector2:
+	var each: int = int(p.rest_frames) + int(p.leg_frames)
+	var t := posmod(at_frame + int(p.get("start_frame", 0)), each * p.route.size())
+	var from: Array = p.route[t / each]
+	var to: Array = p.route[(t / each + 1) % p.route.size()]
+	return Vector2(from[0], from[1]).lerp(Vector2(to[0], to[1]), smoothstep(0.0, 1.0, float(t % each - int(p.rest_frames)) / p.leg_frames))
+
+
+static func _place(s: Dictionary, at_frame: int) -> void:
+	var now := way_along(s.route, at_frame)
+	var before := way_along(s.route, at_frame - 1) if at_frame > 0 else now
+	s.left = s.route.left + now.x
+	s.right = s.route.right + now.x
+	s.y = s.route.y + now.y
+	s.dx = now.x - before.x
+	s.dy = now.y - before.y
+
+
+## A surface as it will be some frames from now.
+func surface_at(i: int, ahead: int) -> Dictionary:
+	var s: Dictionary = surfaces[i]
+	if ahead == 0 or not s.has("route"):
+		return s
+	var out := s.duplicate()
+	_place(out, frame + ahead)
+	return out
 
 
 func add_fighter(character: Dictionary):
@@ -65,6 +108,9 @@ func step(pads: Array) -> void:
 	events.clear()
 	if versus:
 		pads = versus.begin_frame(pads)
+	for s in surfaces:
+		if s.has("route"):
+			_place(s, frame)
 	var frozen: Array = []
 	for i in fighters.size():
 		frozen.append(fighters[i].hitlag > 0)

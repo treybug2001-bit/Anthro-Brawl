@@ -155,7 +155,9 @@ func _to_a_match() -> void:
 	await key(KEY_ENTER)
 	check("both are ready", m.picks[0].ready and m.picks[1].ready)
 	await key(KEY_ENTER, 6)
-	check("and one more press starts the match", main.mode == "versus" and not m.is_open(), [main.mode, m.screen])
+	check("one more press asks for the stage", m.screen == "stage", m.screen)
+	await key(KEY_ENTER, 6)
+	check("and the next one starts the match", main.mode == "versus" and not m.is_open(), [main.mode, m.screen])
 	var v = main.world.versus
 	check("with the rules as they stand", v.stocks == [3, 3] and v.time_text() == "8:00", [v.stocks, v.time_text()])
 	check("the fighters are the ones picked", main.world.fighters[0].character.id == "halvard" and main.world.fighters[1].character.id == "flak")
@@ -251,8 +253,8 @@ func _two_controllers() -> void:
 	m.act(1, "right")
 	check("and only moves its own fighter", m.picks[0].id == mine)
 	m.act(1, "ok")
-	m.act(KEYS, "ok")
-	m.act(KEYS, "ok")
+	for i in 3:
+		m.act(KEYS, "ok")
 	await frames(3)
 	check("then it is one against one", main.mode == "versus" and main.cpus == [null, null] and main.devices.seats == [[KEYS], [1]], [main.cpus, main.devices.seats])
 	main.to_title()
@@ -266,7 +268,7 @@ func _training() -> void:
 	choose("TRAINING")
 	m.picks[0].id = "talon"
 	m.picks[1].id = "yuzu"
-	for i in 3:
+	for i in 4:
 		m.act(KEYS, "ok")
 	await frames(5)
 	check("training starts with both fighters as chosen", main.mode == "training" and main.world.fighters[0].character.id == "talon" and main.world.fighters[1].character.id == "yuzu", main.mode)

@@ -234,6 +234,7 @@ func leave_play(spot: Vector2) -> void:
 func step(p) -> void:
 	prev_x = x
 	prev_y = y
+	_ride()
 	pad.update(p, c)
 	free = false
 	if pad.y >= 0.0:
@@ -826,6 +827,22 @@ func _move() -> void:
 		_move_in_air()
 
 
+## A moving platform takes along whoever stands on it, also while he is frozen, and whoever he holds.
+func _ride() -> void:
+	var on = self if held_by < 0 else world.fighters[held_by]
+	if not on.grounded or on.surface < 0:
+		return
+	var s: Dictionary = world.surfaces[on.surface]
+	if not s.has("route"):
+		return
+	if on == self:
+		x = clampf(x + s.dx, s.left, s.right)
+		y = s.y
+	else:
+		x += s.dx
+		y += s.dy
+
+
 func _move_on_ground() -> void:
 	x += vx + kx
 	var s: Dictionary = world.surfaces[surface]
@@ -877,7 +894,7 @@ func _stand_on(i: int) -> void:
 func _move_in_air() -> void:
 	var nx := x + vx + kx
 	var ny := y + vy + ky
-	if vy + ky <= 0.0:
+	if vy + ky <= world.lift:
 		var hit := _find_landing(nx, ny)
 		if hit >= 0:
 			var s: Dictionary = world.surfaces[hit]
@@ -917,22 +934,29 @@ func _move_in_air() -> void:
 		drop_surface = -1
 
 
-## Highest surface the feet cross while moving down from one spot to the next, or -1.
-func _find_landing(nx: float, ny: float, from_x := x, from_y := y) -> int:
+## Highest surface the feet cross while moving down from one spot to the next, or -1. A platform may also
+## come up to meet them, so the way is measured as it looks from there. `ahead` is for looking into the future.
+func _find_landing(nx: float, ny: float, from_x := x, from_y := y, ahead := 0) -> int:
 	var best := -1
+	var highest := -INF
 	var pass_through: bool = _reeled > 0 or (info().get("fall_through", false) and pad.y <= -c.fall_through_y)
 	for i in world.surfaces.size():
 		var s: Dictionary = world.surfaces[i]
 		if i == drop_surface or (s.platform and pass_through):
 			continue
-		if from_y < s.y - EPS or ny > s.y:
+		if ahead > 0:
+			s = world.surface_at(i, ahead)
+		var fx: float = from_x + s.dx
+		var fy: float = from_y + s.dy
+		if fy < s.y - EPS or ny > s.y or ny > fy:
 			continue
-		var t: float = clampf((from_y - s.y) / (from_y - ny), 0.0, 1.0) if from_y > ny else 1.0
-		var cross := from_x + (nx - from_x) * t
+		var t: float = clampf((fy - s.y) / (fy - ny), 0.0, 1.0) if fy > ny else 1.0
+		var cross := fx + (nx - fx) * t
 		if cross < s.left or cross > s.right:
 			continue
-		if best < 0 or s.y > world.surfaces[best].y:
+		if s.y > highest:
 			best = i
+			highest = s.y
 	return best
 
 
@@ -1769,13 +1793,17 @@ func room_after_launch(turn: float, techs := false) -> float:
 	if can_meteor_cancel():
 		frames = mini(frames, int(c.meteor_cancel_frame) - 1)
 	var at := Vector2(x, y)
+	if grounded and hitlag > 0 and world.surfaces[surface].has("route"):
+		# What he stands on carries him on until the freeze is over.
+		var then: Dictionary = world.surface_at(surface, hitlag)
+		at = Vector2(x + then.left - world.surfaces[surface].left, then.y)
 	var fall := 0.0
 	for i in frames:
 		if i > 0:
 			launch = launch.move_toward(Vector2.ZERO, c.launch_decay)
 		fall = maxf(fall - a.gravity, -a.fall_speed)
 		var to: Vector2 = at + launch + Vector2(0.0, fall)
-		if to.y <= at.y and _find_landing(to.x, to.y, at.x, at.y) >= 0:
+		if to.y <= at.y + world.lift and _find_landing(to.x, to.y, at.x, at.y, hitlag + 1 + i) >= 0:
 			# It can act again from here, so this is no KO, but a long slide off the edge is no rescue.
 			var slide: float = launch.x * absf(launch.x) / (2.0 * c.launch_decay)
 			return clampf(world.room_at(to.x + slide, at.y), 0.0, room)

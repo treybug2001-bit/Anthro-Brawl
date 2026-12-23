@@ -7,6 +7,7 @@
 	"character": "flak",
 	"roster": ["flak", "halvard", "talon", "yuzu"],
 	"stage": "airstrip",
+	"stages": ["airstrip", "springs", "rooftop"],
 	"training_dummy": true,
 	"ko_slow_motion": true,
 	"volume": 7,

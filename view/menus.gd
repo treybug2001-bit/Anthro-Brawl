@@ -1,5 +1,5 @@
 extends Control
-## Every menu: title, fighter select, rules, options, controls, pause and results. Works with the keyboard and
+## Every menu: title, fighter select, stage select, rules, options, controls, pause and results. Works with the keyboard and
 ## with any gamepad. Each press reaches act() as who pressed (KEYS or a gamepad's number) and what they meant.
 
 const Style := preload("res://view/style.gd")
@@ -70,8 +70,12 @@ func open(which: String) -> void:
 			main.portraits.show_off(0, "grin")
 	main.help.visible = which == "controls"
 	if which == "select":
+		_same_set = false
 		for p in picks:
 			p.ready = false
+	if which == "stage":
+		_stage_at = _stages().find(main.stage_choice)
+		_look_at_stage()
 	if which == "bind":
 		_bind.merge({"row": 0, "slot": 0, "listen": 0.0, "note": ""}, true)
 	if not which in ["select", "results", "rules"]:
@@ -122,6 +126,11 @@ func _process(delta: float) -> void:
 	_screen_age += delta
 	if not is_open():
 		return
+	if screen == "stage" and _stages()[_stage_at] == "":
+		# It could be any of them.
+		_glance -= delta
+		if _glance <= 0.0:
+			_look_at_stage()
 	if screen == "bind" and _bind.listen > 0.0:
 		_bind.listen -= delta
 	else:
@@ -169,6 +178,8 @@ func act(who: int, what: String) -> void:
 			_act_in_list(who, what)
 		"select":
 			_act_in_select(who, what)
+		"stage":
+			_act_in_stage(who, what)
 		"bind":
 			_act_in_bind(who, what)
 		"controls":
@@ -207,7 +218,9 @@ func rows() -> Array:
 				out.append({"text": "START OVER", "go": func():
 					close()
 					main.rematch()})
-			out.append({"text": "CHANGE FIGHTERS", "go": pick_fighters.bind(main.mode)})
+			var ends := "Ends this match" if main.mode == "versus" else ""
+			out.append({"text": "CHANGE FIGHTERS", "go": pick_fighters.bind(main.mode), "hint": ends})
+			out.append({"text": "CHANGE STAGE", "go": change_stage, "hint": ends})
 			out.append({"text": "OPTIONS", "go": go_to.bind("options")})
 			out.append({"text": "CONTROLS", "go": go_to.bind("controls")})
 			out.append({"text": "MAIN MENU", "go": main.to_title})
@@ -217,6 +230,7 @@ func rows() -> Array:
 					close()
 					main.rematch()},
 				{"text": "CHANGE FIGHTERS", "go": pick_fighters.bind("versus")},
+				{"text": "CHANGE STAGE", "go": change_stage},
 				{"text": "MAIN MENU", "go": main.to_title}]
 		"rules":
 			var r: Dictionary = main.rules
@@ -374,7 +388,7 @@ func _act_in_select(who: int, what: String) -> void:
 		"ok":
 			if picks[0].ready and picks[1].ready:
 				_sound("ok")
-				_begin()
+				go_to("stage")
 			elif not p.ready:
 				p.ready = true
 				_sound("pick")
@@ -422,13 +436,116 @@ func _is_there(source: int) -> bool:
 	return source == KEYS or source in Input.get_connected_joypads()
 
 
+# --- Stage select ---
+
+## The next view of the real stage, when it is left to chance, comes after this long. In seconds.
+const GLANCE := 1.6
+
+var _stage_at := 0
+var _glance := 0.0
+## Another stage for the next match of a set that goes on.
+var _same_set := false
+
+
+## All of them, and "" for any.
+func _stages() -> Array:
+	return main.data.settings.stages + [""]
+
+
+## From the pause menu or the results, with the same fighters.
+func change_stage() -> void:
+	_same_set = screen == "results" and _set_goes_on()
+	picking_for = main.mode
+	if main.mode == "training":
+		for i in main.world.fighters.size():
+			picks[i].id = main.world.fighters[i].character.id
+	_from.stage = "select"
+	open("stage")
+
+
+## The chosen stage itself is the picture behind the menu.
+func _look_at_stage() -> void:
+	var id: String = _stages()[_stage_at]
+	_glance = GLANCE
+	if id == "":
+		var all: Array = main.data.settings.stages
+		id = all[posmod(all.find(main.data.stage.id) + 1, all.size())]
+	if not main.sightseeing or main.data.stage.id != id:
+		main.show_stage(id)
+
+
+func _act_in_stage(_who: int, what: String) -> void:
+	match what:
+		"left", "right":
+			_stage_at = posmod(_stage_at + (1 if what == "right" else -1), _stages().size())
+			_look_at_stage()
+			_sound("move")
+		"ok":
+			main.stage_choice = _stages()[_stage_at]
+			main.keep_choices()
+			_sound("pick")
+			_begin()
+		"back":
+			_back()
+
+
 func _begin() -> void:
-	main.keep_choices()
 	close()
 	if picking_for == "training":
 		main.begin_training(picks[0].id, picks[1].id)
+	elif _same_set:
+		main.rematch()
 	else:
 		main.begin_versus(picks)
+
+
+## Name and line of a stage, and its picture. They never change, so they are read once.
+var _cards := {}
+
+
+func _card_of(id: String) -> Dictionary:
+	if not _cards.has(id):
+		if id == "":
+			_cards[id] = {"name": "Random", "about": "Any of them, and never the same one twice in a row"}
+		else:
+			var s: Dictionary = main.data.load_stage(id)
+			_cards[id] = {"name": s.name, "about": s.about, "picture": load("res://models/%s_card.png" % id)}
+	return _cards[id]
+
+
+func _draw_stage() -> void:
+	var dark := Color(0.02, 0.02, 0.06, 0.88)
+	var none := Color(dark, 0.0)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 150), Vector2(0, 150)]), PackedColorArray([dark, dark, none, none]))
+	draw_polygon(PackedVector2Array([Vector2(0, size.y - 330), Vector2(size.x, size.y - 330), size, Vector2(0, size.y)]), PackedColorArray([none, none, dark, dark]))
+	Style.write(self, Vector2(size.x * 0.5, 54), "CHOOSE THE STAGE", 38, Style.GOLD, 0.5, 6)
+	# Who is going to meet there.
+	var one: String = main.fighter_name(picks[0].id).to_upper()
+	var two: String = main.fighter_name(picks[1].id).to_upper()
+	Style.write(self, Vector2(size.x * 0.5 - 24, 84), one, 20, Style.PLAYER[0], 1.0, 5)
+	Style.write(self, Vector2(size.x * 0.5, 83), "VS", 15, Style.DIM, 0.5, 5)
+	Style.write(self, Vector2(size.x * 0.5 + 24, 84), two, 20, Style.PLAYER[1], 0.0, 5)
+	var all := _stages()
+	var chosen := _card_of(all[_stage_at])
+	Style.write(self, Vector2(size.x * 0.5, size.y - 254), chosen.name.to_upper(), 50, Color.WHITE, 0.5, 9)
+	Style.write(self, Vector2(size.x * 0.5, size.y - 226), chosen.about, 17, Style.DIM.lightened(0.3), 0.5, 5, Style.plain())
+	var wide := minf(232.0, (size.x - 80.0) / all.size())
+	var card := Vector2(wide - 26.0, (wide - 26.0) * 9.0 / 16.0)
+	for i in all.size():
+		var on: bool = i == _stage_at
+		var info := _card_of(all[i])
+		var middle := Vector2(size.x * 0.5 + (i - (all.size() - 1) * 0.5) * wide, size.y - 136.0)
+		var r := Rect2(middle - card * 0.5, card).grow(6.0 if on else 0.0)
+		draw_rect(r.grow(3.0), Color(0.05, 0.05, 0.10, 0.95))
+		if info.has("picture"):
+			draw_texture_rect(info.picture, r, false, Color.WHITE if on else Color(0.62, 0.62, 0.70))
+		else:
+			draw_rect(r, Color(0.16, 0.17, 0.28) if on else Color(0.10, 0.11, 0.19))
+			Style.write(self, middle + Vector2(0, 27), "?", 74, Style.GOLD if on else Style.DIM, 0.5, 8)
+		if on:
+			draw_rect(r.grow(3.0), Style.GOLD.lerp(Color.WHITE, 0.25 + 0.25 * sin(_age * 6.0)), false, 3.0)
+		Style.write(self, Vector2(middle.x, size.y - 51.0), info.name.to_upper(), 17, Style.GOLD if on else Style.DIM, 0.5, 5)
+	_foot("{turn}  Choose     {ok}  %s     {back}  Back" % ("Start" if picking_for == "training" else "Fight"))
 
 
 # --- Changing the controls ---
@@ -673,6 +790,8 @@ func _draw() -> void:
 			_draw_bind()
 		"select":
 			_draw_select()
+		"stage":
+			_draw_stage()
 		"results":
 			_draw_results()
 
@@ -743,7 +862,7 @@ func _draw_select() -> void:
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
-	_foot(("{ok}  Start" if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  Back")
+	_foot(("{ok}  Go on to the stage" if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  Back")
 	if picks[1].source == CPU and not training and picks[0].source != CPU:
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()
