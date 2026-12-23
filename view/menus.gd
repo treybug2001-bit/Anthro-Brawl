@@ -67,7 +67,7 @@ func open(which: String) -> void:
 		_result = _read_result()
 		if _result.winner >= 0:
 			main.portraits.live(0, main.world.fighters[_result.winner].character.id)
-			main.portraits.show_off(0)
+			main.portraits.show_off(0, "grin")
 	main.help.visible = which == "controls"
 	if which == "select":
 		for p in picks:
@@ -379,7 +379,7 @@ func _act_in_select(who: int, what: String) -> void:
 				p.ready = true
 				_sound("pick")
 				main.portraits.live(side, p.id)
-				main.portraits.show_off(side)
+				main.portraits.show_off(side, "grin")
 		"back":
 			_sound("back")
 			_step_back(who, side)
@@ -602,11 +602,11 @@ func _draw_bind() -> void:
 	_draw_bind_side(wide, from)
 	if _bind.listen > 0.0:
 		_draw_listening(from)
-	var foot := "{steer}  choose     {ok}  change     {more}  empty     {back}  back"
+	var foot := "{steer}  Choose     {ok}  Change     {more}  Empty     {back}  Back"
 	if _bind.row == 0:
-		foot = "{turn}  page     {choose}  choose     {back}  back"
+		foot = "{turn}  Page     {choose}  Choose     {back}  Back"
 	elif _bound_action() == "":
-		foot = "{choose}  choose     {ok}  pick     {back}  back"
+		foot = "{choose}  Choose     {ok}  Pick     {back}  Back"
 	_foot("" if _bind.listen > 0.0 else foot)
 
 
@@ -632,7 +632,7 @@ func _draw_listening(from: int) -> void:
 	Style.frame(self, box, Style.GOLD, 3.0)
 	Style.write(self, Vector2(size.x * 0.5, box.position.y + 58), BIND_NAMES[_bound_action()].get_slice(",", 0).to_upper(), 42, Style.GOLD, 0.5, 6)
 	Style.write(self, Vector2(size.x * 0.5, box.position.y + 90), "Press a key" if from == KEYS else "Press a button", 20, Color.WHITE, 0.5, 0, Style.plain())
-	main.prompts.write(self, Vector2(size.x * 0.5, box.position.y + 120), _bind.note if _bind.note != "" else "{=Escape}  leaves it as it is", 15, Style.DIM, 0.5, KEYS)
+	main.prompts.write(self, Vector2(size.x * 0.5, box.position.y + 120), _bind.note if _bind.note != "" else "{=Escape}  Leaves it as it is", 15, Style.DIM, 0.5, KEYS)
 	Style.bar(self, Rect2(box.position.x + 12, box.end.y - 12, (box.size.x - 24) * clampf(_bind.listen / LISTEN, 0.0, 1.0), 5), Style.GOLD, 1.0)
 
 
@@ -660,14 +660,14 @@ func _draw() -> void:
 		"pause":
 			_shade(0.62)
 			_draw_list("PAUSED", Vector2(size.x * 0.5 - 210, 190), 420.0)
-			_foot("{choose}  choose     {ok}  pick     {back}  back to the game")
+			_foot("{choose}  Choose     {ok}  Pick     {back}  Back to the game")
 		"rules", "options":
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
-			_foot("{choose}  choose     {turn}  change     {back}  back")
+			_foot("{choose}  Choose     {turn}  Change     {back}  Back")
 		"controls":
 			_shade(0.88)
-			_foot("{turn}  page     {ok}  change the controls     {back}  back")
+			_foot("{turn}  Page     {ok}  Change the controls     {back}  Back")
 		"bind":
 			_shade(0.88)
 			_draw_bind()
@@ -696,7 +696,7 @@ func _draw_title() -> void:
 	var all := rows()
 	_foot("")
 	main.prompts.write(self, Vector2(64, size.y - 13), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 15, Style.DIM)
-	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  choose     {ok}  pick", 15, Style.DIM, 1.0)
+	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)
 
 
 func _draw_list(title: String, at: Vector2, wide: float) -> void:
@@ -732,7 +732,7 @@ func _draw_select() -> void:
 	var training := picking_for == "training"
 	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
 	if not training:
-		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + "     {more}  change the rules", 15, Style.DIM, 0.5)
+		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + "     {more}  Change the rules", 15, Style.DIM, 0.5)
 	var turn := _turn()
 	for i in 2:
 		_draw_side(i, turn == i)
@@ -743,11 +743,11 @@ func _draw_select() -> void:
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
-	_foot(("{ok}  start" if ready else "{turn}  choose     {ok}  pick") + "     {back}  back")
+	_foot(("{ok}  Start" if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  Back")
 	if picks[1].source == CPU and not training and picks[0].source != CPU:
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()
-		main.prompts.write(self, Vector2(size.x - 24, size.y - 13), "{=%s}  on another controller joins" % main.prompts.ok_button(other), 15, Style.DIM, 1.0, other)
+		main.prompts.write(self, Vector2(size.x - 24, size.y - 13), "{=%s}  On another controller joins" % main.prompts.ok_button(other), 15, Style.DIM, 1.0, other)
 
 
 ## Whose choice is open, for the marker. Two people choose at once.
@@ -786,7 +786,7 @@ func _draw_side(i: int, turn: bool) -> void:
 	if p.ready:
 		Style.write(self, Vector2(panel.end.x - 4, top + 38), "READY", 26, Style.GOOD, 1.0, 6)
 	elif i == 1 and p.source == CPU and picking_for == "versus" and turn:
-		main.prompts.write(self, Vector2(panel.end.x - 4, top + 34), "{choose}  level", 15, Style.DIM, 1.0)
+		main.prompts.write(self, Vector2(panel.end.x - 4, top + 34), "{choose}  Level", 15, Style.DIM, 1.0)
 
 
 func _draw_roster() -> void:
@@ -834,4 +834,4 @@ func _draw_results() -> void:
 			var v: float = from[lines[n][1]] if from.has(lines[n][1]) else from.tally[lines[n][1]]
 			Style.write(self, Vector2(columns[i], y + 2), "%d%%" % roundi(v) if lines[n][1] == "dealt" else ("%+d" % int(v) if lines[n][1] == "points" else str(int(v))), 23, Color.WHITE, 0.5)
 	_draw_rows(Vector2(left, 262.0 + lines.size() * 34.0 + 14.0), 420.0, 48.0, 24)
-	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  choose     {ok}  pick", 15, Style.DIM, 1.0)
+	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)

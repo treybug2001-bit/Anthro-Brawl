@@ -1,17 +1,20 @@
 """Builds a character and writes, for the game:
   models/<name>.glb        mesh, rig and animations
+  models/<name>_*.png      its skin, painted by skin.py
   data/poses/<name>.json   the same animations as body points, for hurtboxes and hitboxes
 and art/blender/<name>.blend for hand editing.
 
   blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu> [clips]
 
-With "clips" the saved .blend is reused and only the animations are redone."""
-import json, os, sys, importlib
+With "clips" the saved .blend is reused and only the animations are redone.
+FIGHTER_OUT names another project folder to write to, to try something out."""
+import json, os, sys, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.environ.get("FIGHTER_OUT") or os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import bpy
 import anims
+import skin
 from rig import Rig, point_names
 
 
@@ -41,11 +44,44 @@ def join(obs, name):
     return ob
 
 
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=%d
+mipmaps/generate=true
+process/fix_alpha_border=false
+detect_3d/compress_to=0
+"""
+
+
+def dress(name, rig):
+    """Bakes shadows, lays the skin out flat, paints it, and makes one mesh of everything."""
+    t = time.time()
+    obs = [o for o in bpy.data.objects if o.type == "MESH"]
+    skin.shade(obs)
+    skin.unwrap(obs)
+    ob = join(obs, rig.name)
+    skin.pack(ob)
+    folder = os.path.join(ROOT, "models")
+    skin.paint(ob, folder, name)
+    skin.finish(ob)
+    for kind, mode in (("skin", 0), ("relief", 0)):
+        path = os.path.join(folder, "%s_%s.png.import" % (name, kind))
+        if not os.path.exists(path):
+            with open(path, "w", newline="\n") as f:
+                f.write(IMPORT % mode)
+    print("DRESSED %s in %.0f s, %d points" % (name, time.time() - t, len(ob.data.vertices)))
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
     module = importlib.import_module(name)
-    blend = os.path.join(HERE, name + ".blend")
+    blend = os.path.join(ROOT, "art", "blender", name + ".blend")
     if "clips" in args:
         bpy.ops.wm.open_mainfile(filepath=blend)
         ob = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -55,13 +91,18 @@ if __name__ == "__main__":
         rig = Rig.saved(ob, name.capitalize(), module.M)
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        skin.start()
+        t = time.time()
         rig = module.make()
-        join([o for o in bpy.data.objects if o.type == "MESH"], rig.name)
+        print("BUILT %s in %.0f s" % (name, time.time() - t))
+        dress(name, rig)
     bpy.context.scene.render.fps = 60
     bpy.context.preferences.filepaths.save_version = 0
     getattr(module, "equip", lambda r: None)(rig)
+    t = time.time()
     write_points(name, rig, anims.bake(rig))
     rig.ob.animation_data.action = bpy.data.actions["idle"]
+    print("MOVED %s in %.0f s" % (name, time.time() - t))
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     write(name)
     print("EXPORTED", name, len(bpy.data.actions), "clips")

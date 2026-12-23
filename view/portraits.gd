@@ -1,7 +1,10 @@
 extends Node
 ## Pictures of the fighters, taken of the real models: one of each head for the menus and the stocks,
-## and big live ones for the fighter select and the results. Each has a small world of its own.
+## a live head for each player's card in a match, and big live ones for the fighter select and the results.
+## Each has a small world of its own.
 
+const Wear := preload("res://view/skin.gd")
+const Face := preload("res://view/face.gd")
 const HEAD_SIZE := Vector2i(160, 160)
 const BODY_SIZE := Vector2i(560, 620)
 ## Played once when a fighter is picked, and when he has won.
@@ -10,18 +13,24 @@ const SHOW := {"flak": "uspecial", "halvard": "nspecial_cut", "talon": "usmash",
 var main
 ## {fighter id: texture}
 var heads := {}
-## The live pictures: [{view, holder, camera, player, id}]
+## The live pictures: [{view, holder, camera, player, id, face, mood}]
 var _live: Array = []
+## The same for the heads on the players' cards.
+var _cards: Array = []
 
 
 func _ready() -> void:
 	for id in main.data.settings.roster:
 		var set_ := _studio(HEAD_SIZE)
 		_put(set_, id)
+		set_.face.put_on(Face.eyes_of(id).get("portrait", "focus"))
 		_frame_head(set_)
 		set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		heads[id] = set_.view.get_texture()
 	for i in 2:
+		var card := _studio(HEAD_SIZE)
+		card.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_cards.append(card)
 		var set_ := _studio(BODY_SIZE)
 		set_.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		set_.camera.fov = 26.0
@@ -59,21 +68,48 @@ func _studio(size: Vector2i) -> Dictionary:
 	view.add_child(camera)
 	var holder := Node3D.new()
 	view.add_child(holder)
-	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": ""}
+	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "face": null, "last_face": null, "mood": "focus"}
 
 
 func _put(set_: Dictionary, id: String) -> void:
 	for child in set_.holder.get_children():
+		set_.holder.remove_child(child)
 		child.queue_free()
 	var model: Node3D = load("res://models/%s.glb" % id).instantiate()
 	model.rotation_degrees.y = -62.0
 	set_.holder.add_child(model)
 	set_.player = model.find_children("*", "AnimationPlayer")[0]
+	# Moved by hand, or his clips would wipe the expression off his face again.
+	set_.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	set_.id = id
 	var idle: Animation = set_.player.get_animation("idle")
 	idle.loop_mode = Animation.LOOP_LINEAR
 	set_.player.play("idle")
 	set_.player.advance(0.0)
+	# The model before him is freed at the end of the frame, and needs his eyes until then.
+	set_.last_face = set_.face
+	set_.face = Face.new(model.find_children("*", "Skeleton3D")[0], id, Wear.dress(model, id, Face.eyes_of(id)))
+
+
+## The big ones breathe, blink, and shout while they show off.
+func _physics_process(delta: float) -> void:
+	for set_ in _live:
+		if set_.face and set_.view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			set_.player.advance(delta)
+			var showing: bool = set_.player.current_animation == SHOW.get(set_.id, "")
+			var t: float = set_.player.current_animation_position / set_.player.current_animation_length if showing else 1.0
+			set_.face.ease_to(("windup" if t < 0.22 else "roar") if t < 0.62 else set_.mood)
+
+
+## The head on a player's card. It wears the face the fighter himself is making.
+func card(i: int, id: String, face: Face) -> Texture2D:
+	var set_: Dictionary = _cards[i]
+	if set_.id != id:
+		_put(set_, id)
+		_frame_head(set_)
+	set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	set_.face.copy(face)
+	return set_.view.get_texture()
 
 
 ## Close up on the face, wherever the pose has it.
@@ -96,9 +132,10 @@ func live(slot: int, id: String) -> Texture2D:
 	return set_.view.get_texture()
 
 
-## Shows off once, then goes back to standing.
-func show_off(slot: int) -> void:
+## Shows off once, then goes back to standing, in this mood.
+func show_off(slot: int, mood := "focus") -> void:
 	var set_: Dictionary = _live[slot]
+	set_.mood = mood
 	if set_.player and set_.player.has_animation(SHOW.get(set_.id, "")):
 		set_.player.play(SHOW[set_.id], 0.08)
 		set_.player.queue("idle")

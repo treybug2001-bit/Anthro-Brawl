@@ -7,6 +7,8 @@ extends Node3D
 const ShieldShader := preload("res://view/shield.gdshader")
 const SwingTrail := preload("res://view/swing_trail.gd")
 const BladeLight := preload("res://view/blade_light.gd")
+const Wear := preload("res://view/skin.gd")
+const Face := preload("res://view/face.gd")
 const FRAME := 1.0 / 60.0
 ## The model turns this far toward the camera, so faces stay visible.
 const TOWARD_CAMERA := 27.0
@@ -45,6 +47,11 @@ var _overlay := StandardMaterial3D.new()
 var _shield := MeshInstance3D.new()
 var _shield_flash := 0.0
 var _pose_was_held := false
+var face: Face
+## The clip has moved the bones in this frame, those of the face too.
+var _posed := false
+## The blow is on his face already, and the freeze goes on.
+var _face_was_held := false
 var _trail := SwingTrail.new()
 ## Only on whoever carries a sword.
 var blade_light: BladeLight
@@ -145,17 +152,8 @@ func _dress_materials() -> void:
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_overlay.albedo_color = Color(0.75, 0.9, 1.0, 0.0)
 	_meshes = _model.find_children("*", "MeshInstance3D")
-	for m in _meshes:
-		for i in m.mesh.get_surface_count():
-			var mat: Material = m.mesh.surface_get_material(i)
-			if mat is StandardMaterial3D:
-				mat.rim_enabled = true
-				mat.rim = 0.2
-				mat.rim_tint = 0.4
-				if fighter.character.get("mirrored", false):
-					# Godot lights both-sided surfaces from the wrong side in a mirror. His are all closed,
-					# so nobody misses the insides.
-					mat.cull_mode = BaseMaterial3D.CULL_BACK
+	var id: String = fighter.character.id
+	face = Face.new(_skeleton, id, Wear.dress(_model, id, Face.eyes_of(id)), fighter.index)
 
 
 ## One simulation frame has passed.
@@ -172,6 +170,7 @@ func tick() -> void:
 	if held_pose:
 		# A throw has let go: the victim keeps its last pose until it flies off.
 		_player.seek(fighter.thrown_from.time * FRAME, true)
+		_posed = true
 	else:
 		_play()
 	_trail.tick()
@@ -194,6 +193,7 @@ func tick() -> void:
 		_cloth.reset()
 	_last_x = fighter.x
 	_last_y = fighter.y
+	_make_a_face()
 	if not frozen:
 		_skeleton.advance(FRAME)
 	if _claw_light:
@@ -203,15 +203,30 @@ func tick() -> void:
 	_light_up()
 
 
+## The clip has just put every bone in its place, so the face comes after it. He keeps an eye on the other one.
+func _make_a_face() -> void:
+	var feeling: Array = face.feel(fighter)
+	var other = fighter.world.fighters[1 - fighter.index] if fighter.world.fighters.size() == 2 and fighter.index < 2 else null
+	if other and other.state != "gone":
+		var head := bone("head")
+		var there: Vector3 = main.to_world(other.x, other.y + 11.0)
+		face.look_toward(face.from_world(head, there - head.origin))
+	else:
+		face.look = Vector2.ZERO
+	var struck: bool = fighter.hitlag > 0 and not fighter.pending_launch.is_empty()
+	if struck and not _face_was_held:
+		# The blow shows at once, and stays on his face as long as the freeze lasts.
+		face.ease_to(feeling[0], feeling[1], 1.0)
+	elif fighter.hitlag <= 0:
+		face.ease_to(feeling[0], feeling[1])
+	else:
+		face.hold(_posed)
+	_face_was_held = struck
+
+
 ## Two of the same fighter: the second one gets a cooler, darker version of his colours.
 func wear_other_colors() -> void:
-	for m in _meshes:
-		for i in m.mesh.get_surface_count():
-			var mat: Material = m.get_active_material(i)
-			if mat is StandardMaterial3D:
-				var other: StandardMaterial3D = mat.duplicate()
-				other.albedo_color = mat.albedo_color * OTHER_COLORS
-				m.set_surface_override_material(i, other)
+	Wear.recolor(_model, OTHER_COLORS)
 
 
 ## Can he be seen at all right now?
@@ -222,6 +237,7 @@ func is_shown() -> bool:
 ## Follows the pose frame by frame, blending when a new clip starts.
 func _play() -> void:
 	var pose = fighter.pose
+	_posed = pose.starts != _clip_seen or pose.updated == fighter.world.frame
 	if pose.starts != _clip_seen:
 		_clip_seen = pose.starts
 		var clip: String = pose.clip

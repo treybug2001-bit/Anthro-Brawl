@@ -6,6 +6,7 @@ import math
 import bpy
 import numpy as np
 import openvdb
+import skin
 
 
 def v(*a):
@@ -175,8 +176,8 @@ def rough(f, amount, freq, seed=0.0):
 
 
 def mesh(name, f, lo, hi, step=0.02, color=None, smooth=2):
-    """Meshes the shape inside the box lo..hi. color(points, normals) -> (N, 3)
-    in linear-ish display colour, stored as vertex colours."""
+    """Meshes the shape inside the box lo..hi. color is one colour, or color(points, normals) -> (N, 3),
+    or that and a height (N,). skin.py works it out for each point of the texture."""
     lo, hi = v(*lo), v(*hi)
     n = np.ceil((hi - lo) / step).astype(int) + 1
     axes = [lo[i] + np.arange(n[i]) * step for i in range(3)]
@@ -199,7 +200,16 @@ def mesh(name, f, lo, hi, step=0.02, color=None, smooth=2):
     for _ in range(smooth):
         g = grad(verts)
         verts = verts - g * np.clip(f(verts), -step, step)[:, None]
-    return poly(name, verts, faces, color, grad(verts))
+    n = grad(verts)
+    ob = poly(name, verts, faces, None, n)
+    if color is not None and not callable(color):
+        one = v(*color)
+        color = lambda p, _: np.tile(one, (len(p), 1))
+    if skin.painting:
+        skin.register(ob, color, verts, n)
+    elif color is not None:
+        paint(ob, np.clip(color(verts, n), 0, 1))
+    return ob
 
 
 def poly(name, verts, faces, color=None, normals=None):
@@ -218,10 +228,21 @@ def poly(name, verts, faces, color=None, normals=None):
             me.flip_normals()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
-    if color is not None:
-        vs = np.asarray(verts)
-        c = np.clip(color(vs, normals), 0, 1) if callable(color) else np.tile(v(*color), (len(vs), 1))
-        paint(ob, c)
+    return ob
+
+
+def painted(name, verts, faces, color, normals=None):
+    """A mesh from points and faces. color is one colour per point, or a function as in mesh()."""
+    verts = np.asarray(verts, dtype=np.float64)
+    ob = poly(name, verts, faces, None, normals)
+    if normals is None:
+        normals = np.zeros(len(verts) * 3)
+        ob.data.vertices.foreach_get("normal", normals)
+        normals = normals.reshape(-1, 3)
+    if not callable(color):
+        paint(ob, np.broadcast_to(np.asarray(color, dtype=np.float64), (len(verts), 3)))
+        color = None
+    skin.register(ob, color, verts, normals)
     return ob
 
 
@@ -283,6 +304,7 @@ def dome(name, c, r, gaze, bands, segs=40):
             k = (i + 1) % segs
             faces.append((j * segs + i, (j + 1) * segs + i, (j + 1) * segs + k, j * segs + k))
     ob = poly(name, verts, faces, None, np.array([(p - c) / r for p in verts]))
+    skin.register(ob, None, verts, np.array([(p - c) / r for p in verts]))
     paint(ob, np.array(colors))
     return ob
 

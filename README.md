@@ -43,7 +43,7 @@ All four have full movesets and four special moves. The controls are in the game
 | `data/` | Every number: characters, moves, shared rules, state table, animation table, stage, settings |
 | `sim/` | The 60 Hz simulation. No nodes, no delta time, no engine physics |
 | `view/` | 3D drawing, camera, device input, debug tools. Reads the simulation, never drives it |
-| `models/` | Characters and stage, exported from Blender |
+| `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`) |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
@@ -66,6 +66,7 @@ Run the tests (movement, combat, shields and grabs, techs, each fighter's moves 
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
@@ -86,7 +87,17 @@ After changing only animations in `anims.py` or an `anims_<character>.py`, this 
 
     blender -b --factory-startup --python export.py -- flak clips
 
-This overwrites the `.glb` and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
+This overwrites the `.glb`, the two `.png` files and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
+Set `FIGHTER_OUT` to another folder to try something without touching the game.
+
+How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py` and `yuzu.py` make the shapes and say what each part is made of.
+`grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
+model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
+In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
+
+Faces: `face_bones` and `Mouth` in `parts.py` give a model its jaw, lids, brows, lips and ears. The model is made with an open mouth
+and shut eyes, and `view/face.gd` sets the expression on every frame. All moods, which state gets which, and what is special about each
+fighter are in `data/faces.json`. The simulation never reads it.
 A new character's `.glb.import` needs `animation/fps=60`. Godot's default of 30 draws fast swings away from their hitboxes.
 
 `data/states.json` holds each state's duration, interrupts (rule, first frame allowed, in priority
@@ -493,6 +504,19 @@ Your table gives six values for each of the first three characters. Everything e
 - H in training now pauses and opens the Controls pages. Before, it laid the list over the game.
 - The icons for GameCube are a guess at how such a controller reports its buttons. None of the controllers could be tried for real, only their signals.
 
+**Faces and skins** (`data/faces.json`)
+- Eighteen moods. He winds up with bared teeth, strikes with an open mouth, and shouts on anything of 14 damage or more. Below 6 damage
+  it is only half as loud.
+- A blow shows in the very frame it lands: eyes squeezed shut for the whole freeze, then wide open in pain if it sends him flying.
+  After that he is worried, tired from 100% on, dizzy, out cold on the floor, and so on.
+- He looks at the other fighter and blinks. During a freeze only his eyes tremble, so ears and scarf stand as still as before.
+- Fighters are small on the screen, so the head on each player's card makes the same face, live. The menus use the same faces.
+- My own ideas: a hard hit knocks Halvard's sunglasses down his nose and lifts Talon's cap, and Yuzu keeps his mouth under the bandage
+  until it matters. Halvard's brows are pale so they show above the glasses.
+- Nothing on a fighter has highlights any more, but for a dull shine on metal. Detail is painted and pressed into the surface: fur, feathers, weave,
+  worn leather, stitches, zips, badges, laces, runes on the sword.
+- It costs some speed: about 460 frames a second here instead of 520, with the slowest frame at 8 ms.
+
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
   aerial on the first frame in the air, however long jump is held. No damage penalty, unlike Smash Ultimate.
@@ -530,6 +554,13 @@ Not in yet: music, more stages, more than two fighters at once, and online play.
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Faces and skins**
+- [ ] Are the fighters matte enough now, also the metal parts?
+- [ ] Is it the right kind of detail, or too busy at the size you play at?
+- [ ] Trade some hits and watch the faces, on the fighters and on the cards at the bottom. Can you tell what they feel?
+- [ ] Halvard's glasses and Talon's cap coming loose: keep it, or too silly?
+- [ ] Does the game still run smoothly on your machine?
 
 **Controls**
 - [ ] Press a key, then a controller button: do the icons switch at once, and do they match what is printed on your controller?

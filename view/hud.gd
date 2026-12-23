@@ -73,10 +73,10 @@ func _draw_bar() -> void:
 		# Clear of the last hit panel in a small window.
 		var left := maxf(size.x / 2 - 166, 502)
 		_on.draw_rect(Rect2(left, 10, 336, 34), Color(0.04, 0.05, 0.09, 0.78))
-		main.prompts.write(_on, Vector2(left + 16, 34), "PAUSED     {step}  next frame", 19, GOLD)
+		main.prompts.write(_on, Vector2(left + 16, 34), "PAUSED     {step}  Next frame", 19, GOLD)
 	var s: Dictionary = main.data.settings
 	_on.draw_rect(Rect2(246, size.y - 34, size.x - 246, 26), Color(0.04, 0.05, 0.09, 0.62))
-	main.prompts.write(_on, Vector2(256, size.y - 16), "%s     %s  menu     {help}  controls     {character}  next fighter     {dummy}  dummy     {buffer}  buffer %d     {tap_jump}  tap jump %s     %d fps" % [
+	main.prompts.write(_on, Vector2(256, size.y - 16), "%s     %s  Menu     {help}  Controls     {character}  Next fighter     {dummy}  Dummy     {buffer}  Buffer %d     {tap_jump}  Tap jump %s     %d fps" % [
 		f.character.name, "{=Escape}" if main.prompts.source() == main.prompts.KEYS else "{menu}", s.input_buffer_frames, "on" if s.tap_jump else "off", Engine.get_frames_per_second()], 14, DIM)
 
 

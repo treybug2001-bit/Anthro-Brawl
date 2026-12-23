@@ -1,0 +1,62 @@
+{
+	"_about": "Facial expressions. Only looks: nothing in the simulation reads this. brow: up or down, -1 to 1. slant: degrees, angry above 0, worried below. open: the upper lid, 0 is shut and 70 wide open. low: the lower lid, 5 is squinting and 45 wide open. jaw: degrees the mouth is open. smile: corners of the mouth, -1 down to 1 up. wide: corners pulled back. snarl: 0 to 1, lifts the lip off the teeth. pupil and iris: size against normal. ears: degrees back. slip: glasses or cap knocked loose, 0 to 1. shake: trembling, 0 to 1. pace: how much of the way there each frame. blink: may he blink.",
+	"moods": {
+		"calm": {"brow": 0.0, "slant": 5, "open": 36, "low": 28, "jaw": 0, "smile": 0.0, "wide": 0.0, "snarl": 0.0, "pupil": 1.0, "iris": 1.0, "ears": 0, "slip": 0.0, "shake": 0.0, "pace": 0.14, "blink": true},
+		"focus": {"brow": -0.35, "slant": 11, "open": 30, "low": 24, "smile": -0.15, "pace": 0.16},
+		"rush": {"brow": -0.45, "slant": 13, "open": 32, "low": 22, "jaw": 5, "wide": 0.35, "snarl": 0.25, "ears": 18, "pace": 0.22},
+		"leap": {"brow": 0.25, "slant": 4, "open": 44, "low": 32, "jaw": 7, "wide": 0.1, "ears": 14, "pace": 0.25},
+		"windup": {"brow": -0.85, "slant": 19, "open": 23, "low": 15, "jaw": 3, "wide": 0.75, "snarl": 0.8, "pupil": 0.9, "ears": 22, "pace": 0.45, "blink": false},
+		"strike": {"brow": -0.8, "slant": 21, "open": 33, "low": 20, "jaw": 19, "smile": 0.1, "wide": 0.45, "snarl": 0.9, "pupil": 0.8, "ears": 26, "pace": 0.75, "blink": false},
+		"roar": {"brow": -0.95, "slant": 25, "open": 38, "low": 20, "jaw": 32, "smile": 0.15, "wide": 0.6, "snarl": 1.0, "pupil": 0.65, "iris": 0.92, "ears": 34, "pace": 0.8, "blink": false},
+		"strain": {"brow": -1.0, "slant": 23, "open": 17, "low": 10, "jaw": 4, "wide": 1.0, "snarl": 1.0, "pupil": 0.85, "ears": 26, "shake": 0.7, "pace": 0.35, "blink": false},
+		"grip": {"brow": -0.6, "slant": 17, "open": 27, "low": 17, "jaw": 5, "smile": 0.35, "wide": 0.5, "snarl": 0.6, "ears": 10, "pace": 0.3},
+		"guard": {"brow": -0.6, "slant": 10, "open": 21, "low": 12, "jaw": 2, "smile": -0.35, "wide": 0.8, "snarl": 0.5, "ears": 24, "pace": 0.4, "blink": false},
+		"wince": {"brow": -0.7, "slant": -13, "open": -4, "low": -2, "jaw": 9, "smile": -0.5, "wide": 1.0, "snarl": 0.9, "ears": 38, "slip": 0.35, "shake": 0.5, "pace": 1.0, "blink": false},
+		"pain": {"brow": 0.8, "slant": -21, "open": 62, "low": 42, "jaw": 30, "smile": -0.6, "wide": 0.25, "snarl": 0.35, "pupil": 0.42, "iris": 0.78, "ears": 46, "slip": 1.0, "shake": 0.35, "pace": 0.8, "blink": false},
+		"dread": {"brow": 1.0, "slant": -17, "open": 70, "low": 45, "jaw": 22, "smile": -0.5, "wide": 0.0, "pupil": 0.36, "iris": 0.72, "ears": 40, "slip": 0.9, "shake": 0.3, "pace": 0.4, "blink": false},
+		"worry": {"brow": 0.65, "slant": -13, "open": 48, "low": 34, "jaw": 8, "smile": -0.45, "wide": 0.1, "pupil": 0.8, "ears": 26, "pace": 0.2},
+		"weary": {"brow": 0.1, "slant": -7, "open": 25, "low": 20, "jaw": 10, "smile": -0.35, "wide": 0.1, "pupil": 0.92, "ears": 20, "pace": 0.12},
+		"dizzy": {"brow": 0.4, "slant": -9, "open": 20, "low": 24, "jaw": 13, "smile": -0.1, "pupil": 0.7, "ears": 32, "slip": 0.8, "pace": 0.2},
+		"out": {"brow": -0.1, "slant": -9, "open": 1, "low": 4, "jaw": 9, "smile": -0.35, "wide": 0.1, "ears": 36, "slip": 0.8, "pace": 0.35, "blink": false},
+		"grin": {"brow": 0.25, "slant": 7, "open": 31, "low": 15, "jaw": 5, "smile": 1.0, "wide": 0.8, "snarl": 0.3, "pupil": 1.0, "ears": -4, "pace": 0.16}
+	},
+	"_states": "What he feels in each state. attack, air_attack, throw and pummel go through windup, then strike or roar, then back.",
+	"states": {
+		"wait": "focus", "walk": "focus", "turn": "focus", "squat": "focus", "crouch": "focus", "squat_rise": "focus", "dash": "rush", "run": "rush", "skid": "guard", "skid_turn": "guard",
+		"jumpsquat": "windup", "jump": "leap", "air_jump": "leap", "fall": "focus", "landing": "focus", "landing_special": "guard", "landing_attack": "focus", "platform_drop": "focus", "air_dodge": "guard", "helpless": "worry",
+		"ledge_catch": "strain", "ledge_hang": "strain", "ledge_climb": "windup", "ledge_roll": "guard", "ledge_jump": "leap",
+		"shield_on": "guard", "shield": "guard", "shield_off": "guard", "shield_stun": "strain", "shield_break": "dread", "dizzy": "dizzy",
+		"catch": "windup", "hold": "grip", "held": "dread", "held_hit": "wince", "thrown": "pain", "grab_release": "worry", "clash": "strain",
+		"hurt_ground": "wince", "hurt_air": "wince", "launched": "pain", "tumble": "pain", "tech": "guard", "tech_forward": "guard", "tech_back": "guard", "wall_tech": "guard", "wall_tech_jump": "leap", "ceiling_tech": "guard",
+		"knockdown": "wince", "down": "out", "getup": "weary", "getup_forward": "guard", "getup_back": "guard", "getup_attack": "strike", "revive": "calm"
+	},
+	"_rules": "roar_damage: moves that do at least this much are shouted. small_damage: below it, half as loud. weary_percent: from here on he is tired when nothing happens. sag_frames: a hit face lasts at least this long.",
+	"rules": {"roar_damage": 14, "small_damage": 6, "weary_percent": 100, "sag_frames": 12},
+	"_fighters": "Eyes, the mood of his portrait, how far his brows go in metres and his ears against the others, and moods in which he is not like the others.",
+	"fighters": {
+		"flak": {
+			"portrait": "grin", "iris": "#8a5320", "iris_size": 0.66, "brow_step": 0.022,
+			"moods": {"_about": "His scarf is in the way of a wider mouth.", "grin": {"jaw": 12}, "roar": {"jaw": 23}, "pain": {"jaw": 23}, "dread": {"jaw": 20}}
+		},
+		"halvard": {
+			"iris": "#d9a521", "iris_size": 0.60, "brow_step": 0.016, "ear_step": 0.6,
+			"slips": {"shades": {"move": [0.055, -0.062, 0.0], "pitch": -14, "roll": 10}},
+			"moods": {
+				"_about": "He keeps his cool: he bares his fangs, but only shouts when it counts.",
+				"focus": {"brow": -0.2, "slant": 7}, "strike": {"jaw": 11, "wide": 0.8}, "roar": {"jaw": 25}, "grin": {"jaw": 0, "smile": 0.7, "snarl": 0.5}
+			}
+		},
+		"talon": {
+			"iris": "#f7c51d", "iris_size": 0.68, "brow_step": 0.013,
+			"slips": {"cap": {"move": [-0.012, 0.030, 0.0], "pitch": 9, "roll": 7}, "crest": {"by": "ears", "move": [0.0, 0.0, 0.0], "pitch": -0.75}},
+			"moods": {"calm": {"slant": 13, "open": 27}, "focus": {"slant": 21, "open": 31, "brow": -0.5}, "strike": {"jaw": 22}, "roar": {"jaw": 34}, "weary": {"slant": 4}}
+		},
+		"yuzu": {
+			"iris": "#7a431a", "iris_size": 0.80, "brow_step": 0.007,
+			"moods": {
+				"_about": "A ninja fights in silence. His mouth stays under the bandage until something really hurts.",
+				"calm": {"open": 30}, "focus": {"open": 25, "low": 20}, "rush": {"jaw": 0}, "strike": {"jaw": 7, "open": 24, "low": 14}, "roar": {"jaw": 20, "open": 28}, "grin": {"jaw": 3, "open": 16, "low": 8}
+			}
+		}
+	}
+}

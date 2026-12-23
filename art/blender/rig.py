@@ -3,6 +3,7 @@ import math
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+import skin
 from sculpt import v, rot, ramp
 
 SIDES = (("L", 1), ("R", -1))
@@ -119,6 +120,8 @@ class Rig:
             for i in np.nonzero(a[:, j])[0]:
                 g.add([int(i)], float(a[i, j]), "REPLACE")
         ob.data.materials.append(mat)
+        if "paint" in ob:
+            skin.PARTS[ob["paint"]]["grain"] = GRAINS.get(mat.name)
         ob.parent = self.ob
         ob.modifiers.new("Rig", "ARMATURE").object = self.ob
         return ob
@@ -133,6 +136,23 @@ def blend(fa, fb, t):
             out[n] = out.get(n, 0) + w * k
         return out
     return f
+
+
+GRAINS = {}
+
+
+def stuff(name, grain=None, rough=0.92, metal=0.0, glow=None):
+    """What a part of a fighter is made of. The game looks it up by name (view/skin.gd), and skin.py paints its grain."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if glow:
+        bsdf.inputs["Emission Color"].default_value = (*glow, 1)
+        bsdf.inputs["Emission Strength"].default_value = 2.0
+    GRAINS[mat.name] = grain
+    return mat
 
 
 def material(name, rough=0.7, metal=0.0, glow=None, coat=0.0):

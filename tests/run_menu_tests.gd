@@ -65,11 +65,48 @@ func _run() -> void:
 	await _training()
 	await _sounds()
 	await _first_frame_of_a_charge()
+	await _portraits()
 	# Let the last sounds go before the program ends.
 	main.queue_free()
 	await frames(20)
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
+
+
+## How far a bone in a picture of a fighter has turned from the way the model is made.
+func _turned(set_: Dictionary, bone: String) -> float:
+	var s: Skeleton3D = set_.holder.find_children("*", "Skeleton3D", true, false)[0]
+	var b := s.find_bone(bone)
+	return rad_to_deg(s.get_bone_pose(b).basis.get_rotation_quaternion().angle_to(s.get_bone_rest(b).basis.get_rotation_quaternion()))
+
+
+## The pictures in the menus and on the players' cards. The model is made with shut eyes and an open mouth.
+func _portraits() -> void:
+	var p = main.portraits
+	for id in main.data.settings.roster:
+		p.live(0, id)
+		p._live[0].mood = "focus"
+		await frames(40)
+		check("%s looks out of his picture with open eyes" % id, _turned(p._live[0], "lid_up.L") > 8.0, _turned(p._live[0], "lid_up.L"))
+		check("...and keeps his mouth shut", _turned(p._live[0], "jaw") > 18.0, _turned(p._live[0], "jaw"))
+	p.show_off(0)
+	var widest := 99.0
+	for i in 60:
+		await frames(1)
+		widest = minf(widest, _turned(p._live[0], "jaw"))
+	check("...until he shows off", widest < 14.0, widest)
+	p.rest()
+	for id in ["flak", "halvard", "yuzu", "talon"]:
+		p.card(1, id, p._live[0].face)
+		var set_: Dictionary = p._cards[1]
+		var s: Skeleton3D = set_.holder.get_child(0).find_children("*", "Skeleton3D", true, false)[0]
+		s.force_update_all_bone_transforms()
+		var head: Vector3 = set_.holder.get_child(0).transform * (s.get_parent().transform * s.get_bone_global_pose(s.find_bone("head")).origin)
+		check("the card shows the head of %s right after a change" % id, absf(set_.camera.position.y - head.y - 0.16) < 0.02, [set_.camera.position.y, head.y])
+	# Struck in the very frame his rush began: the sound comes when the move is gone.
+	main.world.fighters[0].move = {}
+	main.sounds._hear_event({"type": "rush", "x": 0.0, "y": 0.0, "fighter": 0})
+	await frames(2)
 
 
 func _rules() -> void:

@@ -124,7 +124,7 @@ func _draw_card(on: Control, i: int) -> void:
 	var col: Color = Style.PLAYER[i]
 	Style.bar(on, r, Color(Style.DARK, 0.80))
 	Style.bar(on, Rect2(r.position.x - 4, r.position.y, 7, r.size.y), col)
-	var head: Texture2D = main.portraits.heads[f.character.id]
+	var head: Texture2D = main.portraits.card(i, f.character.id, main.fighter_views[i].face)
 	on.draw_texture_rect(head, Rect2(r.position + Vector2(12, 1), Vector2(82, 82)), false, Color(1, 1, 1, 0.35 if f.state == "gone" else 1.0))
 	var left := r.position.x + 100.0
 	Style.write(on, Vector2(left, r.position.y + 17), main.player_names[i], 14, col)
