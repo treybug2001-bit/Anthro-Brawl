@@ -1126,7 +1126,7 @@ func _draw_select() -> void:
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
 	if online and main.online.is_together():
-		_draw_note(Vector2(size.x * 0.5, size.y - 172))
+		_draw_note(Vector2(24, 40), 0.0)
 		Style.write(self, Vector2(size.x - 24, 40), "Ping %d ms" % roundi(main.online.link.ping_ms), 16, Style.DIM, 1.0, 4, Style.plain())
 	var on_ready := "Your friend picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the stage"
 	_foot((on_ready if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))

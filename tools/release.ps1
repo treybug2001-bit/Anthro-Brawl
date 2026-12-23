@@ -13,5 +13,9 @@ foreach ($old in $files + $zip) { if (Test-Path $old) { Remove-Item $old } }
 & $Godot --headless --path $root --export-release "Windows" "build/AnthroBrawl.exe" | Out-Null
 & $Godot --headless --path $root --script res://tools/licenses.gd -- (Join-Path $build "LICENSES.txt") | Out-Null
 foreach ($file in $files) { if (-not (Test-Path $file)) { throw "Missing: $file. Are Godot's export templates installed?" } }
-Compress-Archive -Path $files -DestinationPath $zip
+# A virus scanner may still be holding the new program for some seconds.
+for ($try = 1; $true; $try++) {
+	try { Compress-Archive -Path $files -DestinationPath $zip -Force; break }
+	catch { if ($try -ge 10) { throw }; Start-Sleep -Seconds 3 }
+}
 Get-Item $zip | Select-Object Name, Length
