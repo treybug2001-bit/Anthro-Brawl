@@ -1,0 +1,9 @@
+{
+	"title": "menu",
+	"select": "select",
+	"level_db": -3.0,
+	"fade_seconds": 0.7,
+	"over_fade_seconds": 2.2,
+	"pause": {"level_db": -5.0, "cutoff_hz": 650, "seconds": 0.35},
+	"duck": {"threshold_db": -10.0, "ratio": 1.4, "attack_ms": 4, "release_ms": 180}
+}

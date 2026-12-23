@@ -22,6 +22,7 @@ const Menus := preload("res://view/menus.gd")
 const MatchHud := preload("res://view/match_hud.gd")
 const Portraits := preload("res://view/portraits.gd")
 const Sounds := preload("res://view/sounds.gd")
+const Music := preload("res://view/music.gd")
 const Controls := preload("res://view/controls.gd")
 const Prompts := preload("res://view/prompts.gd")
 
@@ -52,7 +53,7 @@ const SIGHT_HEIGHT := 1.16
 const SIGHT_DRIFT := 9.0
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
-const KEPT_OPTIONS := ["volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons"]
+const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons"]
 
 var data = GameData.new()
 var world
@@ -110,6 +111,7 @@ var menus = Menus.new()
 var match_hud = MatchHud.new()
 var portraits = Portraits.new()
 var sounds = Sounds.new()
+var music = Music.new()
 
 
 func _ready() -> void:
@@ -133,6 +135,8 @@ func _ready() -> void:
 	add_child(portraits)
 	sounds.main = self
 	add_child(sounds)
+	music.main = self
+	add_child(music)
 	_new_field(data.stage.id)
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()

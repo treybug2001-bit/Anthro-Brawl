@@ -1,7 +1,7 @@
 # Platform Fighter
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
-against a friend or the computer, and a training mode with a dummy and every number on screen.
+against a friend or the computer, a training mode with a dummy and every number on screen, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -41,6 +41,29 @@ All four have full movesets and four special moves. The controls are in the game
 - `look` holds sky, lights, haze, clouds, steam, leaves and beacons. Whatever is left out is as on the airstrip (`LOOK` in `view/stage_view.gd`).
 - The model is `models/<id>.glb`. A platform that moves is a node named `Platform0`, `Platform1` and so on, built around the middle of its top.
 
+## Music
+
+| Song | Where | |
+|---|---|---|
+| Before the Bell | Title | 100 beats a minute, D minor. Piano and clean guitar, then an anthem with strings and lead guitar |
+| Pick Your Fight | Fighter and stage select, results | 130, E minor. Funky riff, slapped bass, organ stabs |
+| Full Throttle | Airstrip | 165, E minor. Bluesy hard rock with a wah solo |
+| Steam and Steel | Hidden Springs | 178, B minor. Two lead guitars in call and answer, double bass drum, Hammond organ |
+| Midnight Toccata | Midnight Rooftop | 172, C minor. Pipe organ, harpsichord and strings trade runs with the guitars |
+
+- Nothing is recorded or borrowed. `art/sound/music/songs.py` has every note as text, `score.py` explains how to read it and mixes the band, and
+  `band.py` is the band: strings, amps, drums and organs made by arithmetic. To make a song again, or all five without a name:
+
+      blender -b --factory-startup --python art/sound/music/make_music.py -- airstrip
+      Godot_console.exe --headless --path . --import
+
+- `art/sound/music/check.py` reads all songs without playing them. It tells if a bar does not add up, and which long notes rub against their chord.
+- **Your own songs:** put `airstrip.ogg` or `airstrip.mp3` in `music/` in place of ours (or `springs`, `rooftop`, `menu`, `select`; only one of
+  the two kinds) and import. In the `.json` next to it, `loop_from` is the second the song goes back to when it ends, and `level_db` makes it louder
+  or quieter. Cut the end of the file where it should jump back.
+- `data/music.json` says which songs the menus have, how loud music is against sounds, how far it steps back in the pause menu, and how much each hit
+  pushes it down. Each stage names its song in `"music"`. `view/music.gd` plays them.
+
 ## Controls
 
 - Every prompt shows icons of what you are holding: keycaps, or the buttons of your controller. Touch the other one and they switch.
@@ -62,6 +85,7 @@ All four have full movesets and four special moves. The controls are in the game
 | `view/` | 3D drawing, camera, device input, debug tools. Reads the simulation, never drives it |
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`) |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
+| `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
 
@@ -90,6 +114,7 @@ Run the tests (movement, combat, shields and grabs, techs, each fighter's moves 
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_stage_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_music_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
@@ -554,6 +579,16 @@ Your table gives six values for each of the first three characters. Everything e
 - The first look at a stage takes about an eighth of a second. After that switching is instant.
 - Frames a second here, in a match: airstrip 450, springs 370, rooftop 430.
 
+**Music** (`data/music.json`)
+- Written after your five descriptions. Titles, notes and which stage gets which song are my choice: the hard rock for the airstrip, the bright
+  power metal for the springs, the gothic one for the rooftop.
+- I cannot listen. Loudness, balance, pitch and loops are measured, but whether it sounds good is for you to say.
+- All five are equally loud (-14 LUFS). One small tune, up a fourth and on to the third, runs through the menu song and two of the stages.
+- Each song has a short beginning that is heard once. Then it goes round without a gap.
+- A match starts its song from the top, also a rematch. It fades when the match is decided, and the results have the song of the fighter select.
+- The pause menu makes it quieter and duller. Rules and options leave the song as it is.
+- Sound and Music in the options are now separate. Sound used to be everything.
+
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
   aerial on the first frame in the air, however long jump is held. No damage penalty, unlike Smash Ultimate.
@@ -586,11 +621,19 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: music, more than two fighters at once, and online play.
+Not in yet: more than two fighters at once, and online play.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Music**
+- [ ] Listen to each song once in full. Which ones do you like, and which not?
+- [ ] Do the guitars and drums sound real enough, or too much like a machine?
+- [ ] Is a song tiring after a whole match?
+- [ ] Can you hear every hit over it? Is it too loud or too quiet at 7?
+- [ ] Do you notice the moment a song starts over?
+- [ ] Does each one fit its stage?
 
 **Stages**
 - [ ] Versus, pick both fighters, then look at every stage in the menu. Is it clear, and quick enough?

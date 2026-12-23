@@ -2,6 +2,8 @@ extends Node
 ## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
 ## doing. Decoration only. The files are made by art/sound/make_sounds.gd.
 
+const Music := preload("res://view/music.gd")
+
 const VOICES := 24
 ## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true.
 const WANDER := 0.06
@@ -24,11 +26,13 @@ var played: Array = []
 
 
 func _ready() -> void:
+	Music.bus(Music.SOUNDS_BUS)
 	for file in ResourceLoader.list_directory("res://sounds"):
 		if file.ends_with(".wav"):
 			_streams[file.get_basename()] = load("res://sounds/" + file)
 	for i in VOICES:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = Music.SOUNDS_BUS
 		add_child(voice)
 		_voices.append(voice)
 	set_volume(main.data.settings.volume)
@@ -36,8 +40,9 @@ func _ready() -> void:
 
 ## 0 to 10. Each step sounds about as big as the one before it.
 func set_volume(v: float) -> void:
-	AudioServer.set_bus_mute(0, v <= 0.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(pow(v / 10.0, 1.6)) if v > 0.0 else -80.0)
+	var at := Music.bus(Music.SOUNDS_BUS)
+	AudioServer.set_bus_mute(at, v <= 0.0)
+	AudioServer.set_bus_volume_db(at, linear_to_db(pow(v / 10.0, 1.6)) if v > 0.0 else -80.0)
 
 
 func _exit_tree() -> void:

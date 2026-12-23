@@ -1,6 +1,7 @@
 {
 	"name": "Airstrip",
 	"about": "Three platforms, and open air underneath",
+	"music": "airstrip",
 	"solids": [
 		{"left": -70, "right": 70, "top": 0, "bottom": -26, "ledges": true}
 	],

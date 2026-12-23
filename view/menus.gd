@@ -256,7 +256,10 @@ func rows() -> Array:
 					s.icons = kinds[posmod(kinds.find(s.icons) + by, kinds.size())], "hint": "What the buttons look like: {=a} {=b} {=x} {=y}. Automatic goes by the name of the controller"},
 				{"text": "SOUND", "value": "Off" if s.volume == 0 else str(int(s.volume)), "turn": func(by):
 					s.volume = clampi(int(s.volume) + by, 0, 10)
-					main.sounds.set_volume(s.volume), "hint": "0 to 10"},
+					main.sounds.set_volume(s.volume), "hint": "Hits, steps and menus, 0 to 10"},
+				{"text": "MUSIC", "value": "Off" if s.music_volume == 0 else str(int(s.music_volume)), "turn": func(by):
+					s.music_volume = clampi(int(s.music_volume) + by, 0, 10)
+					main.music.set_volume(s.music_volume), "hint": "0 to 10"},
 				{"text": "INPUT BUFFER", "value": "Off" if s.input_buffer_frames == 0 else "%d frames" % int(s.input_buffer_frames), "turn": func(by): s.input_buffer_frames = clampi(int(s.input_buffer_frames) + by, 0, 9),
 					"hint": "A press this much too early still counts"},
 				{"text": "TAP JUMP", "value": "On" if s.tap_jump else "Off", "turn": func(_by): s.tap_jump = not s.tap_jump, "hint": "Flick the stick up to jump"},

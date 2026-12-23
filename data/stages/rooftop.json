@@ -1,6 +1,7 @@
 {
 	"name": "Midnight Rooftop",
 	"about": "Wide, with three platforms on the move",
+	"music": "rooftop",
 	"solids": [
 		{"left": -84, "right": 84, "top": 0, "bottom": -16, "ledges": true},
 		{"left": -50, "right": 50, "top": -16, "bottom": -240, "ledges": false, "floor": false}

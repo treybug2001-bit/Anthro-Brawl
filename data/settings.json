@@ -11,5 +11,6 @@
 	"training_dummy": true,
 	"ko_slow_motion": true,
 	"volume": 7,
+	"music_volume": 7,
 	"icons": "auto"
 }

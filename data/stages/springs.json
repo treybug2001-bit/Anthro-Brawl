@@ -1,6 +1,7 @@
 {
 	"name": "Hidden Springs",
 	"about": "Small and flat, on top of a sheer cliff",
+	"music": "springs",
 	"solids": [
 		{"left": -60, "right": 60, "top": 0, "bottom": -240, "ledges": true}
 	],

@@ -318,7 +318,7 @@ func _sounds() -> void:
 	await frames(12)
 	check("a jab that lands is heard", "swing_light" in s.played and "hit_light" in s.played, s.played)
 	main.sounds.set_volume(0)
-	check("volume 0 is silence", AudioServer.is_bus_mute(0))
+	check("volume 0 is silence", AudioServer.is_bus_mute(AudioServer.get_bus_index("Sounds")))
 	main.sounds.set_volume(main.data.settings.volume)
 
 
