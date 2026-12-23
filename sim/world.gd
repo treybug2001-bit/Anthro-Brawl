@@ -76,6 +76,12 @@ static func _place(s: Dictionary, at_frame: int) -> void:
 	s.dy = now.y - before.y
 
 
+func place_platforms() -> void:
+	for s in surfaces:
+		if s.has("route"):
+			_place(s, frame)
+
+
 ## A surface as it will be some frames from now.
 func surface_at(i: int, ahead: int) -> Dictionary:
 	var s: Dictionary = surfaces[i]
@@ -108,9 +114,7 @@ func step(pads: Array) -> void:
 	events.clear()
 	if versus:
 		pads = versus.begin_frame(pads)
-	for s in surfaces:
-		if s.has("route"):
-			_place(s, frame)
+	place_platforms()
 	var frozen: Array = []
 	for i in fighters.size():
 		frozen.append(fighters[i].hitlag > 0)

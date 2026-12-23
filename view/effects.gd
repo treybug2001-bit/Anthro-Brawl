@@ -31,6 +31,8 @@ var _burners := {}
 var _gales: Array = []
 ## {fighter index: eagle}, for whoever has a move with "effect": "eagle", until the last feather is gone.
 var _eagles := {}
+## {fighter index: which of his states was the last shine to flash}
+var _shone := {}
 ## {fighter index: [nodes]}, circling the heads of dizzy fighters.
 var _dizzy := {}
 ## The hovering pads that bring fighters back in a match: {fighter index: {node, away}}
@@ -229,7 +231,9 @@ func tick() -> void:
 			"ko":
 				_burn(at)
 	for f in main.world.fighters:
-		if f.move_id == "shine" and f.state_frame == 1 and f.pose.updated == main.world.frame:
+		# Online the first frames of it may have passed before the press arrived.
+		if f.move_id == "shine" and f.state_frame in [1, 2, 3, 4, 5, 6] and f.pose.updated == main.world.frame and _shone.get(f.index, -1) != f.state_count:
+			_shone[f.index] = f.state_count
 			_spawn("shine", Vector2(f.x, f.y + 7.0), f.move.hitboxes[0].radius + 1.0, 9)
 	_circle_stars()
 	_burn_around()

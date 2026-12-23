@@ -159,6 +159,9 @@ var frames_free := 999
 var _revive_at := Vector2.ZERO
 var hit_age_at_ko := 999
 
+## Options of this player alone, instead of those in the settings: {"tap_jump", "input_buffer_frames"}
+var habits: Dictionary = {}
+
 ## Debug only: recent [state, frames spent] pairs, and any broken rules.
 var history: Array = []
 var errors: Array = []
@@ -277,6 +280,11 @@ func step(p) -> void:
 
 func info() -> Dictionary:
 	return world.data.states[state]
+
+
+## An option that changes what a press does. Online each player brings his own.
+func habit(key: String) -> Variant:
+	return habits.get(key, world.data.settings[key])
 
 
 ## A table value is a number, or the name of a move, character or common value.
@@ -515,7 +523,7 @@ func _check(rule: String) -> String:
 
 
 func _buffer() -> int:
-	return int(world.data.settings.input_buffer_frames)
+	return int(habit("input_buffer_frames"))
 
 
 func _take_jump() -> bool:
@@ -523,7 +531,7 @@ func _take_jump() -> bool:
 		pad.jump_age = Reader.NEVER
 		jump_from_stick = false
 		return true
-	if world.data.settings.tap_jump and pad.flick_up(c):
+	if habit("tap_jump") and pad.flick_up(c):
 		pad.y_timer = Reader.NEVER
 		jump_from_stick = true
 		return true
@@ -1029,7 +1037,7 @@ func _tumble_into(touched: String) -> void:
 		change_state("ceiling_tech", 0)
 		return
 	facing = -side
-	var up: bool = pad.jump_held() or (pad.y >= c.tap_jump_y and world.data.settings.tap_jump)
+	var up: bool = pad.jump_held() or (pad.y >= c.tap_jump_y and habit("tap_jump"))
 	change_state("wall_tech_jump" if up else "wall_tech", 0)
 
 

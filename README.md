@@ -1,7 +1,8 @@
-# Platform Fighter
+# Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
-against a friend or the computer, a training mode with a dummy and every number on screen, and music for every stage.
+against the computer, a friend next to you or a friend far away, a training mode with a dummy and every number on screen,
+and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -25,6 +26,28 @@ All four have full movesets and four special moves. The controls are in the game
   where a best of 3 or 5 goes on from where it was. Your last choice is remembered.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
 - The keys for testing (boxes, frame step, value editor and so on) work in training only.
+
+## Online
+
+- **Host:** Online, Make a lobby. After a moment you get a code of twelve letters. Copy it and send it to your friend.
+- **Friend:** Online, Join with a code. Type or paste it. Then both of you choose a fighter, and the host picks the rules and the stage.
+- The two games talk to each other directly, with no server in between. So the code holds the internet address of the host's computer:
+  only give it to people you trust. It works until the lobby is closed.
+- The first time, Windows asks if Godot may use the network. Allow it, or nobody gets in.
+- Both need exactly the same version of the game, with the same numbers in `data/`. If not, it says so.
+- **If your friend gets no answer,** the host's router is in the way. After 5 seconds your friend's game shows a second code. They send it to
+  you, and you enter it in your lobby under "My friend gets no answer". If both routers are of the strict kind, as on some mobile
+  networks, there is no way through. Let the other one host, or use another connection.
+- The game asks the host's router to open one port (UPnP) while the lobby is open. `"open_router": false` in `data/net.json` stops that.
+- Your own presses take effect after 1 to 4 frames, depending on the ping. Online, Input delay sets it by hand. Your friend's are guessed until they
+  arrive, and if the guess was wrong the last frames are played again, up to 8 of them. That is rollback.
+- The menu does not pause an online match. If the connection breaks for 9 seconds, the match is over.
+- To try it alone, start the game twice on one computer, make a lobby in one and join in the other. Keys go to the window in front.
+
+How it works, for changing it: `net/code.gd` makes the codes, `net/link.gd` finds the other game and keeps the line, `net/rollback.gd` guesses and
+plays again, `sim/keeper.gd` keeps and restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and
+`view/online.gd` runs lobby and matches. Twice a second both games compare a fingerprint of the match. Should they ever differ, the host's version
+counts and is sent over. For that to work, the simulation may only depend on its own state and the two pads: no `randf()`, no clock, no views.
 
 ## Stages
 
@@ -82,7 +105,8 @@ All four have full movesets and four special moves. The controls are in the game
 |---|---|
 | `data/` | Every number: characters, moves, shared rules, state table, animation table, stage, settings |
 | `sim/` | The 60 Hz simulation. No nodes, no delta time, no engine physics |
-| `view/` | 3D drawing, camera, device input, debug tools. Reads the simulation, never drives it |
+| `net/` | Codes, the connection between two games, and rollback |
+| `view/` | 3D drawing, camera, device input, menus, online lobby, debug tools. Reads the simulation, never drives it |
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`) |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
@@ -93,7 +117,8 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, controls, the computer player, random play):
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, controls, the computer player,
+online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combat_tests.gd
@@ -116,9 +141,14 @@ Run the tests (movement, combat, shields and grabs, techs, each fighter's moves 
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_music_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_net_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_online_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
-Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last to run a third of the tests, so the thirds can run side by side.
+`run_net_tests.gd` plays over a pretended internet with delay, loss and routers. `run_online_tests.gd` starts a second real game by itself
+and plays a match against it.
+
+Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side.
 
 Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon` or `yuzu`), or a stage (`airstrip`, `springs` or `rooftop`):
 
@@ -589,6 +619,16 @@ Your table gives six values for each of the first three characters. Everything e
 - The pause menu makes it quieter and duller. Rules and options leave the song as it is.
 - Sound and Music in the options are now separate. Sound used to be everything.
 
+**Online** (`data/net.json`)
+- Two players. The host is on the left, the friend on the right. The host's rules count for both, and your own come back afterwards.
+- Automatic input delay: 1 frame up to 45 ms ping, 2 up to 100, 3 up to 160, else 4. Each side has its own.
+- Tap jump and the input buffer stay as each player has set them.
+- When one of you wants other fighters after a match, both go back to the select. A rematch needs both.
+- Knockouts, stocks and the end of a match are shown only once they are certain, so none is ever taken back. Hits are shown at once.
+- Tested here: 50 matches of 30 seconds with every fighter, 30 to 280 ms ping and up to 20% loss, and no difference between the two sides. Two real games
+  on this computer played whole matches. A match between two homes, opening a real router, and Windows' question could not be tried.
+- The game was called Platform Fighter Prototype. The new name gives it a new folder for your settings, and they are brought along at the first start.
+
 **Added from other games**
 - Jump and attack within 2 frames of each other (`hop_attack_window_frames`), in either order: a short hop with the
   aerial on the first frame in the air, however long jump is held. No damage penalty, unlike Smash Ultimate.
@@ -621,11 +661,19 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: more than two fighters at once, and online play.
+Not in yet: more than two fighters at once, watching a match online, and finding strangers to play with.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Online**
+- [ ] Start the game twice on your computer, make a lobby in one, join in the other. Is every step clear?
+- [ ] Then with a friend in another home. Does the code alone get them in? If not, does the second code?
+- [ ] What ping do you get (top right), and how does it feel? Try other input delays.
+- [ ] Do fighters jump around too often, or do sounds or hits seem wrong?
+- [ ] Rematch, change fighters, best of 3, and one of you leaving in the middle.
+- [ ] The new name on the title: do you like how it looks? Are your controls and options still there?
 
 **Music**
 - [ ] Listen to each song once in full. Which ones do you like, and which not?

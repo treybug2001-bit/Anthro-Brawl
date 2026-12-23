@@ -65,7 +65,10 @@ var _squash := 1.0
 var _shake := 0.0
 var _time := 0
 var _state_seen := -1
+var _state_name := ""
 var _clip_seen := -1
+## Frames have been played again, online. The clip may stand somewhere else now.
+var replayed := false
 var _playing := ""
 var _last_x := 0.0
 var _last_y := 0.0
@@ -159,8 +162,10 @@ func _dress_materials() -> void:
 ## One simulation frame has passed.
 func tick() -> void:
 	_time += 1
-	var changed: bool = fighter.state_count != _state_seen
+	# Played again, the same count can mean another state.
+	var changed: bool = fighter.state_count != _state_seen or fighter.state != _state_name
 	_state_seen = fighter.state_count
+	_state_name = fighter.state
 	var frozen: bool = fighter.hitlag > 0
 	# Only the one being hit shakes. The attacker just stops.
 	_shake = SHAKE * (1.0 if _time % 2 else -1.0) if frozen and (not fighter.pending_launch.is_empty() or fighter.state in ["shield_stun", "held_hit"]) else 0.0
@@ -237,8 +242,12 @@ func is_shown() -> bool:
 ## Follows the pose frame by frame, blending when a new clip starts.
 func _play() -> void:
 	var pose = fighter.pose
-	_posed = pose.starts != _clip_seen or pose.updated == fighter.world.frame
-	if pose.starts != _clip_seen:
+	var other: bool = pose.starts != _clip_seen or pose.clip != _playing.trim_suffix("_twin")
+	_posed = other or pose.updated == fighter.world.frame
+	if replayed and not other:
+		_player.seek(maxf(pose.time - (pose.rate if pose.updated == fighter.world.frame else 0.0), 0.0) * FRAME)
+	replayed = false
+	if other:
 		_clip_seen = pose.starts
 		var clip: String = pose.clip
 		if clip == _playing:

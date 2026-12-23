@@ -52,6 +52,7 @@ func _run() -> void:
 	m = main.menus
 	await frames(20)
 	check("the game opens on its title", m.screen == "title" and main.mode == "title", [m.screen, main.mode])
+	check("it is called Anthro Brawl", ProjectSettings.get_setting("application/config/name") == "Anthro Brawl")
 	var was: int = main.world.frame
 	await frames(30)
 	check("two computer players fight behind it", main.world.frame > was and main.cpus[0] != null and main.cpus[1] != null)
@@ -69,6 +70,9 @@ func _run() -> void:
 	# Let the last sounds go before the program ends.
 	main.queue_free()
 	await frames(20)
+	# The sound thread needs a moment of real time to let go of the last song.
+	OS.delay_msec(200)
+	await frames(2)
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -110,8 +114,8 @@ func _portraits() -> void:
 
 
 func _rules() -> void:
-	await key(KEY_DOWN)
-	await key(KEY_DOWN)
+	for i in m.rows().find_custom(func(r): return r.text == "RULES"):
+		await key(KEY_DOWN)
 	await key(KEY_ENTER)
 	check("arrow keys and Enter open the rules", m.screen == "rules", m.screen)
 	check("three stocks and eight minutes to begin with", main.rules.stocks == 3 and main.rules.minutes == 8, main.rules)

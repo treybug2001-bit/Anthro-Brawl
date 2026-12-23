@@ -59,13 +59,39 @@ static func flatten(groups: Dictionary) -> Dictionary:
 
 func load_all() -> void:
 	settings = load_json("res://data/settings.json")
+	load_play()
+	use_stage(settings.stage)
+	rules = load_json("res://data/rules.json")
+	_check_states()
+
+
+## What all fighters share, as it is in the files. Forgets what was tried out in the value editor.
+func load_play() -> void:
 	common_groups = load_json("res://data/common.json")
 	common = flatten(common_groups)
 	states = load_json("res://data/states.json")
 	animations = load_json("res://data/animations.json")
-	use_stage(settings.stage)
-	rules = load_json("res://data/rules.json")
-	_check_states()
+
+
+## Fingerprints of every number and every line of code that a match depends on. Two games can only play each other online
+## if theirs are the same. A finished build has no readable code: its "code" is 0, and only the numbers are compared.
+static func fingerprints() -> Dictionary:
+	var out := {"data": 0, "code": 0}
+	for path in ["res://data/common.json", "res://data/states.json", "res://data/animations.json"]:
+		out.data = hash([out.data, _text(path)])
+	for folder in ["characters", "moves", "poses", "stages"]:
+		var files := Array(DirAccess.get_files_at("res://data/" + folder)).filter(func(f): return f.ends_with(".json"))
+		files.sort()
+		for f in files:
+			out.data = hash([out.data, f, _text("res://data/%s/%s" % [folder, f])])
+	for f in ["combat", "fighter", "game_data", "keeper", "pad", "pad_reader", "pose", "projectiles", "specials", "versus", "world"]:
+		if FileAccess.file_exists("res://sim/%s.gd" % f):
+			out.code = hash([out.code, _text("res://sim/%s.gd" % f)])
+	return out
+
+
+static func _text(path: String) -> String:
+	return FileAccess.get_file_as_string(path).replace("\r", "")
 
 
 ## The stage that the next world is built from.

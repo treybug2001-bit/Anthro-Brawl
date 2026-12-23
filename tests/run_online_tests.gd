@@ -1,0 +1,259 @@
+extends SceneTree
+## Two real games on this computer play each other over the network, by pressing keys: a lobby, its code, fighters,
+## a stage, a match over a bad line, a rematch, and goodbye. This one is the host and starts the other one itself. Run:
+##   Godot --headless --path . --script res://tests/run_online_tests.gd
+
+const SlowWire := preload("res://tests/slow_wire.gd")
+const Code := preload("res://net/code.gd")
+const KEYS := -1
+
+var main
+var m
+var o
+var passed := 0
+var failed := 0
+var guest := false
+var told := {}
+var rng := RandomNumberGenerator.new()
+
+
+func check(what: String, ok: bool, got = "") -> void:
+	passed += int(ok)
+	failed += int(not ok)
+	if not guest or not ok:
+		print("  ok    " if ok else "  FAIL  ", what, "" if ok else "   got: %s" % [got])
+	if guest:
+		told[what] = ok
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	main.choices_path = ""
+	root.add_child(main)
+	m = main.menus
+	o = main.online
+	var args := OS.get_cmdline_user_args()
+	guest = args.size() == 3
+	_run.call_deferred(args)
+
+
+func _run(args: Array) -> void:
+	o.make_wire = func(): return SlowWire.new()
+	o.how.open_router = false
+	o.how.address_patience_ms = 300
+	main.data.settings.ko_slow_motion = true
+	# Each brings other options along.
+	main.data.settings.tap_jump = guest
+	main.data.settings.input_buffer_frames = 6 if guest else 2
+	await frames(10)
+	if guest:
+		await _be_guest(args[1], args[2])
+	else:
+		await _be_host()
+	print("\n%d passed, %d failed" % [passed, failed])
+	# Closes the game properly, music and all.
+	main.queue_free()
+	await frames(5)
+	# The sound thread needs a moment of real time to let go of the last song.
+	OS.delay_msec(200)
+	await frames(2)
+	quit(1 if failed else 0)
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+## Waits until this is so, for so many seconds at most.
+func until(what: String, is_so: Callable, seconds := 8.0) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not is_so.call() and Time.get_ticks_msec() < end:
+		await physics_frame
+	var ok: bool = is_so.call()
+	check(what, ok, [o.state, m.screen, o.note, "" if o.link == null else o.link.state])
+	return ok
+
+
+func press(code: int, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.unicode = code if code < 256 else 0
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func key(code: int) -> void:
+	press(code, true)
+	await frames(2)
+	press(code, false)
+	await frames(2)
+
+
+func choose(text: String) -> void:
+	var at: int = m.rows().find_custom(func(r): return r.text == text)
+	check("there is a row %s in %s" % [text, m.screen], at >= 0, m.rows().map(func(r): return r.text))
+	m._row[m.screen] = maxi(at, 0)
+	await key(KEY_ENTER)
+
+
+## Presses all kinds of keys, like somebody who has never held a controller.
+func mash(seconds: float) -> void:
+	var keys := []
+	for action in ["left", "right", "up", "down", "attack", "special", "jump", "shield", "grab"]:
+		keys.append(main.controls.key_code(main.controls.names("keyboard", action)[0]))
+	var held := []
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end and o.state == "playing":
+		if held.size() > 2 or held and rng.randf() < 0.4:
+			press(held.pop_front(), false)
+		else:
+			var k: int = keys[rng.randi() % keys.size()]
+			if not k in held:
+				press(k, true)
+				held.append(k)
+		await frames(1 + rng.randi() % 6)
+	for k in held:
+		press(k, false)
+
+
+func sound_is_fine() -> bool:
+	return main.sounds.played.size() > 8
+
+
+# --- The host ---
+
+func _be_host() -> void:
+	rng.seed = 7
+	check("the title offers to play online", m.rows().any(func(r): return r.text == "ONLINE"))
+	await choose("ONLINE")
+	check("there you can make a lobby or join one", m.screen == "online" and m.rows().size() == 4, m.screen)
+	await choose("MAKE A LOBBY")
+	check("the lobby is open", m.screen == "lobby" and o.state == "hosting", [m.screen, o.state])
+	await until("it has a code", func(): return o.code.length() == 12)
+	# Without internet there is no address to tell two lobbies in one house apart.
+	var codes := {}
+	for i in 200:
+		o._chance = randi()
+		o._make_code()
+		codes[o.code] = true
+	check("every lobby has a code of its own", codes.size() > 195, codes.size())
+	o._say("")
+	var file := OS.get_user_data_dir().path_join("online_test_%d.json" % OS.get_process_id())
+	var other := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/run_online_tests.gd", "--", "guest", o.code, file])
+	if not await until("a friend with the code gets in", func(): return o.state == "lobby", 15.0):
+		OS.kill(other)
+		return
+	check("both choose their fighters now", m.screen == "select" and m.picking_for == "online", m.screen)
+	check("the left one is ours", m.who_is(0) == "YOU" and m.who_is(1) == "FRIEND")
+	# One stock and a hard hit: that is quick.
+	await key(KEY_TAB)
+	check("the host sets the rules", m.screen == "rules")
+	main.rules.stocks = 1
+	main.rules.launch_rate = 1.5
+	main.rules.set_length = 3
+	await key(KEY_ESCAPE)
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	check("ready", m.picks[0].ready and m.picks[0].id == "halvard", m.picks[0])
+	await until("the friend is ready, as a fighter of their own", func(): return m.picks[1].ready and m.picks[1].id == "yuzu")
+	await key(KEY_ENTER)
+	check("the host picks the stage", m.screen == "stage")
+	await frames(12)
+	check("and is still connected", o.link.state == "joined")
+	while m._stages()[m._stage_at] != "springs":
+		await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	await until("the match begins", func(): return o.state == "playing")
+	check("on the chosen stage, with both fighters", main.data.stage.id == "springs" and main.world.fighters.map(func(f): return f.character.id) == ["halvard", "yuzu"])
+	check("each with their own options", not main.world.fighters[0].habit("tap_jump") and main.world.fighters[1].habit("tap_jump") and main.world.fighters[1].habit("input_buffer_frames") == 6)
+	check("no computer plays along", main.cpus == [null, null])
+	await until("the count is over", func(): return main.world.versus.phase == "play")
+	await key(KEY_ESCAPE)
+	var was: int = main.world.frame
+	await frames(20)
+	check("the menu does not stop the match", m.screen == "pause" and main.world.frame > was + 12 and not main.paused, [m.screen, main.world.frame - was])
+	await key(KEY_ESCAPE)
+	await mash(9.0)
+	check("frames were played again", o.roll.rollbacks > 5, o.roll.rollbacks)
+	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)
+	check("sounds are heard", sound_is_fine(), main.sounds.played)
+	print("        rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.link.ping_ms])
+	# Off the stage, until it is over.
+	var left: int = main.controls.key_code(main.controls.names("keyboard", "left")[0])
+	press(left, true)
+	await until("somebody falls and the match is over", func(): return main.world.versus.phase == "over" or o.state != "playing", 14.0)
+	press(left, false)
+	await until("the results come up", func(): return m.screen == "results")
+	var result := [main.world.versus.winner, main.world.versus.tally, main.wins, main.world.versus.played]
+	await frames(50)
+	await choose("NEXT MATCH")
+	check("the host waits for the friend", o.wants[0] == "rematch" or o.state != "results")
+	await until("the next match begins when both want it", func(): return o.state == "playing", 10.0)
+	check("the score of the set is kept", main.wins == result[2] and main.wins.max() == 1, main.wins)
+	await until("the friend leaves in the middle, and we are told", func(): return o.state == "off" and m.screen == "online", 12.0)
+	check("in words", o.note == "Your friend has left", o.note)
+	check("the rules are still ours", main.rules.stocks == 1)
+	await until("the friend's game has said how it went", func(): return FileAccess.file_exists(file) and JSON.parse_string(FileAccess.get_file_as_string(file)) != null)
+	var said = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if said is Dictionary:
+		check("both saw the same end", JSON.stringify(said.result) == JSON.stringify(JSON.parse_string(JSON.stringify(result))), [said.result, result])
+		for what in said.told:
+			check("friend: " + what, said.told[what])
+		print("        friend: ", said.line)
+		DirAccess.remove_absolute(file)
+
+
+# --- The friend ---
+
+func _be_guest(code: String, file: String) -> void:
+	rng.seed = 8
+	await choose("ONLINE")
+	await choose("JOIN WITH A CODE")
+	check("a place to type the code in", m.screen == "join")
+	for letter in "AB":
+		await key(letter.unicode_at(0))
+	await key(KEY_BACKSPACE)
+	await key(KEY_BACKSPACE)
+	check("letters can be taken back", m.entered() == "", m.entered())
+	for i in 12:
+		await key(("ABCDEFGHJKLM" if code[0] != "A" else "BBCDEFGHJKLM").unicode_at(i))
+	await key(KEY_ENTER)
+	check("a wrong code is refused", o.state == "off" and "not a code" in o.note, [o.state, o.note])
+	m._entry.at = 0
+	for letter in code:
+		await key(letter.unicode_at(0))
+	check("letters that mean something else in menus are letters here", m.entered() == code, [m.entered(), code])
+	await key(KEY_ENTER)
+	await until("the code leads into the lobby", func(): return o.state == "lobby")
+	check("we are on the right", m.who_is(1) == "YOU" and m.who_is(0) == "FRIEND" and o.me == 1)
+	await key(KEY_TAB)
+	check("only the host changes the rules", m.screen == "select", m.screen)
+	while m.picks[1].id != "yuzu":
+		await key(KEY_RIGHT)
+	check("our fighter moves, not the other one", m.picks[0].id != "yuzu", m.picks[0].id)
+	await key(KEY_ENTER)
+	await until("the host is ready", func(): return m.picks[0].ready)
+	check("the host's rules count", main.rules.stocks == 1 and main.rules.set_length == 3, main.rules)
+	await key(KEY_ENTER)
+	check("the stage is not ours to pick", m.screen in ["select", ""], m.screen)
+	await until("the match begins", func(): return o.state == "playing")
+	await until("the count is over", func(): return main.world.versus.phase == "play")
+	await mash(10.0)
+	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)
+	var line := "rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.link.ping_ms]
+	await until("the results come up", func(): return m.screen == "results", 20.0)
+	var result := [main.world.versus.winner, main.world.versus.tally, main.wins, main.world.versus.played]
+	await frames(100)
+	await choose("NEXT MATCH")
+	await until("the next match begins", func(): return o.state == "playing" and main.world.versus.phase == "count", 10.0)
+	await frames(60)
+	await key(KEY_ESCAPE)
+	await choose("LEAVE THE MATCH")
+	check("back on the title", m.screen == "title" and o.state == "off", [m.screen, o.state])
+	check("with our own rules", main.rules.stocks == 3 and main.rules.launch_rate == 1.0, main.rules)
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"result": result, "told": told, "line": line}))
+	f.close()
+	await frames(5)

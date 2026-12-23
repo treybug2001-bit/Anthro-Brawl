@@ -25,6 +25,7 @@ const Sounds := preload("res://view/sounds.gd")
 const Music := preload("res://view/music.gd")
 const Controls := preload("res://view/controls.gd")
 const Prompts := preload("res://view/prompts.gd")
+const Online := preload("res://view/online.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -53,7 +54,8 @@ const SIGHT_HEIGHT := 1.16
 const SIGHT_DRIFT := 9.0
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
-const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons"]
+const OLD_NAME := "Platform Fighter Prototype"
+const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons", "online_delay_frames"]
 
 var data = GameData.new()
 var world
@@ -92,6 +94,8 @@ var _pace := 1
 var _ticks_to_wait := 0
 ## From the second slow frame on, movement is drawn smoothly between frames.
 var _smooth := false
+## Nothing has moved on this tick, because a match online waits for the other side.
+var still := false
 
 var stage_view = StageView.new()
 var camera := Camera3D.new()
@@ -112,6 +116,7 @@ var match_hud = MatchHud.new()
 var portraits = Portraits.new()
 var sounds = Sounds.new()
 var music = Music.new()
+var online = Online.new()
 
 
 func _ready() -> void:
@@ -137,6 +142,8 @@ func _ready() -> void:
 	add_child(sounds)
 	music.main = self
 	add_child(music)
+	online.main = self
+	add_child(online)
 	_new_field(data.stage.id)
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()
@@ -185,7 +192,7 @@ func _new_field(stage: String) -> void:
 
 
 ## The stage to play on next. By chance it is never the same one twice in a row.
-func _next_stage() -> String:
+func next_stage() -> String:
 	return stage_choice if stage_choice != "" else data.settings.stages.filter(func(id): return id != data.stage.id).pick_random()
 
 
@@ -203,8 +210,14 @@ func show_stage(id: String) -> void:
 	editor.visible = false
 
 
-## The title, with two computer players fighting it out behind it.
 func to_title() -> void:
+	online.leave()
+	show_fight()
+	menus.open("title")
+
+
+## Two computer players fighting it out behind the title and the select.
+func show_fight() -> void:
 	mode = "title"
 	_new_field(data.settings.stages.pick_random())
 	var roster: Array = data.settings.roster.duplicate()
@@ -213,14 +226,13 @@ func to_title() -> void:
 	world.versus.phase = "play"
 	_show_panels()
 	editor.visible = false
-	menus.open("title")
 
 
 func begin_training(one := "", two := "") -> void:
 	mode = "training"
 	menus.screen = ""
 	menus.visible = false
-	_new_field(_next_stage())
+	_new_field(next_stage())
 	character = GameData.load_character(one if one != "" else data.settings.character)
 	_add_player(character)
 	_show_panels()
@@ -244,7 +256,7 @@ func rematch() -> void:
 	mode = "versus"
 	if wins.max() >= wins_needed():
 		wins = [0, 0]
-	_new_field(_next_stage())
+	_new_field(next_stage())
 	_start_match(_picks, rules)
 	var seats := []
 	for i in 2:
@@ -254,6 +266,24 @@ func rematch() -> void:
 		if p.source == Menus.CPU:
 			# Alone, the other controllers in the room work for him too.
 			seats[0] = [Menus.KEYS] + Input.get_connected_joypads()
+	devices.set("seats", seats)
+	match_hud.clear()
+	_show_panels()
+
+
+## A match against somebody at another computer. habits are the options each player brings along, me is our side.
+## From here on view/online.gd moves the world.
+func begin_online(stage: String, fighters: Array, habits: Array, me: int) -> void:
+	mode = "versus"
+	# Both have to play by the numbers in the files, whatever was tried out in the value editor.
+	data.load_play()
+	_new_field(stage)
+	_start_match([{"id": fighters[0], "source": Menus.AWAY}, {"id": fighters[1], "source": Menus.AWAY}], rules)
+	for i in 2:
+		world.fighters[i].habits = habits[i]
+		player_names[i] = "YOU" if i == me else "FRIEND"
+	var seats := [[], []]
+	seats[me] = [Menus.KEYS] + Input.get_connected_joypads()
 	devices.set("seats", seats)
 	match_hud.clear()
 	_show_panels()
@@ -285,7 +315,11 @@ var _names := {}
 
 
 ## The match is over and the winner has stood there for a moment.
-func _finish_match() -> void:
+func is_match_done() -> bool:
+	return mode == "versus" and world.versus.phase == "over" and world.versus.age >= END_FRAMES
+
+
+func finish_match() -> void:
 	if world.versus.winner >= 0:
 		wins[world.versus.winner] += 1
 	menus.open("results")
@@ -294,7 +328,7 @@ func _finish_match() -> void:
 func _controller_changed(device: int, connected: bool) -> void:
 	if not connected and devices.last_source == device:
 		devices.last_source = devices.KEYS
-	if not connected and mode == "versus" and not menus.is_open() and world.versus.phase != "over" and _picks.any(func(p): return p.source == device):
+	if not connected and mode == "versus" and not online.is_on() and not menus.is_open() and world.versus.phase != "over" and _picks.any(func(p): return p.source == device):
 		paused = true
 		menus.open("pause")
 
@@ -302,7 +336,8 @@ func _controller_changed(device: int, connected: bool) -> void:
 func _open_pause() -> void:
 	if mode == "versus" and world.versus.phase == "over":
 		return
-	paused = true
+	# Nobody can stop a match online.
+	paused = not online.is_on()
 	menus.open("pause")
 
 
@@ -313,12 +348,19 @@ func keep_choices() -> void:
 	var options := {}
 	for key in KEPT_OPTIONS:
 		options[key] = data.settings[key]
-	GameData.save_json(choices_path, {"rules": rules, "options": options, "stage": stage_choice, "controls": controls.sets, "fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
+	# As a guest online we play by somebody else's rules. They are not ours to keep.
+	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.me == 0 else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
+		"fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
 
 
 func _recall_choices() -> void:
-	if choices_path == "" or not FileAccess.file_exists(choices_path):
+	if choices_path == "":
 		return
+	if not FileAccess.file_exists(choices_path):
+		# The game had another name before, and Godot keeps a folder for each name.
+		var before := OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME).path_join(choices_path.get_file())
+		if not FileAccess.file_exists(before) or DirAccess.copy_absolute(before, ProjectSettings.globalize_path(choices_path)) != OK:
+			return
 	var kept = JSON.parse_string(FileAccess.get_file_as_string(choices_path))
 	if not kept is Dictionary:
 		return
@@ -459,6 +501,8 @@ func _place_dummy() -> void:
 # --- Simulation clock ---
 
 func _physics_process(_delta: float) -> void:
+	if online.tick():
+		return
 	if paused:
 		_update_advance_repeat()
 	if paused and not _step_requested:
@@ -478,6 +522,16 @@ func _physics_process(_delta: float) -> void:
 		pads[i] = cpus[i].think(world) if cpus[i] else devices.read(i, data.settings, keyboard_free)
 	devices.clear_latched()
 	world.step(pads)
+	show_frame()
+	if mode != "title":
+		sounds.tick()
+	_set_pace()
+	if is_match_done() and not menus.is_open():
+		finish_match()
+
+
+## All that is seen follows the world by one frame.
+func show_frame() -> void:
 	for v in fighter_views:
 		v.tick()
 	effects.tick()
@@ -485,11 +539,6 @@ func _physics_process(_delta: float) -> void:
 	camera_rig.tick(world.events)
 	hud.tick()
 	match_hud.tick()
-	if mode != "title":
-		sounds.tick()
-	_set_pace()
-	if mode == "versus" and world.versus.phase == "over" and world.versus.age >= END_FRAMES and not menus.is_open():
-		_finish_match()
 
 
 ## Does this knockout deserve the slow motion? In training all of them do, in a match only the one that ends it.
@@ -568,7 +617,7 @@ func _aim_camera() -> void:
 
 ## How far the picture has come from the last simulation frame to this one, 0 to 1.
 func frame_share() -> float:
-	if (data.settings.interpolate_rendering or _smooth) and not paused:
+	if (data.settings.interpolate_rendering or _smooth) and not paused and not still:
 		return (_pace - 1 - _ticks_to_wait + Engine.get_physics_interpolation_fraction()) / _pace
 	return 1.0
 

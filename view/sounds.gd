@@ -69,17 +69,48 @@ func play(sound: String, loud := 0.0, pitch := 1.0) -> void:
 
 ## Once per simulation frame at most.
 func _hear(sound: String, loud := 0.0, pitch := 1.0) -> void:
-	if _last.get(sound, -1) != main.world.frame:
+	if _notes != null:
+		_notes.append([sound, loud, pitch])
+	elif _last.get(sound, -1) != main.world.frame:
 		_last[sound] = main.world.frame
 		play(sound, loud, pitch)
 
 
 ## One simulation frame has passed.
 func tick() -> void:
-	for e in main.world.events:
-		_hear_event(e)
+	hear_events()
 	for f in main.world.fighters:
 		_listen_to(f)
+
+
+func hear_events() -> void:
+	for e in main.world.events:
+		_hear_event(e)
+
+
+# --- For matches online, where frames are played again ---
+
+var _notes = null
+
+
+## What the fighters can be heard doing on this frame: [[name, loudness, pitch]]. Plays nothing.
+func overhear() -> Array:
+	_notes = []
+	for f in main.world.fighters:
+		_listen_to(f)
+	var out: Array = _notes
+	_notes = null
+	return out
+
+
+## What it knows about the frames before, to be able to go back to them.
+func memory() -> Array:
+	return [_seen.duplicate(), _walked.duplicate()]
+
+
+func remember(kept: Array) -> void:
+	_seen = kept[0].duplicate()
+	_walked = kept[1].duplicate()
 
 
 func _hear_event(e: Dictionary) -> void:

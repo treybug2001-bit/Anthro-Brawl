@@ -6,6 +6,7 @@ const Style := preload("res://view/style.gd")
 const Icons := preload("res://view/icons.gd")
 const Controls := preload("res://view/controls.gd")
 const Help := preload("res://view/help.gd")
+const Code := preload("res://net/code.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -32,8 +33,10 @@ var _screen_age := 0.0
 
 ## Fighter select. For each side: {id, ready, source, level}. source is KEYS, a gamepad's number, or CPU.
 const CPU := -2
+## Somebody at another computer.
+const AWAY := -3
 var picks: Array = [{"id": "flak", "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "ready": false, "source": CPU, "level": 5}]
-## "versus" or "training".
+## "versus", "training" or "online".
 var picking_for := "versus"
 var _result := {}
 
@@ -71,8 +74,15 @@ func open(which: String) -> void:
 	main.help.visible = which == "controls"
 	if which == "select":
 		_same_set = false
-		for p in picks:
-			p.ready = false
+		for i in 2:
+			# Online the other one says for himself whether he is ready.
+			if picking_for != "online" or i == main.online.me:
+				picks[i].ready = false
+		if picking_for == "online":
+			main.online.tell_pick()
+	if which in TYPING:
+		_entry = {"letters": Array("            ".split("")).slice(0, Code.LENGTH), "at": 0}
+		_entry.letters.fill("")
 	if which == "stage":
 		_stage_at = _stages().find(main.stage_choice)
 		_look_at_stage()
@@ -97,6 +107,8 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	main.devices.take(event, main.data.settings.trigger_press)
+	if screen in TYPING and event is InputEventKey and _type(event):
+		return
 	var name: String = main.devices.fresh
 	if name == "":
 		return
@@ -142,7 +154,8 @@ func _process(delta: float) -> void:
 func _way_held(source: int) -> String:
 	if source == KEYS:
 		for way in WAYS:
-			var keys: Array = main.controls.names("keyboard", way).filter(func(n): return not FIXED_KEYS.has(n))
+			# While a code is typed in, letters are letters.
+			var keys: Array = [] if screen in TYPING else main.controls.names("keyboard", way).filter(func(n): return not FIXED_KEYS.has(n))
 			if (keys + [way.capitalize()]).any(func(n): return main.devices.is_down(KEYS, n)):
 				return way
 		return ""
@@ -174,8 +187,10 @@ func _repeat(source: int, way: String, delta: float) -> void:
 ## Somebody pressed something.
 func act(who: int, what: String) -> void:
 	match screen:
-		"title", "pause", "rules", "options", "results":
+		"title", "pause", "rules", "options", "results", "online", "lobby":
 			_act_in_list(who, what)
+		"join", "reply":
+			_act_in_entry(what)
 		"select":
 			_act_in_select(who, what)
 		"stage":
@@ -206,11 +221,39 @@ func rows() -> Array:
 		"title":
 			return [
 				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match, against a friend or the computer"},
+				{"text": "ONLINE", "go": func():
+					main.online.note = ""
+					go_to("online"), "hint": "Against a friend at another computer, with a code"},
 				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
 				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
 				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, and your own controls"},
 				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
 				{"text": "QUIT", "go": func(): main.get_tree().quit(), "hint": "Back to the desktop"},
+			]
+		"online":
+			var d: int = int(main.data.settings.online_delay_frames)
+			return [
+				{"text": "MAKE A LOBBY", "go": func():
+					main.online.host()
+					if main.online.is_on():
+						go_to("lobby"), "hint": "You get a code to give to your friend"},
+				{"text": "JOIN WITH A CODE", "go": go_to.bind("join"), "hint": "Your friend has made a lobby and sent you its code"},
+				{"text": "INPUT DELAY", "value": "Automatic" if d < 0 else "%d frame%s" % [d, "" if d == 1 else "s"], "turn": func(by): main.data.settings.online_delay_frames = clampi(d + by, -1, int(main.online.how.most_delay_frames)),
+					"hint": "Fewer frames answer faster, more frames look smoother on a slow connection. Automatic goes by the ping"},
+				{"text": "BACK", "go": _back},
+			]
+		"lobby":
+			return [
+				{"text": "COPY THE CODE", "go": _copy.bind(main.online.code), "hint": "Then paste it into a message to your friend"},
+				{"text": "MY FRIEND GETS NO ANSWER", "go": go_to.bind("reply"), "hint": "Some routers let nobody in who was not called first. Then your friend's game shows a second code, for you to enter here"},
+				{"text": "CLOSE THE LOBBY", "go": _close_lobby},
+			]
+		"pause" when main.online.is_on():
+			return [
+				{"text": "GO ON", "go": resume},
+				{"text": "OPTIONS", "go": go_to.bind("options")},
+				{"text": "CONTROLS", "go": go_to.bind("controls")},
+				{"text": "LEAVE THE MATCH", "go": main.to_title, "hint": "Ends it for both of you"},
 			]
 		"pause":
 			var out := [{"text": "RESUME", "go": resume}]
@@ -225,6 +268,12 @@ func rows() -> Array:
 			out.append({"text": "CONTROLS", "go": go_to.bind("controls")})
 			out.append({"text": "MAIN MENU", "go": main.to_title})
 			return out
+		"results" when main.online.is_on():
+			return [
+				{"text": "NEXT MATCH" if _set_goes_on() else "REMATCH", "go": func(): main.online.want("rematch")},
+				{"text": "CHANGE FIGHTERS", "go": func(): main.online.want("fighters")},
+				{"text": "LEAVE", "go": main.to_title},
+			]
 		"results":
 			return [{"text": "NEXT MATCH" if _set_goes_on() else "REMATCH", "go": func():
 					close()
@@ -297,14 +346,19 @@ func _act_in_list(_who: int, what: String) -> void:
 				_sound("move")
 		"back":
 			match screen:
-				"rules", "options":
+				"rules", "options", "online":
 					_back()
+				"lobby":
+					_sound("back")
+					_close_lobby()
 				"pause":
 					resume()
 
 
 func _back() -> void:
 	_sound("back")
+	if screen == "rules":
+		main.online.tell_rules()
 	var to: String = _from.get(screen, "title")
 	if to == "":
 		resume()
@@ -349,6 +403,190 @@ func rules_text() -> String:
 	return out
 
 
+# --- Online: the lobby and its code ---
+
+## Screens where a code is typed in.
+const TYPING := ["join", "reply"]
+## In the order they come by with up and down.
+const TURNING := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+var _entry := {"letters": [], "at": 0}
+var _copied := -99.0
+
+
+func _copy(code: String) -> void:
+	if code != "":
+		DisplayServer.clipboard_set(Code.pretty(code))
+		_copied = _age
+
+
+func _close_lobby() -> void:
+	main.online.leave()
+	open("online")
+
+
+func entered() -> String:
+	return "".join(_entry.letters)
+
+
+## A key, on a screen where a code is typed in. True if it was meant for the code.
+func _type(event: InputEventKey) -> bool:
+	if not event.pressed:
+		return false
+	if event.keycode == KEY_V and event.is_command_or_control_pressed():
+		_paste()
+		return true
+	if event.keycode == KEY_BACKSPACE:
+		# Empties this place, or the one before if there is nothing here.
+		if _entry.letters[_entry.at] == "" and _entry.at > 0:
+			_entry.at -= 1
+		_entry.letters[_entry.at] = ""
+		_sound("back")
+		return true
+	var letter := Code.tidy(char(event.unicode)) if event.unicode > 32 else ""
+	if letter != "":
+		_entry.letters[_entry.at] = letter
+		_entry.at = mini(_entry.at + 1, Code.LENGTH - 1)
+		_sound("move")
+	# Every key with a letter on it is a letter here, also those that mean yes or back elsewhere.
+	return event.unicode > 32 or event.keycode == KEY_SPACE
+
+
+func _paste() -> void:
+	var text := Code.tidy(DisplayServer.clipboard_get())
+	if text == "":
+		main.online._say("There is no code to paste")
+		_sound("back")
+		return
+	for i in Code.LENGTH:
+		_entry.letters[i] = text[i] if i < text.length() else ""
+	_entry.at = mini(text.length(), Code.LENGTH - 1)
+	main.online._say("")
+	_sound("pick")
+
+
+func _act_in_entry(what: String) -> void:
+	# A code is out and nobody has answered yet: only going back, or copying the reply, makes sense.
+	var calling: bool = screen == "join" and main.online.state == "joining"
+	match what:
+		"left", "right":
+			if not calling:
+				_entry.at = posmod(_entry.at + (1 if what == "right" else -1), Code.LENGTH)
+				_sound("move")
+		"up", "down":
+			if not calling:
+				var was := TURNING.find(_entry.letters[_entry.at]) if _entry.letters[_entry.at] != "" else (-1 if what == "up" else 0)
+				_entry.letters[_entry.at] = TURNING[posmod(was + (1 if what == "up" else -1), TURNING.length())]
+				_sound("move")
+		"ok":
+			if calling:
+				_copy(main.online.reply_code)
+				if main.online.reply_code != "":
+					_sound("ok")
+			elif entered().length() < Code.LENGTH:
+				_entry.at = maxi(_entry.letters.find(""), 0)
+				_sound("move")
+			elif screen == "join":
+				_sound("ok")
+				main.online.join(entered())
+			elif main.online.let_in(entered()):
+				_sound("ok")
+				open("lobby")
+			else:
+				_sound("back")
+		"more":
+			if not calling:
+				_paste()
+		"back":
+			if calling:
+				main.online.leave()
+				_sound("back")
+			else:
+				main.online._say("")
+				_back()
+
+
+## The friend is here, or a match is over: both choose their fighters.
+func meet_online() -> void:
+	picking_for = "online"
+	for i in 2:
+		picks[i].source = KEYS if i == main.online.me else AWAY
+		picks[i].ready = false
+	if main.mode != "title" or main.sightseeing:
+		main.show_fight()
+	open("select")
+
+
+## A code in twelve boxes. at is the box that is being filled, or -1.
+func _draw_code(middle: Vector2, letters: Array, at: int, tall := 74.0) -> void:
+	var wide := tall * 0.70
+	var gap := tall * 0.32
+	var left := middle.x - (wide * Code.LENGTH + gap * 2.0) * 0.5
+	for i in Code.LENGTH:
+		var box := Rect2(left + i * wide + i / 4 * gap, middle.y - tall * 0.5, wide - 7.0, tall)
+		Style.bar(self, box, Color(0.24, 0.24, 0.36, 0.98) if i == at else Color(0.10, 0.11, 0.19, 0.92), 6.0)
+		if i == at:
+			Style.frame(self, box, Style.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(_age * 7.0)), 3.0, 6.0)
+		if i < letters.size() and letters[i] != "":
+			Style.write(self, Vector2(box.get_center().x + 3.0, middle.y + tall * 0.27), letters[i], int(tall * 0.72), Color.WHITE, 0.5, 4)
+
+
+func _draw_note(at: Vector2, align := 0.5) -> void:
+	if main.online.note != "":
+		Style.write(self, at, main.online.note, 19, Style.GOOD if main.online.note_is_good else Style.HOT.lightened(0.25), align, 5, Style.plain())
+
+
+func _dots() -> String:
+	return ".".repeat(1 + int(_age * 2.5) % 3)
+
+
+func _draw_lobby() -> void:
+	var middle := size.x * 0.5
+	Style.write(self, Vector2(middle, 112), "YOUR LOBBY", 56, Style.GOLD, 0.5, 8)
+	var code: String = main.online.code
+	if code == "":
+		Style.write(self, Vector2(middle, 246), "Making a code" + _dots(), 30, Style.DIM, 0.5, 5)
+	else:
+		Style.write(self, Vector2(middle, 166), "Give this code to your friend", 21, Color.WHITE, 0.5, 5, Style.plain())
+		_draw_code(Vector2(middle, 230), Array(code.split("")), -1, 84.0)
+		if _age - _copied < 2.5:
+			Style.write(self, Vector2(middle, 304), "Copied", 21, Style.GOOD, 0.5, 5, Style.plain())
+		else:
+			Style.write(self, Vector2(middle, 304), "Waiting for your friend" + _dots(), 21, Style.DIM, 0.5, 5, Style.plain())
+	_draw_note(Vector2(middle, 338))
+	_draw_rows(Vector2(middle - 260, 372), 520.0, 50.0, 25)
+	var all := rows()
+	Style.write(self, Vector2(middle, 372 + all.size() * 50.0 + 26), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 16, Style.DIM, 0.5, 4, Style.plain())
+	Style.write(self, Vector2(middle, size.y - 58), "The code holds the address of your computer on the internet. Only give it to people you trust.", 15, Style.DIM, 0.5, 4, Style.plain())
+	_foot("{choose}  Choose     {ok}  Pick     {back}  Close the lobby")
+
+
+func _draw_entry() -> void:
+	var middle := size.x * 0.5
+	var calling: bool = screen == "join" and main.online.state == "joining"
+	Style.write(self, Vector2(middle, 128), "JOIN A LOBBY" if screen == "join" else "LET YOUR FRIEND IN", 56, Style.GOLD, 0.5, 8)
+	Style.write(self, Vector2(middle, 176), "Enter the code your friend has sent you" if screen == "join" else "Enter the code your friend's game shows now", 21, Color.WHITE, 0.5, 5, Style.plain())
+	_draw_code(Vector2(middle, 252), _entry.letters, -1 if calling else _entry.at, 88.0)
+	_draw_note(Vector2(middle, 338))
+	if not calling:
+		_foot("{steer}  Choose     {more}  Paste     {ok}  %s     {back}  Back" % ("Go" if entered().length() == Code.LENGTH else "Next"))
+		if main.prompts.source() == KEYS:
+			Style.write(self, Vector2(middle, 378), "Type it in, or paste it with Ctrl+V", 17, Style.DIM, 0.5, 4, Style.plain())
+		return
+	Style.write(self, Vector2(middle, 374), "Calling your friend's game" + _dots(), 26, Color.WHITE, 0.5, 5)
+	var reply: String = main.online.reply_code
+	if reply != "":
+		Style.bar(self, Rect2(middle - 430, 404, 860, 216), Color(Style.DARK, 0.88))
+		Style.write(self, Vector2(middle, 438), "NO ANSWER YET", 26, Style.GOLD, 0.5, 5)
+		Style.write(self, Vector2(middle, 466), "A router may be in the way. Send this code back to your friend, who enters it", 17, Color.WHITE, 0.5, 0, Style.plain())
+		Style.write(self, Vector2(middle, 489), "in the lobby under \"My friend gets no answer\". Keep this screen open.", 17, Color.WHITE, 0.5, 0, Style.plain())
+		_draw_code(Vector2(middle, 541), Array(reply.split("")), -1, 62.0)
+		var tail := "Copied" if _age - _copied < 2.5 else ""
+		if tail == "" and main.online.link.is_strict:
+			tail = "Your router is a strict one, so this may not work. Let your friend join your lobby instead."
+		Style.write(self, Vector2(middle, 603), tail, 16, Style.GOOD if tail == "Copied" else Style.HOT.lightened(0.25), 0.5, 0, Style.plain())
+	_foot(("{ok}  Copy the code     " if reply != "" else "") + "{back}  Stop")
+
+
 # --- Fighter select ---
 
 func pick_fighters(kind: String) -> void:
@@ -390,8 +628,9 @@ func _act_in_select(who: int, what: String) -> void:
 				_sound("move")
 		"ok":
 			if picks[0].ready and picks[1].ready:
-				_sound("ok")
-				go_to("stage")
+				if picking_for != "online" or main.online.is_host():
+					_sound("ok")
+					go_to("stage")
 			elif not p.ready:
 				p.ready = true
 				_sound("pick")
@@ -401,9 +640,11 @@ func _act_in_select(who: int, what: String) -> void:
 			_sound("back")
 			_step_back(who, side)
 		"more":
-			if picking_for == "versus":
+			if picking_for == "versus" or picking_for == "online" and main.online.is_host():
 				_sound("ok")
 				go_to("rules")
+	if picking_for == "online" and screen == "select":
+		main.online.tell_pick()
 
 
 ## Has anybody used the select since the game started? Until then the left side is up for grabs.
@@ -412,6 +653,9 @@ var _touched := false
 
 ## The side this controller moves now. Alone, player one also picks for the computer, once his own is fixed.
 func _side_of(who: int) -> int:
+	if picking_for == "online":
+		# Everything plugged in here works for the one who sits here.
+		return main.online.me
 	if picks[1].source == who and picks[0].source != who:
 		return 1
 	if picks[0].source != who:
@@ -427,6 +671,11 @@ func _step_back(who: int, side: int) -> void:
 			picks[0].ready = false
 	elif picks[side].ready:
 		picks[side].ready = false
+	elif picking_for == "online":
+		main.online.leave()
+		main.online._say("You have left the lobby")
+		_from.online = "title"
+		open("online")
 	elif side == 1:
 		# Leaves, and the computer takes over again.
 		picks[1].source = CPU
@@ -496,6 +745,8 @@ func _begin() -> void:
 	close()
 	if picking_for == "training":
 		main.begin_training(picks[0].id, picks[1].id)
+	elif picking_for == "online":
+		main.online.start(true)
 	elif _same_set:
 		main.rematch()
 	else:
@@ -779,8 +1030,19 @@ func _draw() -> void:
 			_draw_title()
 		"pause":
 			_shade(0.62)
-			_draw_list("PAUSED", Vector2(size.x * 0.5 - 210, 190), 420.0)
+			_draw_list("THE MATCH GOES ON" if main.online.is_on() else "PAUSED", Vector2(size.x * 0.5 - 210, 190), 420.0)
 			_foot("{choose}  Choose     {ok}  Pick     {back}  Back to the game")
+		"online":
+			_shade(0.80)
+			_draw_list("ONLINE", Vector2(size.x * 0.5 - 330, 230), 660.0)
+			_draw_note(Vector2(size.x * 0.5, 160))
+			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
+		"lobby":
+			_shade(0.86)
+			_draw_lobby()
+		"join", "reply":
+			_shade(0.86)
+			_draw_entry()
 		"rules", "options":
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
@@ -812,8 +1074,8 @@ func _draw_title() -> void:
 	# Dark on the left, where the words are. The fight behind goes on.
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.66, 0), Vector2(size.x * 0.46, size.y), Vector2(0, size.y)]),
 		PackedColorArray([Color(0.03, 0.03, 0.08, 0.96), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.96)]))
-	Style.write(self, Vector2(64, 118), "PLATFORM", 74, Color.WHITE, 0.0, 10)
-	Style.write(self, Vector2(64, 192), "FIGHTER", 74, Style.GOLD, 0.0, 10)
+	Style.write(self, Vector2(64, 118), "ANTHRO", 84, Color.WHITE, 0.0, 10)
+	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
 	_draw_rows(Vector2(64, 236), 400.0, 50.0, 27)
 	var all := rows()
 	_foot("")
@@ -853,8 +1115,9 @@ func _draw_select() -> void:
 	_shade(0.86)
 	var training := picking_for == "training"
 	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
+	var online: bool = picking_for == "online"
 	if not training:
-		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + "     {more}  Change the rules", 15, Style.DIM, 0.5)
+		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + ("" if online and not main.online.is_host() else "     {more}  Change the rules"), 15, Style.DIM, 0.5)
 	var turn := _turn()
 	for i in 2:
 		_draw_side(i, turn == i)
@@ -865,7 +1128,11 @@ func _draw_select() -> void:
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
-	_foot(("{ok}  Go on to the stage" if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  Back")
+	if online and main.online.is_together():
+		_draw_note(Vector2(size.x * 0.5, size.y - 172))
+		Style.write(self, Vector2(size.x - 24, 40), "Ping %d ms" % roundi(main.online.link.ping_ms), 16, Style.DIM, 1.0, 4, Style.plain())
+	var on_ready := "Your friend picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the stage"
+	_foot((on_ready if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
 	if picks[1].source == CPU and not training and picks[0].source != CPU:
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()
@@ -874,7 +1141,7 @@ func _draw_select() -> void:
 
 ## Whose choice is open, for the marker. Two people choose at once.
 func _turn() -> int:
-	if picks[1].source != CPU:
+	if picks[1].source != CPU or picking_for == "online":
 		return -1
 	return 1 if picks[0].ready else 0
 
@@ -883,6 +1150,8 @@ func who_is(i: int) -> String:
 	var p: Dictionary = picks[i]
 	if picking_for == "training" and i == 1:
 		return "DUMMY"
+	if picking_for == "online":
+		return "YOU" if i == main.online.me else "FRIEND"
 	return "CPU %d" % p.level if p.source == CPU else "P%d" % (i + 1)
 
 
@@ -956,4 +1225,9 @@ func _draw_results() -> void:
 			var v: float = from[lines[n][1]] if from.has(lines[n][1]) else from.tally[lines[n][1]]
 			Style.write(self, Vector2(columns[i], y + 2), "%d%%" % roundi(v) if lines[n][1] == "dealt" else ("%+d" % int(v) if lines[n][1] == "points" else str(int(v))), 23, Color.WHITE, 0.5)
 	_draw_rows(Vector2(left, 262.0 + lines.size() * 34.0 + 14.0), 420.0, 48.0, 24)
+	if main.online.is_on():
+		var theirs: String = main.online.wants[1 - main.online.me]
+		var mine: String = main.online.wants[main.online.me]
+		var said := "Your friend wants to go on" if theirs == "rematch" and mine == "" else "Waiting for your friend" + _dots() if mine == "rematch" and theirs == "" else ""
+		Style.write(self, Vector2(left + 4, 262.0 + lines.size() * 34.0 + 14.0 + 3 * 48.0 + 24.0), said, 18, Style.GOLD, 0.0, 4, Style.plain())
 	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)

@@ -79,6 +79,7 @@ func _draw() -> void:
 		return
 	_draw_clock()
 	_draw_tags()
+	_draw_line_state()
 	if not _word.is_empty():
 		_draw_word()
 
@@ -92,6 +93,17 @@ func _draw_clock() -> void:
 	var col: Color = Style.HOT.lerp(Color.WHITE, 0.5 * (1.0 - beat)) if last else Color.WHITE
 	Style.bar(self, Rect2(size.x * 0.5 - 70, 10, 126, 46), Color(Style.DARK, 0.72))
 	Style.write(self, Vector2(size.x * 0.5, 47), v.time_text(), 38, col, 0.5, 4)
+
+
+## Online: how long news take to the other side and back, and a word when none come.
+func _draw_line_state() -> void:
+	if not main.online.is_together() or main.online.link == null:
+		return
+	var ms := roundi(main.online.link.ping_ms)
+	Style.write(self, Vector2(size.x - 14, 26), "%d ms" % ms, 15, Style.GOOD if ms < 90 else Style.GOLD if ms < 170 else Style.HOT, 1.0, 4, Style.plain())
+	if main.online.is_line_quiet():
+		Style.bar(self, Rect2(size.x * 0.5 - 190, 74, 366, 44), Color(Style.DARK, 0.86))
+		Style.write(self, Vector2(size.x * 0.5, 104), "Waiting for your friend", 24, Style.GOLD, 0.5, 4)
 
 
 ## A small mark over each head, so nobody loses himself.

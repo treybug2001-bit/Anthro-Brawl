@@ -86,6 +86,9 @@ func _run() -> void:
 	_icons()
 	main.queue_free()
 	await frames(20)
+	# The sound thread needs a moment of real time to let go of the last song.
+	OS.delay_msec(200)
+	await frames(2)
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -300,7 +303,7 @@ func _menu() -> void:
 	main.to_title()
 	await frames(3)
 	d_keys()
-	m._row.title = 3
+	m._row.title = m.rows().find_custom(func(r): return r.text == "OPTIONS")
 	await key(KEY_ENTER)
 	check("options", m.screen == "options", m.screen)
 	m._row.options = 0
@@ -374,7 +377,7 @@ func _menu() -> void:
 	await key(KEY_ESCAPE)
 	check("and from there to the title", m.screen == "title", m.screen)
 	main.controls.reset("keyboard")
-	m._row.title = 4
+	m._row.title = m.rows().find_custom(func(r): return r.text == "CONTROLS")
 	await key(KEY_ENTER)
 	check("the title has the list of moves", m.screen == "controls" and main.help.visible)
 	await key(KEY_RIGHT)
