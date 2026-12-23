@@ -1076,6 +1076,8 @@ func _draw_title() -> void:
 		PackedColorArray([Color(0.03, 0.03, 0.08, 0.96), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.96)]))
 	Style.write(self, Vector2(64, 118), "ANTHRO", 84, Color.WHITE, 0.0, 10)
 	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
+	# To play online, both need the same one.
+	Style.write(self, Vector2(size.x - 24, 32), "Version " + main.online.game_version(), 14, Style.DIM, 1.0, 4, Style.plain())
 	_draw_rows(Vector2(64, 236), 400.0, 50.0, 27)
 	var all := rows()
 	_foot("")

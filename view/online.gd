@@ -272,7 +272,12 @@ func _tell_the_end() -> void:
 func _greet() -> void:
 	if _prints.is_empty():
 		_prints = GameData.fingerprints()
-	link.say({"t": "hello", "version": int(how.version), "engine": Engine.get_version_info().string, "data": _prints.data, "code": _prints.code, "habits": _habits()})
+	link.say({"t": "hello", "version": int(how.version), "game": game_version(), "engine": Engine.get_version_info().string, "data": _prints.data, "code": _prints.code, "habits": _habits()})
+
+
+## Which release this is. A finished build cannot compare its code, so the number has to change with every release.
+static func game_version() -> String:
+	return ProjectSettings.get_setting("application/config/version", "")
 
 
 ## Options of ours that change what a press does in the simulation.
@@ -325,7 +330,7 @@ func _hear(m: Dictionary) -> void:
 
 func _hear_hello(m: Dictionary) -> void:
 	if state in ["hosting", "joining"]:
-		if m.get("version") != int(how.version) or m.get("data") != _prints.data or m.get("engine") != Engine.get_version_info().string \
+		if m.get("version") != int(how.version) or m.get("game") != game_version() or m.get("data") != _prints.data or m.get("engine") != Engine.get_version_info().string \
 				or _prints.code != 0 and m.get("code") != 0 and m.get("code") != _prints.code:
 			# The other one hears our hello and finds the same.
 			_fall_back("Your friend has another version of the game. Both need exactly the same one")

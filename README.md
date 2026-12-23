@@ -13,6 +13,15 @@ and music for every stage.
 
 All four have full movesets and four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
 
+## Play
+
+![Flak, Halvard, Marshal Talon and Yuzu fighting on a rooftop at night](.launcher/launcher-hero.png)
+
+Download `AnthroBrawl-Windows.zip` from the latest release on this page, unpack it anywhere and start `AnthroBrawl.exe`. It needs 64-bit Windows and
+a graphics card with Vulkan. The game is not signed, so Windows may warn before the first start.
+
+It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Launcher), which installs it and keeps it up to date.
+
 ## Matches
 
 - The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab, X or Y on the fighter select, changes them:
@@ -33,8 +42,8 @@ All four have full movesets and four special moves. The controls are in the game
 - **Friend:** Online, Join with a code. Type or paste it. Then both of you choose a fighter, and the host picks the rules and the stage.
 - The two games talk to each other directly, with no server in between. So the code holds the internet address of the host's computer:
   only give it to people you trust. It works until the lobby is closed.
-- The first time, Windows asks if Godot may use the network. Allow it, or nobody gets in.
-- Both need exactly the same version of the game, with the same numbers in `data/`. If not, it says so.
+- The first time, Windows asks if the game may use the network. Allow it, or nobody gets in.
+- Both need exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, top right.
 - **If your friend gets no answer,** the host's router is in the way. After 5 seconds your friend's game shows a second code. They send it to
   you, and you enter it in your lobby under "My friend gets no answer". If both routers are of the strict kind, as on some mobile
   networks, there is no way through. Let the other one host, or use another connection.
@@ -112,6 +121,8 @@ counts and is sent over. For that to work, the simulation may only depend on its
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
+| `tools/` | Making a release |
+| `.launcher/` | Pictures and text for the NWAH Launcher |
 
 Opening the project in the Godot editor once imports the models. From the command line:
 
@@ -149,6 +160,16 @@ online play, random play):
 and plays a match against it.
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side.
+
+Make a release. It needs Godot's export templates (Editor, Manage Export Templates). First raise `config/version` in `project.godot` and both versions
+in `export_presets.cfg`, or old and new copies would meet online:
+
+    powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Godot C:\path\to\Godot_console.exe
+
+Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep that file name: the launcher looks for it.
+`.launcher/` is read from the `main` branch, so its pictures and text change without a release. New pictures:
+
+    Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
 
 Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon` or `yuzu`), or a stage (`airstrip`, `springs` or `rooftop`):
 

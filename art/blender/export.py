@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 import bpy
 import anims
 import skin
+import tidy
 from rig import Rig, point_names
 
 
@@ -103,6 +104,7 @@ if __name__ == "__main__":
     write_points(name, rig, anims.bake(rig))
     rig.ob.animation_data.action = bpy.data.actions["idle"]
     print("MOVED %s in %.0f s" % (name, time.time() - t))
+    tidy.forget_folders()
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     write(name)
     print("EXPORTED", name, len(bpy.data.actions), "clips")
