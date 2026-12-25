@@ -135,7 +135,7 @@ func _hear_event(e: Dictionary) -> void:
 			_hear("burst" if main.world.fighters[e.fighter].move.get("rush", {}).has("aim_clip") else "gale")
 		"leap":
 			_hear("wing" if main.world.fighters[e.fighter].move.get("effect", "") == "eagle" else "leap")
-		"vanish_out":
+		"vanish_out", "quit":
 			_hear("vanish")
 		"vanish_in":
 			_hear("appear")

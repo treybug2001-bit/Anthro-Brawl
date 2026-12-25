@@ -4,6 +4,7 @@ extends "res://tests/base.gd"
 ##   Godot --headless --path . --script res://tests/run_net_tests.gd [-- 1/6]
 
 const Code := preload("res://net/code.gd")
+const Packet := preload("res://net/packet.gd")
 const Link := preload("res://net/link.gd")
 const Finder := preload("res://net/finder.gd")
 const Meeting := preload("res://net/meeting.gd")
@@ -78,8 +79,9 @@ func _run_links(net, links: Array, ms: int, until := Callable()) -> int:
 	return -1
 
 
-func _both_in(links: Array) -> bool:
-	return links.all(func(l): return l.state == "joined")
+## Everybody has come in with the host, who is the first.
+func _all_in(links: Array) -> bool:
+	return links[0].peers.filter(func(p): return p.state == "joined").size() == links.size() - 1 and links.slice(1).all(func(l): return l.state == "joined")
 
 
 ## A host behind one kind of router and a friend behind another, who only share a code.
@@ -104,14 +106,14 @@ func _meet(host_router: String, guest_router: String, before := Callable(), frie
 		finders.append(Finder.new(link, [net.place()], it, i == 0, how, func(): return [link.outside_ip, link.outside_port] if link.outside_ip != "" else []))
 	var began: int = net.time
 	var in_vain := -1
-	while net.time - began < ms and not _both_in(links):
+	while net.time - began < ms and not _all_in(links):
 		net.pass_time(TICK)
 		for i in 2:
 			links[i].tick()
 			finders[i].tick()
 		if in_vain < 0 and finders[1].is_in_vain():
 			in_vain = net.time - began
-	return {"met": _both_in(links), "ms": net.time - began, "links": links, "finders": finders, "in_vain": in_vain, "net": net}
+	return {"met": _all_in(links), "ms": net.time - began, "links": links, "finders": finders, "in_vain": in_vain, "net": net}
 
 
 func test_ways_through_routers() -> void:
@@ -218,8 +220,8 @@ func test_same_house() -> void:
 	host.wait_for(77)
 	var guest = Link.new(net.wire("81.0.0.1", "192.168.0.6", "home"), how)
 	guest.call_to(77, [["81.0.0.1", 40000]] + how.ports.map(func(p): return [Link.EVERYBODY, int(p)]))
-	check("in one house they find each other without the internet", _run_links(net, [host, guest], 1000, func(): return _both_in([host, guest])) >= 0)
-	check("and talk directly", guest.ip == "192.168.0.5" and host.ip == "192.168.0.6", [guest.ip, host.ip])
+	check("in one house they find each other without the internet", _run_links(net, [host, guest], 1000, func(): return _all_in([host, guest])) >= 0)
+	check("and talk directly", guest.peers[0].ip == "192.168.0.5" and host.peers[0].ip == "192.168.0.6")
 	var third = Link.new(net.wire("81.0.0.1", "192.168.0.8", "home"), how)
 	third.call_to(77, [[Link.EVERYBODY, 47600]])
 	_run_links(net, [host, guest, third], 600)
@@ -228,18 +230,75 @@ func test_same_house() -> void:
 	stranger.call_to(78, [[Link.EVERYBODY, 47600]])
 	_run_links(net, [host, guest, stranger], 600)
 	check("somebody with another code gets no answer", stranger.state == "calling")
-	check("and the two still play", _both_in([host, guest]))
+	check("and the two still play", _all_in([host, guest]))
 
 
-func _pair(net) -> Array:
-	var wires := [net.wire("81.0.0.1", "10.0.0.1", "open"), net.wire("82.0.0.2", "10.0.0.2", "open")]
-	wires[0].open([47600])
-	wires[1].open([47601])
-	var out := [Link.new(wires[0], how), Link.new(wires[1], how)]
-	out[0].wait_for(5)
-	out[1].call_to(5, [["81.0.0.1", 47600]])
-	_run_links(net, out, 5000, func(): return _both_in(out))
+## A host and as many friends as are wanted, all of them in.
+func _group(net, count := 2) -> Array:
+	var out := []
+	for i in count:
+		var wire = net.wire("8%d.0.0.%d" % [i + 1, i + 1], "10.0.0.%d" % (i + 1), "open")
+		wire.open([47600 + i])
+		out.append(Link.new(wire, how))
+		if i == 0:
+			out[0].wait_for(5, count - 1)
+		else:
+			out[i].call_to(5, [["81.0.0.1", 47600]])
+			_run_links(net, out, 5000, func(): return _all_in(out))
 	return out
+
+
+func test_room_for_three() -> void:
+	var net = FakeNet.new(5)
+	net.delay = 40
+	net.loss = 0.1
+	var links := []
+	var finders := []
+	var it := Code.read("K7M2X")
+	for i in 5:
+		# Two of them live in the same house.
+		var wire = net.wire(["81.0.0.1", "82.0.0.2", "83.0.0.3", "83.0.0.3", "85.0.0.5"][i], "192.168.%d.%d" % [i, i], "home")
+		wire.open([47600 + i])
+		var link = Link.new(wire, how)
+		links.append(link)
+		if i == 0:
+			link.wait_for(it.key, 3)
+		else:
+			link.call_to(it.key, [])
+		finders.append(Finder.new(link, [net.place()], it, i == 0, how, func(): return [link.outside_ip, link.outside_port] if link.outside_ip != "" else []))
+	var run := func(who: Array, ms: int, until: Callable) -> bool:
+		for t in range(0, ms, TICK):
+			net.pass_time(TICK)
+			for i in who:
+				links[i].tick()
+				if links[i].state in ["open", "calling"]:
+					finders[i].tick()
+			if until.call():
+				return true
+		return false
+	check("three friends get in with the same code, each through a router", run.call([0, 1, 2, 3], 15000, func(): return _all_in(links.slice(0, 4))), links.map(func(l): return l.state))
+	check("each has a talk of his own", links[0].peers.map(func(p): return p.session).all(func(s): return links[0].peers.filter(func(p): return p.session == s).size() == 1) and links.slice(1, 4).all(func(l): return links[0].knows(l.my_id)))
+	run.call([0, 1, 2, 3], 500, func(): return false)
+	check("nobody is on his way any more, and nobody is called", not finders[0].is_found and links[0]._found.is_empty(), links[0]._found)
+	run.call([0, 1, 2, 3, 4], 15000, func(): return links[4].state == "lost")
+	check("a fourth one is told that it is full", links[4].state == "lost" and links[4].why == "full", [links[4].state, links[4].why])
+	for i in [1, 2, 3]:
+		links[0].peers[i - 1].say({"t": "hello", "n": i})
+		links[i].peers[0].say({"t": "back", "n": links[i].my_id})
+	run.call([0, 1, 2, 3], 1500, func(): return false)
+	check("everybody hears what is meant for him, and only that", links.slice(1, 4).all(func(l): return l.peers[0].inbox.size() == 1) and links.slice(1, 4).map(func(l): return links[0].peers.find_custom(func(p): return p.id == l.my_id) + 1) == links.slice(1, 4).map(func(l): return l.peers[0].inbox[0].n))
+	check("...and the host knows who speaks", links[0].peers.all(func(p): return p.inbox.size() == 1 and p.inbox[0].n == p.id))
+	links[2].close()
+	run.call([0, 1, 3], 1000, func(): return false)
+	var left: Array = links[0].peers.filter(func(p): return p.state == "lost")
+	check("one leaves, and the others stay", left.size() == 1 and left[0].id == links[2].my_id and left[0].why == "left" and links[1].state == "joined" and links[3].state == "joined")
+	links[0].remove(left[0])
+	# The same friend again, with a new game.
+	var again = Link.new(net.wire("82.7.0.2", "192.168.9.9", "home"), how)
+	again.call_to(it.key, [])
+	links[2] = again
+	finders[2] = Finder.new(again, [net.place()], it, false, how, func(): return [again.outside_ip, again.outside_port] if again.outside_ip != "" else [])
+	check("...and there is room again, with the same code", run.call([0, 1, 2, 3], 15000, func(): return again.state == "joined"), again.state)
 
 
 func test_messages_on_a_bad_line() -> void:
@@ -248,43 +307,46 @@ func test_messages_on_a_bad_line() -> void:
 	net.jitter = 80
 	net.loss = 0.25
 	net.doubled = 0.1
-	var links := _pair(net)
-	check("they meet although every fourth packet is lost", _both_in(links))
+	var links := _group(net)
+	check("they meet although every fourth packet is lost", _all_in(links))
+	var ends := [links[0].peers[0], links[1].peers[0]]
 	var noise := PackedByteArray()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	for i in 90000:
 		noise.append(rng.randi() & 255)
 	for n in 60:
-		links[0].say({"t": "n", "n": n, "more": noise if n == 30 else null})
-		links[1].say({"t": "n", "n": 100 + n})
-	var took := _run_links(net, links, 60000, func(): return links[0].inbox.size() >= 60 and links[1].inbox.size() >= 60)
-	check("all messages arrive", took >= 0, links.map(func(l): return l.inbox.size()))
-	check("once each and in order", links[1].inbox.map(func(m): return m.n) == range(60) and links[0].inbox.map(func(m): return m.n) == range(100, 160))
-	check("a large one is whole", links[1].inbox.size() > 30 and links[1].inbox[30].more == noise)
-	check("the ping is about right", links[0].ping_ms > 100 and links[0].ping_ms < 260, links[0].ping_ms)
+		ends[0].say({"t": "n", "n": n, "more": noise if n == 30 else null})
+		ends[1].say({"t": "n", "n": 100 + n})
+	var took := _run_links(net, links, 60000, func(): return ends[0].inbox.size() >= 60 and ends[1].inbox.size() >= 60)
+	check("all messages arrive", took >= 0, ends.map(func(l): return l.inbox.size()))
+	check("once each and in order", ends[1].inbox.map(func(m): return m.n) == range(60) and ends[0].inbox.map(func(m): return m.n) == range(100, 160))
+	check("a large one is whole", ends[1].inbox.size() > 30 and ends[1].inbox[30].more == noise)
+	check("the ping is about right", ends[0].ping_ms > 100 and ends[0].ping_ms < 260, ends[0].ping_ms)
 
 
 func test_endings() -> void:
 	var net = FakeNet.new(2)
 	net.delay = 20
-	var links := _pair(net)
+	var links := _group(net)
 	links[0].close()
 	_run_links(net, links, 300)
 	check("whoever is left is told at once", links[1].state == "lost" and links[1].why == "left", [links[1].state, links[1].why])
-	links = _pair(FakeNet.new(2))
+	links = _group(FakeNet.new(2))
 	var other = links[0].wire.net
 	other.cut = true
 	_run_links(other, links, int(how.silent_ms) - 500)
-	check("silence is borne for a while", _both_in(links))
-	check("and can be shown", links[0].quiet_for() > 5000, links[0].quiet_for())
+	check("silence is borne for a while", _all_in(links))
+	check("and can be shown", links[0].peers[0].quiet_for() > 5000, links[0].peers[0].quiet_for())
 	_run_links(other, links, 1500)
-	check("then the other one counts as gone", links.all(func(l): return l.state == "lost" and l.why == "silent"))
+	check("then the other one counts as gone", links[1].state == "lost" and links[1].why == "silent" and links[0].peers[0].state == "lost" and links[0].peers[0].why == "silent")
+	check("but the host waits for others", links[0].state == "open", links[0].state)
 
 
 func test_rubbish_from_outside() -> void:
 	var net = FakeNet.new(2)
-	var links := _pair(net)
+	var links := _group(net)
+	var end = links[0].peers[0]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for i in 4000:
@@ -292,23 +354,23 @@ func test_rubbish_from_outside() -> void:
 		for k in rng.randi() % 60:
 			b.append(rng.randi() & 255)
 		if i % 4 == 0:
-			b = Link._packet(rng.randi() % 12, links[0]._key, b)
+			b = Packet.make(rng.randi() % 12, links[0]._key, b)
 		elif i % 4 == 1:
 			# The worst case: somebody who knows the session.
-			b = Link._packet(rng.randi() % 9, links[0]._session, b)
+			b = Packet.make(rng.randi() % 9, end.session, b)
 		elif i % 4 == 2:
 			b = PackedByteArray([1, 1]) + b
 		links[0]._hear("66.6.6.6", 666, b, net.time)
-	links[0].ip = "82.0.0.2"
-	links[0].port = 47601
-	links[0].say({"t": "still"})
-	check("4000 packets of rubbish break nothing", links[0].state == "joined", links[0].state)
-	links[0].inbox.clear()
+	end.ip = "82.0.0.2"
+	end.port = 47601
+	end.say({"t": "still"})
+	check("4000 packets of rubbish break nothing", end.state == "joined" and links[0].peers.size() == 1, end.state)
+	end.inbox.clear()
 	for bad in [var_to_bytes([1, 2]), var_to_bytes("x"), var_to_bytes({"t": 5})]:
-		var all := Link._word(bad.size())
+		var all := Packet.word(bad.size())
 		all.append_array(bad.compress(FileAccess.COMPRESSION_ZSTD))
-		links[0]._open_message(all)
-	check("and what is no message is not taken for one", links[0].inbox.is_empty(), links[0].inbox)
+		end._open_message(all)
+	check("and what is no message is not taken for one", end.inbox.is_empty(), end.inbox)
 
 
 # --- Matches ---
@@ -323,9 +385,9 @@ class Masher:
 
 	func think(world):
 		if rng.randf() < 0.22:
-			# Mostly toward the other one, or there would be little to see.
-			var me = world.fighters[rng.seed % 2]
-			var toward: float = 1.0 if world.fighters[1 - me.index].x > me.x else -1.0
+			# Mostly toward another one, or there would be little to see.
+			var me = world.fighters[rng.seed % world.fighters.size()]
+			var toward: float = 1.0 if world.fighters[(me.index + 1) % world.fighters.size()].x > me.x else -1.0
 			pad = Pad.make(toward if rng.randf() < 0.5 else rng.randf_range(-1, 1), rng.randf_range(-1, 1) if rng.randf() < 0.5 else 0.0)
 			for b in [[0.25, Pad.JUMP_X], [0.15, Pad.SHIELD_R], [0.4, Pad.ATTACK], [0.25, Pad.SPECIAL], [0.1, Pad.GRAB]]:
 				if rng.randf() < b[0]:
@@ -348,19 +410,29 @@ func _new_match(pair: Array, stage: String, rules := RULES):
 	return world
 
 
-## Two games play this many frames against each other. Each side is played by a computer player who sees his own screen,
-## guesses and all. Then a third game without any network plays the same inputs: all three must be the same.
-func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], stage := "springs", delays := [2, 2], late := 0, middle := Callable()) -> Dictionary:
+## Two to four games play this many frames against each other. Each side is played by a computer player who sees his own
+## screen, guesses and all. Then another game without any network plays the same inputs: all of them must be the same.
+## middle is called on every tick with what is going on, and can drop somebody: {player: tick}
+func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], stage := "springs", delays := [2, 2, 2, 2], late := 0, middle := Callable(), dropped := {}) -> Dictionary:
 	var net = FakeNet.new(weather.get("seed", 21))
-	var links := _pair(net)
+	var count: int = pair.size()
+	var links := _group(net, count)
 	for key in ["delay", "jitter", "loss", "doubled"]:
 		net.set(key, weather.get(key, 0.0))
+	net.far = weather.get("far", {})
+	# The host's end of every line, by player.
+	var lines := [null]
+	for i in range(1, count):
+		lines.append(links[0].peers[links[0].peers.find_custom(func(p): return p.id == links[i].my_id)])
 	var games := []
-	for i in 2:
+	var largest := [0]
+	for i in count:
 		var world = _new_match(pair, stage)
-		var link = links[i]
+		var send := func(to: int, b: PackedByteArray):
+			largest[0] = maxi(largest[0], b.size())
+			(lines[to] if i == 0 else links[i].peers[0]).cast(b)
 		games.append({"world": world, "cpu": Cpu.new(i, 9, 40 + i), "real": {}, "prints": {},
-			"roll": Rollback.new(world, how, i, 1, delays[i], func(b): link.cast(b))})
+			"roll": Rollback.new(world, how, i, 1, delays[i], send)})
 		var g: Dictionary = games[i]
 		g.replay = Replay.new()
 		g.shown = []
@@ -372,44 +444,61 @@ func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], s
 			g.prints[f_] = world.state_hash() if f_ % 15 == 0 else 0
 	var ticks := 0
 	var most_apart := 0
-	while (games[0].world.frame < frames_ or games[1].world.frame < frames_) and ticks < frames_ * 6:
+	var gone_from := {}
+	var here := range(count)
+	while here.any(func(i): return games[i].world.frame < frames_) and ticks < frames_ * 6:
 		ticks += 1
 		net.pass_time(17 if ticks % 3 else 16)
-		for i in 2:
+		for i in dropped:
+			if ticks == dropped[i]:
+				here.erase(i)
+				games[0].roll.drop(i)
+				gone_from[i] = games[0].roll.known_of[i] + 1
+		for i in here:
 			links[i].tick()
 			var g: Dictionary = games[i]
-			g.roll.ping_ms = links[i].ping_ms
-			for b in links[i].casts:
-				g.roll.hear(b)
-			links[i].casts.clear()
+			for k in range(1, count) if i == 0 else [0]:
+				var line = lines[k] if i == 0 else links[i].peers[0]
+				g.roll.pings[k] = line.ping_ms
+				for b in line.casts:
+					g.roll.hear(k, b)
+				line.casts.clear()
+				for m in line.inbox:
+					if m.t == "mend":
+						g.roll.mend(m)
+				line.inbox.clear()
 			if i == 1 and ticks <= late:
 				continue
 			if g.roll.tick(func(): return g.cpu.think(g.world)):
 				g.shown.append_array(g.replay.take(g.roll.known).map(func(e): return [g.world.frame, Replay.key_of(e)]))
 			if g.roll.is_split and i == 0:
-				links[0].say(g.roll.mend_message())
-			for m in links[i].inbox:
-				if m.t == "mend":
-					g.roll.mend(m)
-			links[i].inbox.clear()
+				var how_it_is: Dictionary = g.roll.mend_message()
+				for k in range(1, count):
+					lines[k].say(how_it_is)
 		if middle.is_valid():
 			middle.call(ticks, games, net)
 		if ticks > 200:
-			most_apart = maxi(most_apart, absi(games[0].world.frame - games[1].world.frame))
-	var until: int = mini(mini(games[0].roll.known, games[1].roll.known), mini(games[0].world.frame, games[1].world.frame))
+			var at := here.map(func(i): return games[i].world.frame)
+			most_apart = maxi(most_apart, at.max() - at.min())
+	games = here.map(func(i): return games[i]) if gone_from.is_empty() else games
+	var until: int = here.map(func(i): return mini(games[i].roll.known, games[i].world.frame)).min()
 	var plain = _new_match(pair, stage)
 	var truth := []
 	var same := 0
 	var differ := 0
 	for f_ in range(1, until + 1):
-		plain.step([Rollback.unpack(games[0].real[f_]), Rollback.unpack(games[1].real[f_])])
+		plain.step(range(count).map(func(i):
+			var p = Rollback.unpack(games[i].real[f_]) if f_ < gone_from.get(i, 1 << 30) else Pad.new()
+			p.buttons |= Pad.GONE if f_ >= gone_from.get(i, 1 << 30) else 0
+			return p))
 		truth.append_array(plain.events.map(func(e): return [f_, Replay.key_of(e)]))
 		if f_ % 15 == 0:
 			var p: int = plain.state_hash()
-			var ok: bool = p == games[0].prints[f_] and p == games[1].prints[f_]
+			var ok: bool = here.all(func(i): return games[i].prints[f_] == p)
 			same += int(ok)
 			differ += int(not ok)
-	return {"truth": truth, "until": until, "same": same, "differ": differ, "ticks": ticks, "apart": most_apart, "rolls": games.map(func(g): return g.roll), "games": games, "net": net}
+	var staying := here.map(func(i): return games[i].roll)
+	return {"truth": truth, "until": until, "same": same, "differ": differ, "ticks": ticks, "apart": most_apart, "rolls": staying, "games": games, "net": net, "plain": plain, "largest": largest[0]}
 
 
 func _tell(what: String, r: Dictionary) -> void:
@@ -419,7 +508,7 @@ func _tell(what: String, r: Dictionary) -> void:
 
 func _judge(what: String, r: Dictionary, frames_: int) -> void:
 	_tell(what, r)
-	check("%s: both games and a third without a network are the same" % what, r.differ == 0 and r.same >= frames_ / 15 - 2, [r.same, r.differ])
+	check("%s: all games and another without a network are the same" % what, r.differ == 0 and r.same >= frames_ / 15 - 2, [r.same, r.differ])
 
 
 
@@ -478,6 +567,8 @@ func test_a_break_in_the_line() -> void:
 	var stood := [0]
 	var r := _play_online({"delay": 25}, 390, ["flak", "yuzu"], "springs", [2, 2], 0, func(ticks: int, games: Array, net):
 		net.cut = ticks >= 150 and ticks < 210
+		if ticks == 200:
+			check("...and knows whom it waits for", games[0].roll.stood > 30 and games[0].roll.late_ones() == [1], [games[0].roll.stood, games[0].roll.late_ones()])
 		if ticks == 205:
 			stood[0] = games[0].world.frame - games[0].roll.known)
 	_judge("nothing for a second", r, 390)
@@ -503,6 +594,108 @@ func test_mending() -> void:
 	check("after that both are the same again", late[0] == late[1], late)
 
 
+# --- With three and four ---
+
+const FOUR := ["flak", "halvard", "talon", "yuzu"]
+
+
+func test_four_on_a_good_line() -> void:
+	var r := _play_online({"delay": 15, "jitter": 3}, 390, FOUR, "airstrip")
+	_judge("four, 30 ms to the host", r, 390)
+	check("hardly anything is played again", r.rolls.all(func(x): return x.deepest <= 3), r.rolls.map(func(x): return x.deepest))
+	check("nobody ever waits", r.rolls.all(func(x): return x.stalled == 0), r.rolls.map(func(x): return x.stalled))
+	check("it runs at full speed", r.ticks < 400, r.ticks)
+
+
+func test_four_on_different_lines() -> void:
+	# One is next door, one in the same country, one further off.
+	var r := _play_online({"delay": 5, "jitter": 12, "loss": 0.03, "far": {"82.0.0.2": 5.0, "83.0.0.3": 25.0, "84.0.0.4": 55.0}}, 390, FOUR, "rooftop", [3, 2, 2, 3])
+	_judge("four, 20, 60 and 120 ms to the host", r, 390)
+	check("it runs at nearly full speed", r.ticks < 390 * 1.04 + 10, r.ticks)
+	check("all of them run together", r.apart <= 4, r.apart)
+	check("every packet is small enough to stay in one piece", r.largest < 1200, r.largest)
+
+
+func test_three_on_a_bad_line() -> void:
+	var r := _play_online({"delay": 50, "jitter": 35, "loss": 0.12, "doubled": 0.05}, 390, ["yuzu", "halvard", "yuzu"], "springs", [3, 3, 3])
+	_judge("three, 100 to 170 ms to the host, every eighth packet lost", r, 390)
+	check("never further back than allowed", r.rolls.all(func(x): return x.deepest <= int(how.most_rollback_frames)), r.rolls.map(func(x): return x.deepest))
+	check("no packet gets too large", r.largest < 1200, r.largest)
+
+
+func test_four_begin_at_different_times() -> void:
+	var r := _play_online({"delay": 30, "jitter": 5}, 390, FOUR, "springs", [2, 0, 5, 3], 25)
+	_judge("one of four starts 25 frames late", r, 390)
+	var at: Array = r.games.map(func(g): return g.world.frame)
+	check("they end up side by side", at.max() - at.min() <= 3, at)
+
+
+func test_one_of_four_leaves() -> void:
+	var r := _play_online({"delay": 35, "jitter": 15, "loss": 0.05}, 390, FOUR, "airstrip", [2, 2, 2, 2], 0, Callable(), {2: 200})
+	_judge("one of four leaves in the middle", r, 390)
+	var v = r.plain.versus
+	check("he is out, and the others play on", v.quit == [false, false, true, false] and v.places == [0, 0, 4, 0] and v.phase == "play", [v.quit, v.places])
+	check("...in every game", r.rolls.all(func(x): return x.world.versus.places == [0, 0, 4, 0]), r.rolls.map(func(x): return x.world.versus.places))
+	check("...without a break", r.ticks < 390 * 1.04 + 12, r.ticks)
+	for i in 3:
+		var shown: Array = r.games[[0, 1, 3][i]].shown.filter(func(e): return e[1].begins_with("quit"))
+		check("...and that is seen once by player %d" % ([0, 1, 3][i] + 1), shown.size() == 1, shown)
+
+
+func test_one_of_four_is_cut_off() -> void:
+	# For a second nothing gets through to him. Then he is given up, and after that another one.
+	var stood := [0, 0]
+	var r := _play_online({"delay": 25}, 390, FOUR, "springs", [2, 2, 2, 2], 0, func(ticks: int, games: Array, net):
+		net.cut_off = ["82.0.0.2"] if ticks >= 150 else []
+		if ticks == 205:
+			stood[0] = games[0].world.frame - games[0].roll.known
+			stood[1] = games[3].world.frame - games[3].roll.known
+			check("everybody knows whom they wait for", games[0].roll.late_ones() == [1] and games[2].roll.late_ones() == [1] and games[3].roll.late_ones() == [1], games.map(func(g): return g.roll.late_ones())), {1: 210, 3: 300})
+	_judge("one is cut off, later another one leaves", r, 390)
+	check("all of them stood still until he was given up", stood == [8, 8], stood)
+	check("two play on", r.plain.versus.places == [0, 4, 0, 3], r.plain.versus.places)
+
+
+func test_mending_four() -> void:
+	var r := _play_online({"delay": 35, "jitter": 10, "loss": 0.05}, 390, FOUR, "springs", [2, 2, 2, 2], 0, func(ticks: int, games: Array, _net):
+		if ticks == 120:
+			games[2].world.fighters[0].percent += 7.0
+			var pictures: Dictionary = games[2].roll._pictures
+			for f_ in pictures:
+				pictures[f_] = games[2].roll._keeper.save()
+				pictures[f_][0][0] = f_)
+	_tell("mended, four", r)
+	check("if one of four games differs, it is mended once for all", r.rolls.all(func(x): return x.epoch == 1), r.rolls.map(func(x): return x.epoch))
+	var late: Array = r.games.map(func(g): return g.prints.get(375, 1))
+	check("after that all are the same again", late.all(func(p): return p == late[0] and p != 1), late)
+
+
+func test_nobody_speaks_for_others() -> void:
+	var worlds := range(3).map(func(_i): return _new_match(FOUR.slice(0, 3), "airstrip"))
+	var got := {}
+	var rolls := range(3).map(func(i): return Rollback.new(worlds[i], how, i, 1, 2, func(to, b): got[[i, to]] = b))
+	for r in rolls:
+		r.tick(func(): return Pad.make(1, 0))
+	check("the host tells both others, and these only him", got.keys().size() == 4 and got.has([0, 1]) and got.has([0, 2]) and got.has([1, 0]) and got.has([2, 0]), got.keys())
+	rolls[0].hear(2, got[[1, 0]])
+	check("a guest cannot give another one's inputs", rolls[0].known_of[1] == 0 and rolls[0].known_of[2] == 0, rolls[0].known_of)
+	rolls[0].hear(1, got[[1, 0]])
+	check("...only his own", rolls[0].known_of[1] == 3 and rolls[0].known_of[2] == 0, rolls[0].known_of)
+	rolls[0].tick(func(): return Pad.new())
+	rolls[2].hear(0, got[[0, 2]])
+	check("the host passes them on", rolls[2].known_of[1] == 3 and rolls[2].known_of[0] >= 3, rolls[2].known_of)
+	rolls[2].hear(1, got[[0, 2]])
+	check("nobody is heard who is not talked to", not rolls[2]._talks.has(1))
+	check("the host knows that not all has got through yet", not rolls[0].is_all_told())
+	for i in 3:
+		for to in [1, 2]:
+			rolls[to].hear(0, got[[0, to]])
+			rolls[to].tell()
+			rolls[0].hear(to, got[[to, 0]])
+		rolls[0].tell()
+	check("...and when it has", rolls[0].is_all_told() and rolls[1].is_all_told())
+
+
 func test_false_inputs() -> void:
 	var p = Rollback.unpack(0xFFFFFFFFFFFFFF)
 	check("a stick goes no further than it can", absi(p.sx) <= 80 and absi(p.sy) <= 80 and p.cx <= 80 and p.cy <= 80 and p.sx * p.sx + p.sy * p.sy <= 82 * 82, [p.sx, p.sy])
@@ -515,20 +708,24 @@ func test_false_inputs() -> void:
 			check("a real input comes through unchanged", false, [q.sx, q.sy, z.sx, z.sy])
 			return
 	check("a real input comes through unchanged", true)
-	var world = _new_match(["flak", "yuzu"], "airstrip")
-	var roll = Rollback.new(world, how, 0, 1, 2, func(_b): pass)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	for i in 3000:
-		var b := PackedByteArray([1])
-		for k in 25 + 5 * (rng.randi() % 3):
-			b.append(rng.randi() & 255)
-		if i % 2:
-			b.encode_u16(24, (b.size() - 26) / 5)
-		roll.hear(b)
-	for i in 40:
-		roll.tick(func(): return Pad.new())
-	check("rubbish for inputs breaks nothing", world.frame <= roll.known + int(how.most_rollback_frames) and not is_nan(world.fighters[0].x))
+	for who in 2:
+		var world = _new_match(["flak", "yuzu", "talon"], "airstrip")
+		var roll = Rollback.new(world, how, who, 1, 2, func(_to, _b): pass)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		for i in 3000:
+			var b := PackedByteArray([1, 3])
+			var many := rng.randi() % 4
+			for k in Rollback.HEAD - 2 + 12 + 6 + many * 5 + (rng.randi() % 3 if i % 3 == 0 else 0):
+				b.append(rng.randi() & 255)
+			if i % 2:
+				b.encode_u8(Rollback.HEAD + 12, 1 - who)
+				b.encode_u32(Rollback.HEAD + 13, rng.randi() % 5)
+				b.encode_u8(Rollback.HEAD + 17, many)
+			roll.hear(1 - who, b)
+		for i in 40:
+			roll.tick(func(): return Pad.new())
+		check("rubbish for inputs breaks nothing, as player %d" % (who + 1), world.frame <= roll.known + int(how.most_rollback_frames) and not is_nan(world.fighters[0].x) and roll.known_of[1 - who] > 2, roll.known_of)
 
 
 # --- The picture of the game ---

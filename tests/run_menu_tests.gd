@@ -63,6 +63,7 @@ func _run() -> void:
 	await _to_the_end()
 	await _set_of_three()
 	await _two_controllers()
+	await _quick_taps()
 	await _training()
 	await _sounds()
 	await _first_frame_of_a_charge()
@@ -265,6 +266,36 @@ func _two_controllers() -> void:
 	m.pick_fighters("versus")
 	m.act(1, "back")
 	check("B on the right gives the side back to the computer", m.picks[1].source == Menus.CPU, m.picks[1].source)
+
+
+## If the game stutters, a key can go down and up again before the next picture. It counts all the same, and only once.
+func _quick_taps() -> void:
+	main.to_title()
+	m.pick_fighters("versus")
+	await frames(4)
+	var roster: Array = main.data.settings.roster
+	var at: int = roster.find(m.picks[0].id)
+	var tap := func(code: int, ways: Array) -> void:
+		for down in ways:
+			var e := InputEventKey.new()
+			e.physical_keycode = code
+			e.keycode = code
+			e.pressed = down
+			Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	tap.call(KEY_RIGHT, [true, false])
+	await frames(4)
+	check("a tap between two pictures counts", m.picks[0].id == roster[(at + 1) % roster.size()], [roster[at], m.picks[0].id])
+	tap.call(KEY_RIGHT, [true, false, true, false])
+	await frames(4)
+	check("two of them count twice", m.picks[0].id == roster[(at + 3) % roster.size()], [roster[at], m.picks[0].id])
+	tap.call(KEY_RIGHT, [true])
+	m._process(0.8)
+	check("a press that is still held counts once, however long the picture takes", m.picks[0].id == roster[at], [roster[at], m.picks[0].id])
+	await frames(20)
+	tap.call(KEY_RIGHT, [false])
+	await frames(2)
+	check("...and then again and again", m.picks[0].id != roster[at], [roster[at], m.picks[0].id])
 
 
 func _training() -> void:

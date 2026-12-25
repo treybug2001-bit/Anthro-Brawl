@@ -297,7 +297,7 @@ func _rumble() -> void:
 	await frames(2)
 	check("...but not while the computer shows something", orders.is_empty(), orders)
 	main.set_physics_process(true)
-	main.begin_online("airstrip", ["flak", "talon"], [{}, {}], 1)
+	main.begin_online("airstrip", ["flak", "talon"], [{}, {}], 1, [0, 0])
 	main.set_physics_process(false)
 	main.devices.set("seats", [[], [0]])
 	calm()

@@ -223,7 +223,7 @@ func tick() -> void:
 				if main.world.fighters[e.fighter].move.get("rush", {}).has("aim_clip"):
 					_spawn("blaze", at, 11.0, 16)
 					_spawn("heavy", at, 8.0, 9)
-			"vanish_out":
+			"vanish_out", "quit":
 				_puff(at, e.radius, 42, 1.0, 0.8)
 			"vanish_in":
 				# Behind him, so that he steps out of it.

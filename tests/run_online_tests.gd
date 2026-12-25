@@ -89,7 +89,7 @@ func until(what: String, is_so: Callable, seconds := 8.0) -> bool:
 	while not is_so.call() and Time.get_ticks_msec() < end:
 		await physics_frame
 	var ok: bool = is_so.call()
-	check(what, ok, [o.state, m.screen, o.note, "" if o.link == null else o.link.state])
+	check(what, ok, [o.state, m.screen, o.note, "" if o.link == null else o.link.state, m.picks])
 	return ok
 
 
@@ -161,7 +161,7 @@ func _be_host() -> void:
 	if not await until("a friend with the code gets in", func(): return o.state == "lobby", 35.0):
 		OS.kill(other)
 		return
-	check("they have met at the meeting place, and left it", there.said.size() >= 2 and o.finder == null, there.said.size())
+	check("they have met at the meeting place, where the host stays for others", there.said.size() >= 2 and o.finder != null and not o.finder.is_found, there.said.size())
 	check("both choose their fighters now", m.screen == "select" and m.picking_for == "online", m.screen)
 	check("the left one is ours", m.who_is(0) == "YOU" and m.who_is(1) == "FRIEND")
 	# One stock and a hard hit: that is quick.
@@ -181,7 +181,7 @@ func _be_host() -> void:
 	await key(KEY_ENTER)
 	check("the host picks the stage", m.screen == "stage")
 	await frames(12)
-	check("and is still connected", o.link.state == "joined")
+	check("and is still connected", o.link.peers.size() == 1 and o.link.peers[0].state == "joined")
 	while m._stages()[m._stage_at] != "springs":
 		await key(KEY_RIGHT)
 	await key(KEY_ENTER)
@@ -197,10 +197,12 @@ func _be_host() -> void:
 	check("the menu does not stop the match", m.screen == "pause" and main.world.frame > was + 12 and not main.paused, [m.screen, main.world.frame - was])
 	await key(KEY_ESCAPE)
 	await mash(9.0)
-	check("frames were played again", o.roll.rollbacks > 5, o.roll.rollbacks)
+	# The friend's presses go out after one frame already, so they always come too late here.
+	check("frames were played again", o.roll.rollbacks > 20, o.roll.rollbacks)
+	check("our own wait as long as the line asks for", o.roll.delay in [3, 4], o.roll.delay)
 	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)
 	check("sounds are heard", sound_is_fine(), main.sounds.played)
-	print("        rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.link.ping_ms])
+	print("        rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.ping_ms()])
 	# Off the stage, until it is over.
 	var left: int = main.controls.key_code(main.controls.names("keyboard", "left")[0])
 	press(left, true)
@@ -213,9 +215,12 @@ func _be_host() -> void:
 	check("the host waits for the friend", o.wants[0] == "rematch" or o.state != "results")
 	await until("the next match begins when both want it", func(): return o.state == "playing", 10.0)
 	check("the score of the set is kept", main.wins == result[2] and main.wins.max() == 1, main.wins)
-	await until("the friend leaves in the middle, and we are told", func(): return o.state == "off" and m.screen == "online", 12.0)
-	check("in words", o.note == "Your friend has left", o.note)
+	await until("the friend leaves in the middle, and we are back in the lobby", func(): return o.state == "hosting" and m.screen == "lobby", 12.0)
+	check("and are told in words", o.note == "Your friend has left. The lobby is still open", o.note)
 	check("the rules are still ours", main.rules.stocks == 1)
+	check("the code still works", o.finder != null and o.finder.is_open() and o.link.state == "open" and o.link.peers.is_empty())
+	await choose("CLOSE THE LOBBY")
+	check("until we close it", o.state == "off" and m.picks[0].id == "flak" and m.picks[1].source == m.CPU, [o.state, m.picks])
 	await until("the friend's game has said how it went", func(): return FileAccess.file_exists(file) and JSON.parse_string(FileAccess.get_file_as_string(file)) != null)
 	var said = JSON.parse_string(FileAccess.get_file_as_string(file))
 	if said is Dictionary:
@@ -229,6 +234,7 @@ func _be_host() -> void:
 # --- The friend ---
 
 func _be_guest(code: String, file: String) -> void:
+	main.data.settings.online_delay_frames = 1
 	rng.seed = 8
 	await choose("ONLINE")
 	await choose("JOIN WITH A CODE")
@@ -280,7 +286,7 @@ func _be_guest(code: String, file: String) -> void:
 	await until("the count is over", func(): return main.world.versus.phase == "play")
 	await mash(10.0)
 	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)
-	var line := "rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.link.ping_ms]
+	var line := "rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.ping_ms()]
 	await until("the results come up", func(): return m.screen == "results", 20.0)
 	var result := [main.world.versus.winner, main.world.versus.tally, main.wins, main.world.versus.played]
 	await frames(100)

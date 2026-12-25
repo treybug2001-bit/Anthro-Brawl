@@ -333,20 +333,20 @@ func rematch() -> void:
 	_show_panels()
 
 
-## A match against somebody at another computer. habits are the options each player brings along, me is our side.
+## A match against others at their own computers. habits are the options each player brings along, me is our side.
 ## From here on view/online.gd moves the world.
-func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn := [0, 0]) -> void:
+func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn: Array) -> void:
 	mode = "versus"
-	# Both have to play by the numbers in the files, whatever was tried out in the value editor.
+	# All have to play by the numbers in the files, whatever was tried out in the value editor.
 	data.load_play()
 	_new_field(stage)
-	_start_match([{"id": fighters[0], "source": Menus.AWAY, "color": worn[0]}, {"id": fighters[1], "source": Menus.AWAY, "color": worn[1]}], rules)
-	player_names = ["", ""]
-	for i in 2:
+	_start_match(range(fighters.size()).map(func(i): return {"id": fighters[i], "source": Menus.AWAY, "color": worn[i]}), rules)
+	player_names = []
+	var seats := []
+	for i in fighters.size():
 		world.fighters[i].habits = habits[i]
-		player_names[i] = "YOU" if i == me else "FRIEND"
-	var seats := [[], []]
-	seats[me] = [Menus.KEYS] + Input.get_connected_joypads()
+		player_names.append("YOU" if i == me else "FRIEND" if fighters.size() == 2 else "P%d" % (i + 1))
+		seats.append([Menus.KEYS] + Input.get_connected_joypads() if i == me else [])
 	devices.set("seats", seats)
 	match_hud.clear()
 	_show_panels()
@@ -419,9 +419,10 @@ func keep_choices() -> void:
 	var options := {}
 	for key in KEPT_OPTIONS:
 		options[key] = data.settings[key]
-	# As a guest online we play by somebody else's rules. They are not ours to keep.
-	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.me == 0 else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
-		"fighters": menus.everyone().map(func(p): return p.id), "colors": menus.everyone().map(func(p): return p.color), "levels": menus.everyone().map(func(p): return p.level), "many": menus.many,
+	# As a guest online we play by somebody else's rules, and friends sit on the other seats. They are not ours to keep.
+	var all: Array = online.own_picks() if online.is_on() else menus.everyone()
+	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.is_host() else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
+		"fighters": all.map(func(p): return p.id), "colors": all.map(func(p): return p.color), "levels": all.map(func(p): return p.level), "many": menus.many,
 		"lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
 
 

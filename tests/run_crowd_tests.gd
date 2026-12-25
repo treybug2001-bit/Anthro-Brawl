@@ -417,3 +417,65 @@ func test_a_computer_minds_who_attacks_it() -> void:
 				blocked += 1
 				break
 	check("it blocks somebody it was not looking for", blocked >= 3, blocked)
+
+
+# --- Somebody goes home, see net/rollback.gd ---
+
+func gone_pad():
+	var p = Pad.new()
+	p.buttons = Pad.GONE
+	return p
+
+
+func test_going_home() -> void:
+	start(IDS)
+	run(1, [null, gone_pad()])
+	check("whoever goes home is out at once, with all his stocks", v.stocks == [3, 0, 3, 3] and v.places == [0, 4, 0, 0] and all[1].state == "gone", [v.stocks, v.places, all[1].state])
+	check("...which nobody gets anything for", v.tally.all(func(t): return t.kos == 0 and t.falls == 0 and t.selfs == 0), v.tally)
+	check("...and is told", w.events.any(func(e): return e.type == "quit" and e.fighter == 1) and w.events.any(func(e): return e.type == "beaten" and e.place == 4), w.events)
+	run(200, [null, gone_pad()])
+	check("he does not come back", all[1].state == "gone" and v.phase == "play", all[1].state)
+	run(1, [null, gone_pad(), gone_pad()])
+	check("the next one is third", v.places == [0, 4, 3, 0], v.places)
+	run(1, [null, gone_pad(), gone_pad(), gone_pad()])
+	check("the one who stays wins", v.phase == "over" and v.winner == 0 and v.places == [1, 4, 3, 2] and v.ended_by == "left", [v.phase, v.places, v.ended_by])
+
+
+func test_going_home_at_odd_times() -> void:
+	start(IDS.slice(0, 3), {}, "airstrip", false)
+	run(5, [null, null, gone_pad()])
+	check("also during the count", v.places == [0, 0, 3] and v.phase == "count", [v.places, v.phase])
+	run(200)
+	check("...which goes on", v.phase == "play", v.phase)
+	start(IDS.slice(0, 3), {"stocks": 0, "minutes": 5})
+	run(1, [null, gone_pad()])
+	check("also in an endless match", v.places == [0, 3, 0] and v.phase == "play" and v.is_beaten(1) and not v.is_beaten(0), v.places)
+	run(200, [null, gone_pad()])
+	check("...and does not come back there either", all[1].state == "gone", all[1].state)
+	start(IDS.slice(0, 3))
+	stand(all[0], 0.0)
+	stand(all[1], 9.0, -1)
+	stand(all[2], -60.0)
+	run(30, [Pad.make(0, 0, Pad.GRAB)])
+	check("a hold for the next one", all[0].holding == 1 and all[1].held_by == 0, [all[0].state, all[1].state])
+	run(3, [null, gone_pad()])
+	check("whoever held him lets go", all[0].holding == -1 and all[1].held_by == -1 and all[1].state == "gone", [all[0].state, all[1].state])
+	run(60)
+	check("...and can move again", all[0].state == "wait", all[0].state)
+	start(IDS.slice(0, 3))
+	stand(all[0], 0.0)
+	stand(all[1], 9.0, -1)
+	run(30, [Pad.make(0, 0, Pad.GRAB)])
+	run(3, [gone_pad()])
+	check("whoever is held by somebody who goes is free", all[1].held_by == -1 and all[1].state != "grabbed", all[1].state)
+	start(IDS.slice(0, 3), {"stocks": 1})
+	for q in [all[0], all[1]]:
+		q._leave_ground()
+		q._set_state("fall", 0)
+		q.x = w.blast.right + 5.0
+		q.y = 20.0
+	run(1, [null, null, gone_pad()])
+	check("if the last ones fall in the frame in which another one leaves, they play for it", v.sudden and v.places == [0, 0, 3], [v.places, v.sudden])
+	start(IDS.slice(0, 2))
+	run(1, [gone_pad(), gone_pad()])
+	check("if everybody goes at once there is still a winner", v.phase == "over" and v.winner == 0, [v.phase, v.winner])

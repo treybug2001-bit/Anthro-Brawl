@@ -16,6 +16,9 @@ var doubled := 0.0
 var rng := RandomNumberGenerator.new()
 ## Nothing gets through while this is set.
 var cut := false
+## Homes that are further away than others: {home: more delay, in milliseconds}. And those nothing gets through to.
+var far := {}
+var cut_off: Array = []
 var sent := 0
 ## The meeting place cannot be reached, or loses what is said.
 var is_place_shut := false
@@ -57,10 +60,10 @@ func pass_time(ms: int) -> void:
 
 func _post(from_ip: String, from_port: int, to_ip: String, to_port: int, bytes: PackedByteArray) -> void:
 	sent += 1
-	if cut or rng.randf() < loss:
+	if cut or from_ip in cut_off or to_ip in cut_off or rng.randf() < loss:
 		return
 	for i in 1 + int(rng.randf() < doubled):
-		_flying.append({"at": time + delay + rng.randf() * jitter, "from": from_ip, "from_port": from_port, "to": to_ip, "to_port": to_port, "bytes": bytes})
+		_flying.append({"at": time + delay + far.get(from_ip, 0.0) + far.get(to_ip, 0.0) + rng.randf() * jitter, "from": from_ip, "from_port": from_port, "to": to_ip, "to_port": to_port, "bytes": bytes})
 
 
 func _deliver() -> void:

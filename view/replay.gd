@@ -3,7 +3,7 @@ extends RefCounted
 ## on about the same frame has been shown already, and only what is new is let through. Knockouts and the end of a
 ## match cannot be taken back once they are on screen, so those wait until the frame is certain.
 
-const CERTAIN := ["ko", "stock", "revive", "time", "sudden", "game"]
+const CERTAIN := ["ko", "stock", "revive", "time", "sudden", "game", "beaten", "quit"]
 ## The same thing may move by this many frames when it is played again.
 const ABOUT := 3
 const KEPT := 40

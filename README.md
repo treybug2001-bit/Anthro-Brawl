@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
-for two to four against friends next to you or the computer, or against one friend far away, nine short lessons for beginners,
-a training mode with a dummy and every number on screen, and music for every stage.
+for two to four against friends next to you or the computer, or against up to three friends far away, nine short lessons for
+beginners, a training mode with a dummy and every number on screen, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -54,29 +54,37 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 ## Online
 
-- **Host:** Online, Make a lobby. You get a code of five letters and digits. Tell it to your friend, or copy and send it.
-- **Friend:** Online, Join with a code. Type it on the keyboard and press Enter, paste it with Ctrl+V, or pick the letters with a controller.
-  Then both of you choose a fighter, and the host picks the rules and the stage.
-- A code works until the lobby is closed. Codes have no O, 0, I or 1. Whoever has the code can join and then knows the internet address of
-  your home, so only give it to people you trust.
+- **Host:** Online, Make a lobby. You get a code of five letters and digits. Give the same one to up to three friends.
+- **Friends:** Online, Join with a code. Type it on the keyboard and press Enter, paste it with Ctrl+V, or pick the letters with a controller.
+  Then everybody chooses a fighter, and the host picks the rules and the stage. You can begin with two, three or four.
+- **The lobby stays open** until the host closes it. The code is also at the top left of the fighter select, and E or the right trigger copies it.
+  Friends can join, leave and come back. Whoever comes in during a match waits, and gets a seat when the others go back to change fighters.
+- **If a friend leaves in the middle of a match,** his fighter is out and the others play on. If the host leaves, it is over for everybody.
+- Codes have no O, 0, I or 1. Whoever has the code can join and then knows the internet address of the host's home, so only give it to people
+  you trust. Friends do not learn each other's addresses, as they all talk to the host only.
 - **How they find each other:** five letters cannot hold an address. So both games go to [ntfy.sh](https://ntfy.sh), a free public message service, at a
   place worked out from the code. There they tell each other their addresses, locked with the code and not stored. After that the two games talk
   directly, and the match itself never goes over a server. If that service is down, only lobbies in the same house can be found. Another
-  one can be set under `"meeting_places"` in `data/net.json`, also a server of your own (ntfy is open source). Both players need the same one.
+  one can be set under `"meeting_places"` in `data/net.json`, also a server of your own (ntfy is open source). Everybody needs the same one.
 - The first time, Windows asks if the game may use the network. Allow it, or nobody gets in.
-- Both need exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, top right.
+- Everybody needs exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, top right.
 - **If the lobby is found but the games do not connect,** the routers are in the way. Usual ones let both in by themselves. A strict one, as on some
-  mobile networks, may not. Let the other one make the lobby, or use another connection.
+  mobile networks, may not. Let somebody else make the lobby, or use another connection.
+- **With three or four, the one with the best connection should be the host.** Everything goes through his game, so what one friend does
+  reaches another by way of him, and takes as long as both ways together.
 - The game asks the host's router to open one port (UPnP) while the lobby is open. `"open_router": false` in `data/net.json` stops that.
-- Your own presses take effect after 1 to 4 frames, depending on the ping. Online, Input delay sets it by hand. Your friend's are guessed until they
+- Your own presses take effect after 1 to 5 frames, depending on the ping. Online, Input delay sets it by hand. Your friends' are guessed until they
   arrive, and if the guess was wrong the last frames are played again, up to 8 of them. That is rollback.
-- The menu does not pause an online match. If the connection breaks for 9 seconds, the match is over.
-- To try it alone, start the game twice on one computer, make a lobby in one and join in the other. Keys go to the window in front.
+- The menu does not pause an online match. If the connection to a friend breaks, the match stands still for him: 9 seconds with two players, 5 with more.
+  Then he counts as gone.
+- To try it alone, start the game two to four times on one computer, make a lobby in one and join in the others. Keys go to the window in front.
 
-How it works, for changing it: `net/code.gd` makes the codes, `net/finder.gd` brings the two games together at a meeting place (`net/meeting.gd`),
-`net/link.gd` makes and keeps the line between them, `net/rollback.gd` guesses and plays again, `sim/keeper.gd` keeps and restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and
-`view/online.gd` runs lobby and matches. Twice a second both games compare a fingerprint of the match. Should they ever differ, the host's version
-counts and is sent over. For that to work, the simulation may only depend on its own state and the two pads: no `randf()`, no clock, no views.
+How it works, for changing it: `net/code.gd` makes the codes, `net/finder.gd` brings the games together at a meeting place (`net/meeting.gd`),
+`net/link.gd` lets friends in and `net/peer.gd` keeps the line to each of them, `net/rollback.gd` guesses and plays again, `sim/keeper.gd` keeps and
+restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and `view/online.gd` runs lobby and matches. The host is in
+the middle: he passes everybody's inputs on to the others, and presses "gone" (`Pad.GONE`) for whoever has left, so that he goes out on the same frame
+in every game. Twice a second the games compare a fingerprint of the match. Should they ever differ, the host's version counts and is sent over. For
+that to work, the simulation may only depend on its own state and the pads: no `randf()`, no clock, no views.
 
 ## Stages
 
@@ -148,7 +156,7 @@ counts and is sent over. For that to work, the simulation may only depend on its
 |---|---|
 | `data/` | Every number: characters, moves, shared rules, state table, animation table, stage, settings |
 | `sim/` | The 60 Hz simulation. No nodes, no delta time, no engine physics |
-| `net/` | Codes, finding the other game, the connection between the two, and rollback |
+| `net/` | Codes, finding the other games, the connections between them, and rollback |
 | `view/` | 3D drawing, camera, device input, menus, online lobby, debug tools. Reads the simulation, never drives it |
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`). His other colors are the `.webp` files |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
@@ -194,12 +202,14 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_combo_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_net_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd -- crash
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
 `run_net_tests.gd` plays over a pretended internet with delay, loss and routers. `run_online_tests.gd` starts a second real game by itself
-and plays a match against it. Both bring their own small meeting place, so no test needs the internet.
+and plays a match against it, `run_online_crowd_tests.gd` starts three. All bring their own small meeting place, so no test needs the internet.
 
-Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side. The combo tests take
+Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the online and random ones to run a third of the tests, so the thirds can run side by side. The combo tests take
 two names instead, attacker first: `-- flak halvard`. All sixteen pairs in a row take several minutes.
 
 After changing a move, let the computer play itself (level, seconds, and any number for other matches) and see who wins:
@@ -683,7 +693,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
 **Three and four players**
-- My choices: everyone against everyone, without teams. Online, lessons and training stay as they were, for two.
+- My choices: everyone against everyone, without teams. Lessons and training stay as they were, for two.
 - Four is the limit because the stages, the screen and the four fighters are made for it. No stage got bigger. Where three or four start and come
   back is in `data/stages/*.json` under `crowd`.
 - A knockout belongs to whoever hit the victim last. So does a combo: hits by two different fighters do not count as one.
@@ -703,7 +713,7 @@ Your table gives six values for each of the first three characters. Everything e
 - Trails, claws and other effects keep their colors in every set, so you can always tell whose they are. You asked for Halvard's purple.
 - If several want the same fighter in the same colors, whoever has not picked yet gets the next free set, or else the one further right does.
 - Behind the title the fighters wear any of their sets. In a lesson yours wears what he last fought in.
-- Online, both computers show the same colors.
+- Online, every computer shows the same colors.
 
 **Controls**
 - Escape, the arrows and Enter always work in menus, so no change can lock you out. In menus, attack also says yes and special goes back.
@@ -776,13 +786,19 @@ Your table gives six values for each of the first three characters. Everything e
 **Online** (`data/net.json`)
 - Codes have five letters and digits: 33 million different ones. The friend asks for the lobby at once and then more and more rarely, and hears
   after about 7 seconds that there is none.
-- Two players. The host is on the left, the friend on the right. The host's rules count for both, and your own come back afterwards.
-- Automatic input delay: 1 frame up to 45 ms ping, 2 up to 100, 3 up to 160, else 4. Each side has its own.
+- Two to four players, without computer fighters or teams. The host is player one, the others follow in the order they came. If somebody leaves the
+  select, those after him move up. The host's rules count for all, and your own come back afterwards.
+- Automatic input delay: 1 frame up to 45 ms ping, 2 up to 100, 3 up to 160, 4 up to 300, else 5. Each player has his own. With three or four, what
+  counts is the way to the host and on to the friend who is furthest away.
 - Tap jump and the input buffer stay as each player has set them.
-- When one of you wants other fighters after a match, both go back to the select. A rematch needs both.
+- When one of you wants other fighters after a match, all go back to the select. A rematch needs everybody who is still here.
+- Whoever leaves in a match loses all his stocks at once and gets the next free place from the bottom. In a best of 3 or 5 the others keep their wins.
+- If only the host is left, he is back in his lobby, and the code still works.
+- Somebody who is lost without a word stops the others for 5 seconds at most. With two players it is 9, as there is nobody else to play on.
 - Knockouts, stocks and the end of a match are shown only once they are certain, so none is ever taken back. Hits are shown at once.
-- Tested here: 50 matches of 30 seconds with every fighter, 30 to 280 ms ping and up to 20% loss, and no difference between the two sides. Two real games
-  on this computer played whole matches. A match between two homes, opening a real router, and Windows' question could not be tried.
+- Tested here: matches of two, three and four over a pretended internet with bad lines, friends leaving and lines breaking off, and no difference between
+  the games. Two and four real games on this computer played whole matches. A match between homes, opening a real router, and Windows' question could
+  not be tried.
 - The game was called Platform Fighter Prototype. The new name gives it a new folder for your settings, and they are brought along at the first start.
 
 **Added from other games**
@@ -817,7 +833,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: teams, more than two players online, watching a match online, and finding strangers to play with.
+Not in yet: teams, computer fighters online, watching a match online, and finding strangers to play with.
 
 ## Checklist
 
@@ -863,6 +879,10 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 
 **Online**
 - [ ] Start the game twice on your computer, make a lobby in one, join in the other. Is every step clear?
+- [ ] Start it four times and let all of them in with the same code. Is it clear who sits where and whom you wait for?
+- [ ] Play with three or four, and let one leave in the middle. Do the others play on without trouble?
+- [ ] Let him come back during the match. Does he understand that he has to wait, and does he get in when the host picks Change fighters?
+- [ ] With three or four homes: how does it feel with the best connection as host, and with another one?
 - [ ] Type the code on the keyboard, and once pick it with a controller. Is five letters comfortable?
 - [ ] Then with a friend in another home. Does the code get them in? If not, does it work the other way round?
 - [ ] What ping do you get (top right), and how does it feel? Try other input delays.

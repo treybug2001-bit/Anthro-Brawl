@@ -29,7 +29,7 @@ var sudden := false
 var stocks: Array = []
 ## Who has won, or -1. Only means something once the phase is "over".
 var winner := -1
-## What ended it: "stocks", "time", "sudden death" or "called".
+## What ended it: "stocks", "time", "sudden death", "called" or "left".
 var ended_by := ""
 ## One record per fighter, for the results: {kos, selfs, falls, dealt, best_combo}. falls counts every stock lost.
 var tally: Array = []
@@ -38,6 +38,8 @@ var places: Array = []
 
 ## The players have had enough: whoever is ahead wins on the next frame.
 var called := false
+## Who has gone home in the middle of it, for each fighter.
+var quit: Array = []
 
 ## Who was knocked out on this frame and whose doing it was, until it is judged: [[fighter, by]]
 var _out: Array = []
@@ -53,6 +55,7 @@ func _init(w, how: Dictionary) -> void:
 		stocks.append(int(rules.stocks))
 		tally.append({"kos": 0, "selfs": 0, "falls": 0, "dealt": 0.0, "best_combo": 0})
 		places.append(0)
+		quit.append(false)
 	_line_up(rules.start_percent, still_in())
 
 
@@ -67,7 +70,7 @@ func still_in() -> Array:
 
 ## Out for good, while the others play on.
 func is_beaten(i: int) -> bool:
-	return not endless() and stocks[i] <= 0
+	return quit[i] or not endless() and stocks[i] <= 0
 
 
 ## The marks ("starts") or the places to come back to ("revives") for this many fighters, from left to right.
@@ -107,6 +110,9 @@ func _line_up(percent: float, who: Array) -> void:
 func begin_frame(pads: Array) -> Array:
 	age += 1
 	_out.clear()
+	for i in mini(pads.size(), quit.size()):
+		if pads[i] and pads[i].buttons & Pad.GONE:
+			_go_home(i)
 	if phase == "count":
 		var each: int = c.match_count_frames
 		if age % each == 1 and age < each * 3:
@@ -128,6 +134,21 @@ func knocked_out(i: int) -> void:
 	f.leave_play(_way_back(i))
 
 
+## Nobody plays this one any more. He is out at once, whatever he had left.
+func _go_home(i: int) -> void:
+	if quit[i] or phase == "over":
+		return
+	quit[i] = true
+	if places[i] > 0:
+		return
+	if not endless():
+		stocks[i] = 0
+	var f = world.fighters[i]
+	_tell("quit", {"fighter": i, "x": f.x, "y": f.y + 8.0, "radius": 13.0})
+	f.respawn()
+	f.leave_play(_way_back(i))
+
+
 func _way_back(i: int) -> Vector2:
 	var spots := _spots("revives", world.fighters.size())
 	return Vector2(spots[i % spots.size()][0], spots[i % spots.size()][1])
@@ -142,7 +163,7 @@ func end_frame() -> void:
 		played += 1
 	for o in _out:
 		_lose_stock(o[0], o[1])
-	if not _out.is_empty() and not endless() and _drop_out():
+	if still_in().any(is_beaten) and _drop_out():
 		return
 	for f in world.fighters:
 		if f.state == "gone" and f.state_frame >= int(c.match_gone_frames) and not is_beaten(f.index):
@@ -198,17 +219,24 @@ func points(i: int) -> int:
 
 ## Whoever has lost his last stock comes in behind everyone who is left. Returns true when that was the end of it.
 func _drop_out() -> bool:
-	var beaten := still_in().filter(func(i): return stocks[i] <= 0)
+	var beaten := still_in().filter(is_beaten)
 	var left := places.count(0) - beaten.size()
 	for i in beaten:
 		places[i] = left + 1
+	if left == 0 and beaten.any(func(i): return quit[i]):
+		# The last ones fall together. Whoever stayed until then comes in before those who went home.
+		var stayed := beaten.filter(func(i): return not quit[i])
+		if stayed.is_empty():
+			stayed = [beaten[0]]
+		for i in beaten:
+			places[i] = 1 if i in stayed else 1 + stayed.size()
 	if left > 1:
 		for i in beaten:
 			_tell("beaten", {"fighter": i, "place": places[i]})
 		return false
 	for i in still_in():
 		places[i] = 1
-	_finish("sudden death" if sudden else "stocks")
+	_finish("left" if beaten.all(func(i): return quit[i]) else "sudden death" if sudden else "stocks")
 	return true
 
 
@@ -274,4 +302,4 @@ func _tell(type: String, more: Dictionary) -> void:
 
 
 func snapshot() -> Array:
-	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, rules]
+	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, quit, rules]

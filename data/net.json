@@ -1,5 +1,5 @@
 {
-	"version": 1,
+	"version": 2,
 	"ports": [47600, 47601, 47602, 47603],
 	"address_servers": [["stun.cloudflare.com", 3478], ["stun.l.google.com", 19302]],
 	"open_router": true,
@@ -16,12 +16,13 @@
 	"call_found_ms": 60000,
 	"ping_every_ms": 200,
 	"silent_ms": 9000,
+	"silent_among_many_ms": 5000,
 	"waiting_shown_ms": 700,
 	"most_rollback_frames": 8,
 	"hash_every_frames": 30,
 	"mend_every_ms": 1500,
 	"skip_every_frames": 8,
 	"skip_from_lead": 0.9,
-	"delay_by_ping": [[45, 1], [100, 2], [160, 3], [9999, 4]],
+	"delay_by_ping": [[45, 1], [100, 2], [160, 3], [300, 4], [9999, 5]],
 	"most_delay_frames": 6
 }

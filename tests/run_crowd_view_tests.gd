@@ -245,13 +245,40 @@ func _elsewhere() -> void:
 	check("...and stays that way", m.picks.size() == 2)
 	m.pick_fighters("versus")
 	check("the match is still for three", m.picks.size() == 3)
-	m.meet_online()
-	check("online is for two", m.picks.size() == 2, m.picks.size())
+	_online()
+	check("...which changes nothing here", m.picks.size() == 3 and m.everyone().size() == 4 and m.picks[0].id == "halvard", m.everyone())
+	main.to_title()
+
+
+## Friends far away sit on the other seats for a while. Who really comes and goes is in run_online_crowd_tests.gd.
+func _online() -> void:
+	var o = main.online
+	m.picks[0].id = "halvard"
+	var before: Array = sources()
+	var home: Array = m.everyone().duplicate(true)
+	m.close()
+	o._own = {"rules": main.rules, "picks": home}
+	o.state = "lobby"
+	o.me = 1
+	var seats := ["flak", "yuzu", "talon", "talon"].map(func(id): return {"id": id, "color": 0, "ready": false})
+	m.seat_friends(seats, 0)
+	m.picking_for = "online"
+	check("online everybody has a seat", m.picks.size() == 4 and sources() == [m.AWAY, KEYS, m.AWAY, m.AWAY], sources())
+	check("our fighter comes along to our seat", m.picks[1].id == "halvard" and m.picks[0].id == "flak", m.picks)
+	check("the others are numbered", range(4).map(func(i): return m.who_is(i)) == ["P1", "YOU", "P3", "P4"], range(4).map(func(i): return m.who_is(i)))
+	check("two of a kind look different", m.worn()[2] != m.worn()[3], m.worn())
+	check("what is kept is ours, not theirs", o.own_picks().map(func(p): return p.id)[0] == "halvard" and o.own_picks().size() == 4, o.own_picks())
+	o.me = 2
+	seats.remove_at(3)
+	m.seat_friends(seats, 1)
+	check("somebody goes, we move, and our fighter with us", m.picks.size() == 3 and m.picks[2].id == "halvard" and m.who_is(2) == "YOU", m.picks)
+	check("three friends in words", o.names_of([1, 2, 3], 4) == "P2, P3 and P4" and o.names_of([1], 2, false) == "your friend" and o.names_of([], 4) == "", o.names_of([1, 2, 3], 4))
+	o.state = "off"
+	o.me = 0
+	m.sit_again(home)
 	m.picking_for = "versus"
-	main.to_title()
+	check("afterwards everybody here is back", sources() == before.slice(0, 2), sources())
 	m.pick_fighters("versus")
-	check("...which changes nothing here", m.picks.size() == 3 and m.everyone().size() == 4, m.everyone().size())
-	main.to_title()
 
 
 func _kept() -> void:

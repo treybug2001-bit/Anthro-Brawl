@@ -114,11 +114,14 @@ func _draw_clock() -> void:
 func _draw_line_state() -> void:
 	if not main.online.is_together() or main.online.link == null:
 		return
-	var ms := roundi(main.online.link.ping_ms)
+	var ms: int = main.online.ping_ms()
 	Style.write(self, Vector2(size.x - 14, 26), "%d ms" % ms, 15, Style.GOOD if ms < 90 else Style.GOLD if ms < 170 else Style.HOT, 1.0, 4, Style.plain())
-	if main.online.is_line_quiet():
-		Style.bar(self, Rect2(size.x * 0.5 - 190, 74, 366, 44), Color(Style.DARK, 0.86))
-		Style.write(self, Vector2(size.x * 0.5, 104), "Waiting for your friend", 24, Style.GOLD, 0.5, 4)
+	var late: String = main.online.waits_for()
+	if late != "":
+		var text := "Waiting for " + late
+		var wide := Style.width(text, 24) + 60.0
+		Style.bar(self, Rect2(size.x * 0.5 - wide * 0.5 - 7, 74, wide, 44), Color(Style.DARK, 0.86))
+		Style.write(self, Vector2(size.x * 0.5, 104), text, 24, Style.GOLD, 0.5, 4)
 
 
 ## A small mark over each head, so nobody loses himself. Those of people lie on top of those of computers.
@@ -159,8 +162,9 @@ func _draw_card(on: Control, i: int) -> void:
 	Style.write(on, Vector2(left + Style.width(main.player_names[i], 14) + 7, r.position.y + 17), f.character.name, 14, Style.DIM)
 
 	if v.is_beaten(i) and v.places[i] > 1:
-		Style.write(on, Vector2(left, r.position.y + 57), "OUT", 36, Style.DIM, 0.0, 6)
-		Style.write(on, Vector2(left + Style.width("OUT", 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
+		var word := "LEFT" if v.quit[i] else "OUT"
+		Style.write(on, Vector2(left, r.position.y + 57), word, 36, Style.DIM, 0.0, 6)
+		Style.write(on, Vector2(left + Style.width(word, 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
 	elif f.state != "gone":
 		var p: float = f.percent
 		var hot := clampf(p / 150.0, 0.0, 1.0)

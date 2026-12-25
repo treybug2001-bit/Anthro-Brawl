@@ -9,6 +9,8 @@ const SHIELD_R := 8
 const ATTACK := 16
 const SPECIAL := 32
 const GRAB := 64
+## No button: whoever played this fighter online has gone for good. See sim/versus.gd.
+const GONE := 128
 const JUMP_MASK := JUMP_X | JUMP_Y
 const SHIELD_MASK := SHIELD_L | SHIELD_R
 
