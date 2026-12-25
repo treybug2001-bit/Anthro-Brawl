@@ -22,8 +22,21 @@ var blast: Dictionary
 
 ## What happened this frame, for effects: {type, x, y, ...}. Never read back.
 var events: Array = []
-## The latest hit, measured for the training readout. Never read back.
-var report: Dictionary = {}
+## The latest hit or grab each fighter has taken, measured for the training readout: {victim: record}. Nothing that
+## moves or hits ever reads it back.
+var reports: Dictionary = {}
+var _latest := -1
+## The latest of them all, or nothing. Setting it to {} forgets them all.
+var report: Dictionary:
+	get:
+		return reports.get(_latest, {})
+	set(r):
+		if r.is_empty():
+			reports.clear()
+			_latest = -1
+		else:
+			_latest = r.victim
+			reports[_latest] = r
 ## Settings for fighter 1 as a training dummy. Empty when there is none.
 var training: Dictionary = {}
 ## The match being played, or null in training. See sim/versus.gd.
@@ -125,14 +138,14 @@ func step(pads: Array) -> void:
 		var f = fighters[i]
 		if is_out(f.x, f.y):
 			var at := _exit_point(Vector2(f.prev_x, f.prev_y), Vector2(f.x, f.y))
-			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i})
+			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i, "by": f.owed_to()})
 			if versus:
 				versus.knocked_out(i)
 			else:
 				f.respawn()
 			frozen[i] = false
 	_run_training()
-	_measure_report()
+	_measure_reports()
 	_match_throws()
 	for i in fighters.size():
 		if frozen[i]:
@@ -229,7 +242,7 @@ func _resolve_clashes(frozen: Array) -> void:
 			var gap: float = p.damage_of(met[0].box) - q.damage_of(met[1].box)
 			var freeze := Combat.hitlag(maxf(p.damage_of(met[0].box), q.damage_of(met[1].box)))
 			var middle: Vector2 = (met[0].to + met[1].to) * 0.5
-			events.append({"type": "clash", "x": middle.x, "y": middle.y})
+			events.append({"type": "clash", "x": middle.x, "y": middle.y, "fighters": [i, j]})
 			if absf(gap) <= range_ + Combat.EPS:
 				p.clash(freeze)
 				q.clash(freeze)
@@ -357,7 +370,7 @@ func _land_hit(hit: Dictionary) -> void:
 		events.append({"type": "counter", "x": hit.spot.x, "y": hit.spot.y, "fighter": victim.index})
 		return
 
-	victim.percent = minf(victim.percent + hit.damage, 999.0)
+	_hurt(victim, hit.damage, attacker)
 	if not box.get("flinch", true):
 		# Stings, and that is all: whoever is hit carries on with what they were doing.
 		events.append({"type": "graze", "x": hit.spot.x, "y": hit.spot.y})
@@ -385,12 +398,22 @@ func _land_hit(hit: Dictionary) -> void:
 		angle = rad_to_deg(Vector2(absf(way.x), way.y).angle())
 	var late: int = victim.open_frames
 	var chased: bool = victim.info().get("floored", false)
-	if far and not victim.pending_launch.is_empty() and victim.pending_launch.knockback > kb:
+	if (far or victim.hit_by != attacker.index) and not victim.pending_launch.is_empty() and victim.pending_launch.knockback > kb:
 		# Still frozen from something stronger: this one only adds its damage.
+		if not far:
+			events.append({"type": "graze", "x": hit.spot.x, "y": hit.spot.y})
 		return
+	victim.hit_by = attacker.index
 	victim.take_hit(kb, angle, side, freeze, not far and attacker.move.get("meteor_cancel", false), 0.0 if far else (attacker.vx + attacker.kx) * side, false, pull)
 	_tell_hit(hit, kb, angle, side, freeze, late, crouched)
 	report.chased = chased
+
+
+func _hurt(victim, damage: float, by) -> void:
+	var before: float = victim.percent
+	victim.percent = minf(before + damage, 999.0)
+	if versus:
+		versus.note_damage(by.index, victim.percent - before)
 
 
 ## Hits send away from the attacker, even when they land behind him. What was thrown sends its own way.
@@ -428,6 +451,7 @@ func _land_on_shield(hit: Dictionary, freeze: int) -> void:
 		loss += attacker.special.extra("shield_damage")
 	var stun := Combat.shieldstun(hit.damage, c)
 	var push: float = c.shield_push_base + c.shield_push_mult * hit.damage
+	victim.hit_by = attacker.index
 	victim.block(loss, freeze, stun, side * push)
 	if not hit.get("far", false):
 		attacker.kx = -side * (c.shield_recoil_base + c.shield_recoil_mult * hit.damage)
@@ -441,23 +465,29 @@ func _land_on_shield(hit: Dictionary, freeze: int) -> void:
 # --- Grabs ------------------------------------------------------------------
 
 ## Runs after the hits, so an attack that lands on the same frame beats a grab.
-## Shields do nothing against one. Two fighters who grab each other both let go.
+## Shields do nothing against one. Two fighters who grab each other both let go. A hand takes whoever is closest,
+## and whoever is closest gets him.
 func _resolve_grabs(frozen: Array) -> void:
 	var found: Array = []
 	for i in fighters.size():
 		var p = fighters[i]
 		if frozen[i] or p.hitlag > 0 or p.hitboxes.is_empty():
 			continue
-		for q in fighters:
-			if q != p and q.hitlag == 0 and not q.info().get("no_grab", false) and _grab_reaches(p, q):
-				found.append([p, q])
-				break
+		var near: Array = fighters.filter(func(q): return q != p and q.hitlag == 0 and not q.info().get("no_grab", false) and _grab_reaches(p, q))
+		if not near.is_empty():
+			found.append([p, near.reduce(func(a, b): return b if _gap(p, b) < _gap(p, a) else a)])
+	if found.size() > 1:
+		found.sort_custom(func(a, b): return _gap(a[0], a[1]) < _gap(b[0], b[1]) if _gap(a[0], a[1]) != _gap(b[0], b[1]) else a[0].index < b[0].index)
 	for pair in found:
 		if [pair[1], pair[0]] in found:
 			pair[0].release_grab()
 			pair[0].update_shapes()
 		elif pair[0].held_by < 0 and pair[1].held_by < 0:
 			_catch(pair[0], pair[1])
+
+
+func _gap(p, q) -> float:
+	return Vector2(p.x, p.y).distance_to(Vector2(q.x, q.y))
 
 
 func _grab_reaches(p, q) -> bool:
@@ -473,7 +503,8 @@ func _grab_reaches(p, q) -> bool:
 func _catch(holder, victim) -> void:
 	var late: int = victim.open_frames
 	var chased: bool = victim.info().get("floored", false)
-	var linked: bool = late == 0 and report.get("victim", -1) == victim.index and report.get("kind", "") == "hit"
+	var last: Dictionary = reports.get(victim.index, {})
+	var linked: bool = late == 0 and last.get("attacker", -1) == holder.index and last.kind == "hit"
 	var by: String = holder.move.name
 	victim.be_held(holder)
 	if holder.move.has("snatch"):
@@ -486,7 +517,7 @@ func _catch(holder, victim) -> void:
 	events.append({"type": "grab", "x": victim.x, "y": victim.y + victim.a.ecb_height * 0.6})
 	report = {"kind": "grab", "attacker": holder.index, "victim": victim.index, "frame": frame, "move": by, "box": 0,
 		"percent": victim.percent, "hold": victim.hold_left, "left": victim.hold_left, "mashes": 0, "pummels": 0, "escaped": false,
-		"combo": linked, "late": late, "chased": chased, "hits": report.hits if linked else 0, "total": report.total if linked else 0.0}
+		"combo": linked, "late": late, "chased": chased, "hits": last.hits if linked else 0, "total": last.total if linked else 0.0}
 
 
 ## A victim starts its half of a throw on the same frame as the thrower.
@@ -515,15 +546,16 @@ func _run_holds(frozen: Array) -> void:
 			f.update_shapes()
 			victim.update_shapes()
 			events.append({"type": "escape", "x": victim.x, "y": victim.y + 8.0})
-			if report.get("kind", "") == "grab":
-				report.escaped = true
+			var r: Dictionary = reports.get(victim.index, {})
+			if r.get("kind", "") == "grab":
+				r.escaped = true
 		elif f.state == "pummel" and f.state_frame == f.move.pummel.frame:
 			_pummel(f, victim)
 
 
 func _pummel(f, victim) -> void:
 	var damage: float = f.damage_of(f.move.pummel)
-	victim.percent = minf(victim.percent + damage, 999.0)
+	_hurt(victim, damage, f)
 	var freeze := Combat.hitlag(damage)
 	f.hitlag = freeze
 	victim.hitlag = freeze
@@ -531,11 +563,12 @@ func _pummel(f, victim) -> void:
 	victim.pose.update()
 	f.note_stale(f.move_id)
 	events.append({"type": "pummel", "x": victim.x, "y": victim.y + victim.a.ecb_height * 0.5, "damage": damage})
-	if report.get("kind", "") == "grab":
-		report.pummels += 1
-		report.hits += 1
-		report.total += damage
-		report.percent = victim.percent
+	var r: Dictionary = reports.get(victim.index, {})
+	if r.get("kind", "") == "grab":
+		r.pummels += 1
+		r.hits += 1
+		r.total += damage
+		r.percent = victim.percent
 
 
 ## The throw's hit: the usual knockback and freeze, but only DI steers it.
@@ -545,12 +578,13 @@ func _release_throw(f, victim) -> void:
 	var damage: float = f.damage_of(t)
 	var at: Vector2 = victim.body_point("chest")
 	var clip_time: float = victim.pose.time
-	victim.percent = minf(victim.percent + damage, 999.0)
+	_hurt(victim, damage, f)
 	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb) * launch_rate
 	var angle := Combat.launch_angle(t.angle, kb, false, c)
 	var side: int = -f.facing if t.get("back", false) else f.facing
 	var freeze := Combat.hitlag(damage)
 	f.hitlag = freeze
+	victim.hit_by = f.index
 	victim.take_hit(kb, angle, side, freeze, false, 0.0, true)
 	victim.leave_grip(at, f.y if f.grounded else floor_under(at.x, f.y), clip_time)
 	_tell_hit({"attacker": f, "victim": victim, "box": {"id": 0}, "move": f.move_id, "damage": damage, "spot": at}, kb, angle, side, freeze, 0, false)
@@ -559,11 +593,13 @@ func _release_throw(f, victim) -> void:
 
 # --- Training ---------------------------------------------------------------
 
-## A true combo is a hit that lands before the victim could act again.
+## A true combo is a hit that lands before the victim could act again. It belongs to one attacker: somebody else's
+## hit in the middle begins a new one.
 func _start_report(hit: Dictionary, kb: float, angle: float, freeze: int, late: int, crouched: bool) -> void:
-	var same: bool = late == 0 and report.get("victim", -1) == hit.victim.index and report.get("kind", "") in ["hit", "grab"]
+	var last: Dictionary = reports.get(hit.victim.index, {})
+	var same: bool = late == 0 and last.get("attacker", -1) == hit.attacker.index and last.kind in ["hit", "grab"]
 	# A throw belongs to the combo that led into its grab. Without one it is a first hit.
-	var linked: bool = same and (report.kind == "hit" or report.combo)
+	var linked: bool = same and (last.kind == "hit" or last.combo)
 	report = {
 		"kind": "hit",
 		"attacker": hit.attacker.index, "victim": hit.victim.index, "frame": frame,
@@ -571,33 +607,36 @@ func _start_report(hit: Dictionary, kb: float, angle: float, freeze: int, late: 
 		"knockback": kb, "hitstun": Combat.hitstun(kb, data.common), "hitlag": freeze, "angle": angle,
 		"speed": kb * data.common.launch_speed_mult, "lethal": hit.victim.will_be_ko(), "doomed": hit.victim.is_doomed(), "crouched": crouched,
 		"turn": 0.0, "sdi": 0, "sdi_moved": 0.0, "tumble": kb >= data.common.tumble_knockback,
-		"combo": linked, "late": report.late if same and report.kind == "grab" else late,
-		"hits": report.hits + 1 if same else 1, "total": report.total + hit.damage if same else hit.damage,
+		"combo": linked, "late": last.late if same and last.kind == "grab" else late,
+		"hits": last.hits + 1 if same else 1, "total": last.total + hit.damage if same else hit.damage,
 		"attacker_free": -1, "victim_free": -1, "chased": false, "tech": {}, "sweet": hit.box.get("sweet", false), "at": hit.box.get("at", ""),
 	}
 
 
 ## Frame advantage is measured, not predicted: it waits to see when each side
 ## could really act, so landing, knockdown and jump cancels all count.
-func _measure_report() -> void:
-	if report.is_empty() or maxi(report.attacker, report.victim) >= fighters.size():
-		report = {}
+func _measure_reports() -> void:
+	for r in reports.values():
+		_measure(r)
+
+
+func _measure(r: Dictionary) -> void:
+	var victim = fighters[r.victim]
+	if r.kind == "grab":
+		if victim.held_by == r.attacker:
+			r.left = maxi(victim.hold_left, 0)
+			r.mashes = victim.mashes
 		return
-	if report.kind == "grab":
-		if fighters[report.victim].held_by == report.attacker:
-			report.left = maxi(fighters[report.victim].hold_left, 0)
-			report.mashes = fighters[report.victim].mashes
-		return
-	if report.kind == "hit" and report.victim_free < 0:
-		report.turn = fighters[report.victim].di_turn
-		report.sdi = fighters[report.victim].sdi_count
-		report.sdi_moved = fighters[report.victim].sdi_moved
-	if report.kind == "hit" and fighters[report.victim].tech_note.has("where"):
-		report.tech = fighters[report.victim].tech_note
-	if report.attacker_free < 0 and fighters[report.attacker].free:
-		report.attacker_free = frame
-	if report.victim_free < 0 and fighters[report.victim].free:
-		report.victim_free = frame
+	if r.kind == "hit" and r.victim_free < 0:
+		r.turn = victim.di_turn
+		r.sdi = victim.sdi_count
+		r.sdi_moved = victim.sdi_moved
+	if r.kind == "hit" and victim.tech_note.has("where"):
+		r.tech = victim.tech_note
+	if r.attacker_free < 0 and fighters[r.attacker].free:
+		r.attacker_free = frame
+	if r.victim_free < 0 and victim.free:
+		r.victim_free = frame
 
 
 ## How many frames sooner the attacker could act, or null while still unknown.

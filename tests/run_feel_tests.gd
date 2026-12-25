@@ -195,7 +195,7 @@ func _rumble() -> void:
 	await frames(2)
 	check("a knockout is felt most by whoever is out", most()[0][1] > most()[1][1] * 1.5, most())
 
-	for one in [["shield", {"victim": 0, "damage": 12.0}, [0]], ["counter", {"fighter": 1}, [1]], ["clash", {}, [0, 1]]]:
+	for one in [["shield", {"victim": 0, "damage": 12.0}, [0]], ["counter", {"fighter": 1}, [1]], ["clash", {"fighters": [0, 1]}, [0, 1]]]:
 		calm()
 		event(one[0], one[1])
 		await frames(2)

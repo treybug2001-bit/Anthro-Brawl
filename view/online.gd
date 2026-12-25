@@ -141,6 +141,7 @@ func _begin_talks(wire, side: int, as_what: String) -> void:
 	_greeted = false
 	code = ""
 	wants = ["", ""]
+	main.menus.seat(2)
 	_own = {"rules": main.rules, "picks": main.menus.picks.duplicate(true)}
 
 
@@ -382,7 +383,7 @@ func start(fresh_set: bool) -> void:
 	if fresh_set or main.wins.max() >= main.wins_needed():
 		main.wins = [0, 0]
 	var ids: Array = main.menus.picks.map(func(p): return p.id)
-	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": ids, "colors": Colors.apart(main.menus.picks[0], main.menus.picks[1]), "wins": main.wins, "habits": [_habits(), _their_habits]}
+	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": ids, "colors": Colors.apart(main.menus.picks), "wins": main.wins, "habits": [_habits(), _their_habits]}
 	link.say(m)
 	_begin(m)
 

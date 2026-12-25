@@ -4,6 +4,9 @@ extends RefCounted
 ## and it knows what its attacks reach from trying each one out in an empty world first.
 ##
 ## Levels run from 1 to 9. Higher ones look later, wait less, and block, tech and steer their launches more often.
+##
+## With more than one opponent it picks one to go after and looks round again every so often. It still watches the
+## others: it blocks whoever attacks it, and hits whoever comes within reach.
 
 const GameData := preload("res://sim/game_data.gd")
 const Pad := preload("res://sim/pad.gd")
@@ -30,8 +33,11 @@ static var _known := {}
 var level := 5
 var me := 1
 var _rng := RandomNumberGenerator.new()
-## What it has seen of the other fighter, newest last.
-var _seen: Array = []
+## Whom it is after, and when it looks round for somebody else.
+var target := -1
+var _choose_at := 0
+## What it has seen of each of the others, newest last: {fighter: [glimpses]}
+var _seen := {}
 var _delay := 12
 var _skill := 0.5
 ## Pads still to come of something that takes several frames.
@@ -145,22 +151,75 @@ static func press(how: Array, side: int):
 
 func think(w) -> Variant:
 	var f = w.fighters[me]
-	var q = w.fighters[1 - me]
-	_look(q)
+	if w.versus and w.versus.is_beaten(me):
+		return Pad.new()
+	for other in w.fighters:
+		if other != f:
+			_look(other)
+	_pick_target(w, f)
+	var q = w.fighters[target]
 	# Whoever has just hit somebody knows where they are going. Better players make more of it.
-	var following: bool = q.info().get("stun", false) and w.report.get("attacker", -1) == me and _judge("follow %d" % q.state_count, lerpf(0.15, 0.95, _skill))
+	var following: bool = q.info().get("stun", false) and w.reports.get(target, {}).get("attacker", -1) == me and _judge("follow %d %d" % [target, q.state_count], lerpf(0.15, 0.95, _skill))
 	if following:
 		_ready_at = mini(_ready_at, w.frame)
-	var pad = _choose(w, f, q, _seen[-1 if following else maxi(_seen.size() - 1 - _delay, 0)])
+	var pad = _choose(w, f, q, _seen[target][-1] if following else _glimpse(target))
 	_last = pad
 	return pad
 
 
 func _look(q) -> void:
-	_seen.append({"at": Vector2(q.x, q.y), "speed": Vector2(q.vx + q.kx, q.vy + q.ky), "state": q.state, "count": q.state_count, "frame": q.state_frame,
+	var all: Array = _seen.get_or_add(q.index, [])
+	all.append({"who": q.index, "at": Vector2(q.x, q.y), "speed": Vector2(q.vx + q.kx, q.vy + q.ky), "state": q.state, "count": q.state_count, "frame": q.state_frame,
 		"move": q.move, "facing": q.facing, "grounded": q.grounded, "safe": q.is_intangible(), "percent": q.percent, "ledge": q.ledge >= 0})
-	if _seen.size() > 40:
-		_seen.pop_front()
+	if all.size() > 40:
+		all.pop_front()
+
+
+## A fighter as it sees him by now, a few frames late.
+func _glimpse(who: int) -> Dictionary:
+	return _seen[who][maxi(_seen[who].size() - 1 - _delay, 0)]
+
+
+## Stays after the same one for a while, unless he is gone or somebody else becomes much more tempting.
+func _pick_target(w, f) -> void:
+	if w.fighters.size() == 2:
+		target = 1 - me
+		return
+	if target >= 0 and w.frame < _choose_at and not w.fighters[target].state in ["gone", "revive"]:
+		return
+	_choose_at = w.frame + 40 + _rng.randi() % 50
+	var best := -INF
+	var to: int = target if target >= 0 else (me + 1) % w.fighters.size()
+	for q in w.fighters:
+		if q == f or w.versus and w.versus.is_beaten(q.index):
+			continue
+		var pull := _temptation(w, f, q) + _rng.randf() * 16.0
+		if pull > best:
+			best = pull
+			to = q.index
+	target = to
+
+
+## How much it wants to go after this one. In units of distance, more or less.
+func _temptation(w, f, q) -> float:
+	var seen := _glimpse(q.index)
+	var off: Vector2 = seen.at - Vector2(f.x, f.y)
+	var out := -off.length()
+	if q.index == target:
+		out += 20.0
+	# He asked for it.
+	if f.hit_by == q.index and f.hit_age < 180:
+		out += 25.0
+	out += minf(seen.percent, 150.0) * 0.12
+	if seen.safe or seen.ledge or absf(seen.at.x) > w.surfaces[0].right:
+		out -= 45.0
+	if seen.state in ["gone", "revive"]:
+		out -= 400.0
+	# Somebody else is already busy with him. Leaves him alone more often than not, or everyone would chase the same one.
+	for other in w.fighters:
+		if other != f and other != q and Vector2(other.x, other.y).distance_to(Vector2(q.x, q.y)) < minf(off.length(), 24.0):
+			out -= 22.0
+	return out
 
 
 ## True with this chance, but always the same answer for the same thing.
@@ -188,7 +247,7 @@ func _choose(w, f, q, seen: Dictionary):
 	if f.ledge >= 0:
 		return _on_ledge(f, seen)
 	if f.state in ["hold", "catch", "pummel"]:
-		return _holding(f, q)
+		return _holding(f, w.fighters[f.holding] if f.holding >= 0 else q)
 	if not f.grounded and (absf(f.x) > _edge + 0.5 or f.y < -1.0):
 		return _recover(w, f)
 	return _play(w, f, q, seen)
@@ -284,10 +343,15 @@ func _play(w, f, q, seen: Dictionary):
 	var guard = _defend(w, f, seen)
 	if guard != null:
 		return guard
-	if w.frame >= _ready_at and not seen.safe and not seen.state in ["gone", "revive"]:
-		var attack = _pick_attack(w, f, seen)
-		if attack != null:
-			return attack
+	var all := [seen]
+	for i in _seen:
+		if i != seen.who:
+			all.append(_glimpse(i))
+	for s in all:
+		if w.frame >= _ready_at and not s.safe and not s.state in ["gone", "revive"]:
+			var attack = _pick_attack(w, f, s)
+			if attack != null:
+				return attack
 	return _move(w, f, seen)
 
 
@@ -303,9 +367,12 @@ func _defend(w, f, seen: Dictionary) -> Variant:
 	var off: Vector2 = seen.at - Vector2(f.x, f.y)
 	if not f.grounded:
 		return null
-	var threat: bool = seen.state in ["attack", "air_attack"] and not seen.move.is_empty() and absf(off.x) < 26.0 and absf(off.y) < 24.0
-	if threat and _judge("block %d" % seen.count, lerpf(0.05, 0.62, _skill)):
-		_guard_until = w.frame + 14
+	for i in _seen:
+		var s := seen if i == seen.who else _glimpse(i)
+		var away: Vector2 = s.at - Vector2(f.x, f.y)
+		var threat: bool = s.state in ["attack", "air_attack"] and not s.move.is_empty() and absf(away.x) < 26.0 and absf(away.y) < 24.0
+		if threat and _judge("block %d %d" % [i, s.count], lerpf(0.05, 0.62, _skill)):
+			_guard_until = w.frame + 14
 	if w.frame >= _guard_until or f.shield_hp < 16.0:
 		if f.info().get("shield", false) and absf(off.x) < 11.0 and absf(off.y) < 8.0 and _rng.randf() < 0.7:
 			return Pad.make(0, 0, Pad.GRAB)

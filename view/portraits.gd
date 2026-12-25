@@ -5,6 +5,8 @@ extends Node
 
 const Wear := preload("res://view/skin.gd")
 const Face := preload("res://view/face.gd")
+## One for each who can play at once.
+const MOST := 4
 const HEAD_SIZE := Vector2i(160, 160)
 const BODY_SIZE := Vector2i(560, 620)
 ## Played once when a fighter is picked, and when he has won.
@@ -24,7 +26,7 @@ var _msaa := Viewport.MSAA_4X
 var _every := 1
 ## The skins a press away from those on show, for each big picture: {path: texture, or null while it is on its way}.
 ## A press would be felt if they were only fetched then.
-var _near: Array = [{}, {}]
+var _near: Array = [{}, {}, {}, {}]
 ## Those on their way.
 var _coming: Array = []
 
@@ -34,7 +36,7 @@ func _ready() -> void:
 		var set_ := _studio(HEAD_SIZE)
 		_take_head(set_, id, 0)
 		heads[id] = set_.view.get_texture()
-	for i in 2:
+	for i in MOST:
 		var other := _studio(HEAD_SIZE)
 		other.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_others.append(other)
@@ -209,9 +211,8 @@ func show_off(slot: int, mood := "focus") -> void:
 		set_.player.queue("idle")
 
 
-## Nobody is looking at the big pictures any more.
-func rest() -> void:
-	for set_ in _live:
-		set_.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	for slot in 2:
+## Nobody is looking at the big pictures any more, from this one on.
+func rest(from := 0) -> void:
+	for slot in range(from, _live.size()):
+		_live[slot].view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		keep_near(slot, [])

@@ -78,7 +78,7 @@ func _touch(source: int) -> void:
 
 ## The page of the controls this keyboard or gamepad follows.
 static func set_of(source: int) -> String:
-	return "keyboard" if source == KEYS else "controller_1" if source == 0 else "controller_2"
+	return "keyboard" if source == KEYS else "controller_%d" % clampi(source + 1, 1, 4)
 
 
 ## What was pressed just now does this, or "". The keys for testing count too.
@@ -125,8 +125,8 @@ func holds(source: int, action: String, set_ := "") -> bool:
 	return controls.names(set_ if set_ != "" else set_of(source), action).any(func(n): return is_down(source, n))
 
 
-## Unless the players have picked seats, player 0 uses the keyboard and the first gamepad, and player 1
-## the second gamepad.
+## Unless the players have picked seats, player 0 uses the keyboard and the first gamepad, and the others one
+## gamepad each.
 func held_by(player: int) -> Array:
 	if player < seats.size():
 		return seats[player]

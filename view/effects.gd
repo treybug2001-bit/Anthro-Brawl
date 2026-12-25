@@ -271,7 +271,7 @@ func _carry_back() -> void:
 				_pads[f.index].node.queue_free()
 				_pads.erase(f.index)
 			if not _pads.has(f.index):
-				_pads[f.index] = {"node": _make_pad(Style.PLAYER[f.index % 2]), "away": 0}
+				_pads[f.index] = {"node": _make_pad(Style.PLAYER[f.index]), "away": 0}
 			_pads[f.index].node.position = main.to_world(f.x, f.y - 0.4)
 	for index in _pads.keys():
 		var pad: Dictionary = _pads[index]

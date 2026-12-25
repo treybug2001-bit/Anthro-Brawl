@@ -17,6 +17,8 @@ const FIXED_KEYS := {"Enter": "ok", "Kp Enter": "ok", "Escape": "back", "Backspa
 const SPARE_KEYS := {"Space": "ok", "R": "more"}
 ## These choose the colours in the fighter select, whatever else they do. Capital letters are keys, small ones buttons.
 const COLOR_BUTTONS := {"C": "color", "x": "color", "rb": "color", "lb": "color_back"}
+## And these how many fight.
+const COUNT_BUTTONS := {"E": "add", "Q": "remove", "rt": "add", "lt": "remove"}
 const WAYS := ["left", "right", "up", "down"]
 const REPEAT_FIRST := 0.36
 const REPEAT := 0.09
@@ -34,15 +36,20 @@ var _held := {}
 var _age := 0.0
 var _screen_age := 0.0
 
-## Fighter select. For each side: {id, color, ready, source, level}. source is KEYS, a gamepad's number, or CPU. color is
-## the set he wants to wear, see view/colors.gd. What he gets is in worn().
+## Fighter select. For each of the two to four who play: {id, color, ready, source, level}. source is KEYS, a gamepad's
+## number, or CPU. color is the set he wants to wear, see view/colors.gd. What he gets is in worn().
+const MOST := 4
 const CPU := -2
 ## Somebody at another computer.
 const AWAY := -3
 const LEVEL_NAMES := {"low": "Low", "medium": "Medium", "high": "High", "own": "Your own"}
 var picks: Array = [{"id": "flak", "color": 0, "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "color": 0, "ready": false, "source": CPU, "level": 5}]
-## What each side last wore as somebody else: [{fighter id: color}, the same]
-var _wore := [{}, {}]
+## Those who sit this one out. They come back the way they left.
+var _spare: Array = [{"id": "talon", "color": 0, "ready": false, "source": CPU, "level": 5}, {"id": "yuzu", "color": 0, "ready": false, "source": CPU, "level": 5}]
+## How many fight in a match here. Training and online are always for two.
+var many := 2
+## What each one last wore as somebody else: [{fighter id: color}, ...]
+var _wore := [{}, {}, {}, {}]
 ## "versus", "training" or "online".
 var picking_for := "versus"
 ## Who the lessons are played with, and which are done: their ids, with the fighter behind it if his is a different one.
@@ -84,7 +91,7 @@ func open(which: String) -> void:
 	main.help.visible = which == "controls"
 	if which == "select":
 		_same_set = false
-		for i in 2:
+		for i in picks.size():
 			# Online the other one says for himself whether he is ready.
 			if picking_for != "online" or i == main.online.me:
 				picks[i].ready = false
@@ -107,9 +114,14 @@ func open(which: String) -> void:
 		_row.learned = 0
 	if which == "title" and main.is_first_time:
 		main.is_first_time = false
-		_row.title = rows().find_custom(func(r): return r.text == "LESSONS")
+		stand_on("LESSONS")
 	if not which in ["select", "results", "rules"]:
 		main.portraits.rest()
+
+
+## Moves to this row of the open list.
+func stand_on(text: String) -> void:
+	_row[screen] = maxi(rows().find_custom(func(r): return r.text == text), 0)
 
 
 func close() -> void:
@@ -141,10 +153,13 @@ func _input(event: InputEvent) -> void:
 		act(who, what)
 
 
-## What a press means in a menu: "ok", "back", "more", in the fighter select "color" and "color_back", or nothing.
+## What a press means in a menu: "ok", "back", "more", in the fighter select "color", "color_back", "add" and "remove",
+## or nothing.
 func _meaning(who: int, name: String) -> String:
 	if screen == "select" and COLOR_BUTTONS.has(name):
 		return COLOR_BUTTONS[name]
+	if screen == "select" and COUNT_BUTTONS.has(name) and picking_for == "versus":
+		return COUNT_BUTTONS[name]
 	if who != KEYS:
 		return {main.prompts.ok_button(who): "ok", "start": "ok", main.prompts.back_button(who): "back", "x": "more", "y": "more"}.get(name, "")
 	if FIXED_KEYS.has(name):
@@ -244,7 +259,7 @@ func rows() -> Array:
 	match screen:
 		"title":
 			return [
-				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match, against a friend or the computer"},
+				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match for two to four, against friends or the computer"},
 				{"text": "ONLINE", "go": func():
 					main.online.note = ""
 					go_to("online"), "hint": "Against a friend at another computer, with a code"},
@@ -321,6 +336,10 @@ func rows() -> Array:
 				out.append({"text": "START OVER", "go": func():
 					close()
 					main.rematch()})
+			if main.mode == "versus" and main.only_computers_left():
+				out.append({"text": "END IT HERE", "go": func():
+					resume()
+					main.world.versus.called = true, "hint": "Only computers are left. Whoever is ahead wins"})
 			var ends := "Ends this match" if main.mode == "versus" else ""
 			out.append({"text": "CHANGE FIGHTERS", "go": pick_fighters.bind(main.mode), "hint": ends})
 			out.append({"text": "CHANGE STAGE", "go": change_stage, "hint": ends})
@@ -654,6 +673,7 @@ func _act_in_entry(what: String) -> void:
 ## The friend is here, or a match is over: both choose their fighters.
 func meet_online() -> void:
 	picking_for = "online"
+	seat(2)
 	for i in 2:
 		picks[i].source = KEYS if i == main.online.me else AWAY
 		picks[i].ready = false
@@ -729,29 +749,87 @@ func _draw_entry() -> void:
 # --- Fighter select ---
 
 func pick_fighters(kind: String) -> void:
-	picking_for = kind
 	if main.mode != "title":
 		main.to_title()
+	picking_for = kind
+	seat(many if kind == "versus" else 2)
+	if kind == "training":
+		picks[1].source = CPU
 	open("select")
 
 
-## Whoever opens the select first plays on the left. A second controller that presses ok takes the right side.
+## This many are going to fight. New ones are computers, until somebody takes their place.
+func seat(count: int) -> void:
+	while picks.size() > count:
+		_spare.push_front(picks.pop_back())
+	while picks.size() < count:
+		var p: Dictionary = _spare.pop_front()
+		p.merge({"source": CPU, "ready": false}, true)
+		picks.append(p)
+	main.portraits.rest(count)
+
+
+## Those who play and those who sit out, in the order they come in.
+func everyone() -> Array:
+	return picks + _spare
+
+
+func _change_count(by: int) -> void:
+	if by > 0 and picks.size() < MOST:
+		seat(picks.size() + 1)
+		_sound("ok")
+	elif by < 0 and picks.size() > 2 and _is_computer_there():
+		# The last computer goes. People leave by themselves.
+		var at := picks.rfind_custom(func(p): return p.source == CPU)
+		_spare.push_front(picks.pop_at(at))
+		main.portraits.rest(picks.size())
+		_sound("back")
+	many = picks.size()
+
+
+func _is_computer_there() -> bool:
+	return picks.any(func(p): return p.source == CPU)
+
+
+func _all_ready() -> bool:
+	return picks.all(func(p): return p.ready)
+
+
+## Somebody new takes the place of a computer, or one that is still free. If there is none, he gets the one of a controller
+## that was pulled out, or of the keyboard.
+func _join(who: int) -> void:
+	var at := picks.find_custom(func(p): return p.source == CPU)
+	if at < 0 and picks.size() < MOST:
+		_change_count(1)
+		at = picks.size() - 1
+	if at < 0:
+		at = picks.find_custom(func(p): return not _is_there(p.source))
+	if at < 0:
+		at = picks.find_custom(func(p): return p.source == KEYS and not p.ready)
+	if at < 0:
+		return
+	picks[at].source = who
+	picks[at].ready = false
+	_sound("ok")
+
+
+## A controller has been pulled out. A computer takes over, but for the first one.
+func unplugged(who: int) -> void:
+	for p in picks.slice(1):
+		if screen == "select" and p.source == who:
+			p.merge({"source": CPU, "ready": false}, true)
+
+
+## Whoever opens the select first plays on the left. Every other controller that presses ok joins.
 func _act_in_select(who: int, what: String) -> void:
 	var side := _side_of(who)
 	if side < 0:
-		if what == "ok":
-			if picks[1].source == CPU and picks[0].source != who and _is_there(picks[0].source) and _touched:
-				picks[1].source = who
-				picks[1].ready = false
-				_sound("ok")
-			else:
-				picks[0].source = who
-				_touched = true
-				_act_in_select(who, what)
-		elif picks[0].source != who and not _touched:
+		if not _touched or what == "ok" and not _is_there(picks[0].source):
 			picks[0].source = who
 			_touched = true
 			_act_in_select(who, what)
+		elif what == "ok":
+			_join(who)
 		return
 	_touched = true
 	var p: Dictionary = picks[side]
@@ -765,15 +843,17 @@ func _act_in_select(who: int, what: String) -> void:
 				_sound("move")
 		"color", "color_back":
 			if not p.ready:
-				var other: Dictionary = picks[1 - side]
-				p.color = Colors.next(p.id, worn()[side], 1 if what == "color" else -1, worn()[1 - side] if other.id == p.id else -1)
+				p.color = Colors.next(p.id, worn()[side], 1 if what == "color" else -1, _taken(side))
 				_sound("move")
+		"add", "remove":
+			if picking_for == "versus":
+				_change_count(1 if what == "add" else -1)
 		"up", "down":
 			if not p.ready and p.source == CPU and picking_for == "versus":
 				p.level = clampi(p.level + (1 if what == "up" else -1), 1, MOST_LEVEL)
 				_sound("move")
 		"ok":
-			if picks[0].ready and picks[1].ready:
+			if _all_ready():
 				if picking_for != "online" or main.online.is_host():
 					_sound("ok")
 					go_to("stage")
@@ -795,21 +875,27 @@ func _act_in_select(who: int, what: String) -> void:
 		main.online.tell_pick()
 
 
-## The colours both sides are shown in, and will wear.
+## The colours everyone is shown in, and will wear.
 func worn() -> Array:
-	return Colors.apart(picks[0], picks[1])
+	return Colors.apart(picks)
+
+
+## What others who picked the same fighter have on.
+func _taken(side: int) -> Array:
+	var on := worn()
+	return range(picks.size()).filter(func(i): return i != side and picks[i].id == picks[side].id).map(func(i): return on[i])
 
 
 ## Has the skins at hand that one press leads to. A friend's presses are not ours to guess.
 func _prepare_colors() -> void:
 	var on := worn()
-	for i in 2:
-		var p: Dictionary = picks[i]
-		var taken: int = on[1 - i] if picks[1 - i].id == p.id else -1
+	for i in MOST:
 		var paths := []
-		if not p.ready and p.source != AWAY:
+		if i < picks.size() and not picks[i].ready and picks[i].source != AWAY and not (i > 1 and _is_waiting(i)):
+			var id: String = picks[i].id
+			var taken := _taken(i)
 			# The one he has on as well: it is the way back after the next press.
-			paths = [on[i], Colors.next(p.id, on[i], 1, taken), Colors.next(p.id, on[i], -1, taken)].map(func(n): return Colors.skin(p.id, n))
+			paths = [on[i], Colors.next(id, on[i], 1, taken), Colors.next(id, on[i], -1, taken)].map(func(n): return Colors.skin(id, n))
 		main.portraits.keep_near(i, paths)
 
 
@@ -817,24 +903,27 @@ func _prepare_colors() -> void:
 var _touched := false
 
 
-## The side this controller moves now. Alone, player one also picks for the computer, once his own is fixed.
+## The one this controller moves now, or -1. Player one also picks for the computers, once his own is fixed.
 func _side_of(who: int) -> int:
 	if picking_for == "online":
 		# Everything plugged in here works for the one who sits here.
 		return main.online.me
-	if picks[1].source == who and picks[0].source != who:
-		return 1
-	if picks[0].source != who:
-		return -1
-	return 1 if picks[0].ready and picks[1].source == CPU else 0
+	var at := picks.find_custom(func(p): return p.source == who)
+	return _computer_to_pick() if at == 0 and picks[0].ready and _is_computer_there() else at
 
 
-func _step_back(who: int, side: int) -> void:
-	if side == 1 and picks[1].source == CPU:
-		if picks[1].ready:
-			picks[1].ready = false
-		else:
-			picks[0].ready = false
+## The first computer without a fighter, or else the last one.
+func _computer_to_pick() -> int:
+	var open_ := picks.find_custom(func(p): return p.source == CPU and not p.ready)
+	return open_ if open_ >= 0 else picks.rfind_custom(func(p): return p.source == CPU)
+
+
+func _step_back(_who: int, side: int) -> void:
+	if picks[side].source == CPU:
+		if not picks[side].ready:
+			# This one has not begun yet. The one before him opens up again: a computer, or else his own.
+			side = maxi(picks.rfind_custom(func(p): return p.source == CPU and p.ready, side), 0)
+		picks[side].ready = false
 	elif picks[side].ready:
 		picks[side].ready = false
 	elif picking_for == "online":
@@ -842,16 +931,22 @@ func _step_back(who: int, side: int) -> void:
 		main.online._say("You have left the lobby")
 		_from.online = "title"
 		open("online")
-	elif side == 1:
+	elif side > 0:
 		# Leaves, and the computer takes over again.
-		picks[1].source = CPU
+		picks[side].source = CPU
 	else:
+		# Next time the left one is up for grabs again.
+		_touched = false
 		main.to_title()
+
+
+## Which gamepads are plugged in. Tests, which cannot plug in any, put their own list here.
+var gamepads: Callable = Input.get_connected_joypads
 
 
 ## A keyboard always is. A gamepad only while it is plugged in.
 func _is_there(source: int) -> bool:
-	return source == KEYS or source in Input.get_connected_joypads()
+	return source == KEYS or source in gamepads.call()
 
 
 # --- Stage select ---
@@ -940,12 +1035,16 @@ func _draw_stage() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 150), Vector2(0, 150)]), PackedColorArray([dark, dark, none, none]))
 	draw_polygon(PackedVector2Array([Vector2(0, size.y - 330), Vector2(size.x, size.y - 330), size, Vector2(0, size.y)]), PackedColorArray([none, none, dark, dark]))
 	Style.write(self, Vector2(size.x * 0.5, 54), "CHOOSE THE STAGE", 38, Style.GOLD, 0.5, 6)
-	# Who is going to meet there.
-	var one: String = main.fighter_name(picks[0].id).to_upper()
-	var two: String = main.fighter_name(picks[1].id).to_upper()
-	Style.write(self, Vector2(size.x * 0.5 - 24, 84), one, 20, Style.PLAYER[0], 1.0, 5)
-	Style.write(self, Vector2(size.x * 0.5, 83), "VS", 15, Style.DIM, 0.5, 5)
-	Style.write(self, Vector2(size.x * 0.5 + 24, 84), two, 20, Style.PLAYER[1], 0.0, 5)
+	# Who is going to meet there. Between two, the middle is between them.
+	var names := picks.map(func(p): return main.fighter_name(p.id).to_upper())
+	var widths := names.map(func(n): return Style.width(n, 20))
+	var x: float = size.x * 0.5 - 24.0 - widths[0] if picks.size() == 2 else (size.x - widths.reduce(func(a, b): return a + b) - 48.0 * (picks.size() - 1)) * 0.5
+	for i in picks.size():
+		if i > 0:
+			Style.write(self, Vector2(x + 24.0, 83), "VS", 15, Style.DIM, 0.5, 5)
+			x += 48.0
+		Style.write(self, Vector2(x, 84), names[i], 20, Style.PLAYER[i], 0.0, 5)
+		x += widths[i]
 	var all := _stages()
 	var chosen := _card_of(all[_stage_at])
 	Style.write(self, Vector2(size.x * 0.5, size.y - 254), chosen.name.to_upper(), 50, Color.WHITE, 0.5, 9)
@@ -971,7 +1070,7 @@ func _draw_stage() -> void:
 
 # --- Changing the controls ---
 
-const BIND_TABS := {"keyboard": "KEYBOARD", "controller_1": "CONTROLLER 1", "controller_2": "CONTROLLER 2", "training": "TRAINING KEYS"}
+const BIND_TABS := {"keyboard": "KEYBOARD", "controller_1": "CONTROLLER 1", "controller_2": "CONTROLLER 2", "controller_3": "CONTROLLER 3", "controller_4": "CONTROLLER 4", "training": "TRAINING KEYS"}
 const BIND_NAMES := {"left": "Left", "right": "Right", "up": "Up", "down": "Down", "attack": "Attack", "special": "Special", "jump": "Jump",
 	"shield": "Shield", "grab": "Grab", "smash": "Smash, with a direction", "half": "Half tilt, held", "pause": "Pause", "menu": "Menu, in training", "step": "Next frame, in training",
 	"reset": "Start positions", "dummy": "Dummy", "character": "Next fighter", "second": "Second player", "boxes": "Boxes", "state": "State", "input": "Input",
@@ -1183,9 +1282,9 @@ func _set_goes_on() -> bool:
 func _read_result() -> Dictionary:
 	var v = main.world.versus
 	var out := {"winner": v.winner, "sides": [], "played": v.played, "by": v.ended_by}
-	for i in 2:
-		var f = main.world.fighters[i]
-		out.sides.append({"name": f.character.name, "id": f.character.id, "stocks": v.stocks[i], "points": v.points(i), "endless": v.endless(), "percent": f.percent, "tally": v.tally[i], "wins": main.wins[i]})
+	for f in main.world.fighters:
+		var i: int = f.index
+		out.sides.append({"name": f.character.name, "id": f.character.id, "stocks": v.stocks[i], "points": v.points(i), "endless": v.endless(), "percent": f.percent, "tally": v.tally[i], "wins": main.wins[i], "place": v.places[i]})
 	return out
 
 
@@ -1312,11 +1411,13 @@ func _draw_select() -> void:
 	var online: bool = picking_for == "online"
 	if not training:
 		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + ("" if online and not main.online.is_host() else "     {more}  Change the rules"), 15, Style.DIM, 0.5)
+	if picking_for == "versus":
+		_draw_count(Vector2(24, 50))
 	var turn := _turn()
-	for i in 2:
+	for i in picks.size():
 		_draw_side(i, turn == i)
 	_draw_roster()
-	var ready: bool = picks[0].ready and picks[1].ready
+	var ready := _all_ready()
 	if ready:
 		var beat := 0.5 + 0.5 * sin(_age * 6.0)
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
@@ -1327,17 +1428,35 @@ func _draw_select() -> void:
 		Style.write(self, Vector2(size.x - 24, 40), "Ping %d ms" % roundi(main.online.link.ping_ms), 16, Style.DIM, 1.0, 4, Style.plain())
 	var on_ready := "Your friend picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the stage"
 	_foot((on_ready if ready else "{turn}  Choose     {color}  Colors     {ok}  Pick") + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
-	if picks[1].source == CPU and not training and picks[0].source != CPU:
+	if picking_for == "versus" and (_is_computer_there() or picks.size() < MOST):
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()
-		main.prompts.write(self, Vector2(size.x - 24, size.y - 13), "{=%s}  On another controller joins" % main.prompts.ok_button(other), 15, Style.DIM, 1.0, other)
+		main.prompts.write(self, Vector2(size.x - 24, 50), "{=%s}  On another controller joins" % main.prompts.ok_button(other), 15, Style.DIM, 1.0, other)
 
 
-## Whose choice is open, for the marker. Two people choose at once.
+## Whose choice is open, for the marker, or -1. Several people choose at once.
 func _turn() -> int:
-	if picks[1].source != CPU or picking_for == "online":
+	if picking_for == "online" or not _is_computer_there():
 		return -1
-	return 1 if picks[0].ready else 0
+	if picks[0].ready:
+		return _computer_to_pick()
+	return 0 if picks.filter(func(p): return p.source != CPU).size() == 1 else -1
+
+
+## A computer whose fighter is chosen later.
+func _is_waiting(i: int) -> bool:
+	return picks[i].source == CPU and not picks[i].ready and _turn() != i
+
+
+## How many fight, and the buttons that change it.
+func _draw_count(at: Vector2) -> void:
+	var text := "%d FIGHTERS" % picks.size()
+	Style.write(self, at, text, 26, Color.WHITE, 0.0, 6)
+	at.x += Style.width(text, 26) + 16.0
+	var parts := [["{extra}  Add", picks.size() < MOST], ["{fewer}  Remove", picks.size() > 2 and _is_computer_there()]]
+	for part in parts:
+		main.prompts.write(self, at + Vector2(0, -3), part[0], 15, Color(Style.DIM, 1.0 if part[1] else 0.35))
+		at.x += main.prompts.width(part[0], 15) + 16.0
 
 
 func who_is(i: int) -> String:
@@ -1352,19 +1471,22 @@ func who_is(i: int) -> String:
 func _draw_side(i: int, turn: bool) -> void:
 	var p: Dictionary = picks[i]
 	var col: Color = Style.PLAYER[i]
-	var way := -1.0 if i == 0 else 1.0
-	var middle := size.x * 0.5 + way * size.x * 0.27
+	# Those on the right half look to the left.
+	var way := -1.0 if i * 2 < picks.size() else 1.0
+	var step := size.x * 0.54 if picks.size() == 2 else (size.x - 44.0) / picks.size()
+	var middle := size.x * 0.5 + (i - (picks.size() - 1) * 0.5) * step
 	var top := 96.0
 	var high := size.y - top - 190.0
-	var panel := Rect2(middle - 215, top, 430, high)
+	var across := minf(430.0, step - 40.0)
+	var panel := Rect2(middle - across * 0.5, top, across, high)
 	Style.bar(self, panel, Color(col.darkened(0.72), 0.75), 26.0)
-	var waiting: bool = i == 1 and p.source == CPU and not picks[0].ready
+	var waiting := _is_waiting(i)
 	var color: int = worn()[i]
 	var picture: Texture2D = main.portraits.live(i, p.id, color)
-	var tall := high + 26.0
+	# With little room he may reach into the next panel a bit, but not over whoever stands there.
+	var tall := minf(high + 26.0, across * 1.5)
 	var wide := tall * 560.0 / 620.0
-	# The one on the right looks to the left: his picture is flipped.
-	draw_texture_rect(picture, Rect2(middle - wide * 0.5, top - 14.0, wide * -way, tall), false, Color(1, 1, 1, 0.45 if waiting else 1.0))
+	draw_texture_rect(picture, Rect2(middle - wide * 0.5, top + high + 12.0 - tall, wide * -way, tall), false, Color(1, 1, 1, 0.45 if waiting else 1.0))
 	if p.ready or turn:
 		Style.frame(self, panel, col if p.ready else Color(col, 0.45 + 0.35 * sin(_age * 7.0)), 3.0, 26.0)
 	Style.write(self, Vector2(panel.position.x + 38, top + 38), who_is(i), 30, col, 0.0, 6)
@@ -1372,7 +1494,7 @@ func _draw_side(i: int, turn: bool) -> void:
 	_draw_colors(Vector2(middle, top + high - 18), p.id, color, 0.45 if waiting else 1.0)
 	if p.ready:
 		Style.write(self, Vector2(panel.end.x - 4, top + 38), "READY", 26, Style.GOOD, 1.0, 6)
-	elif i == 1 and p.source == CPU and picking_for == "versus" and turn:
+	elif p.source == CPU and picking_for == "versus" and turn:
 		main.prompts.write(self, Vector2(panel.end.x - 4, top + 34), "{choose}  Level", 15, Style.DIM, 1.0)
 
 
@@ -1403,13 +1525,20 @@ func _draw_roster() -> void:
 		var id: String = roster[n]
 		var middle := Vector2(left + n * step, size.y - 104.0)
 		var card := Rect2(middle - Vector2(58, 52), Vector2(112, 104))
-		var on := [picks[0].id == id, picks[1].id == id and (picks[0].ready or picks[1].source != CPU)]
-		Style.bar(self, card, Color(0.13, 0.14, 0.23, 0.95) if not on[0] and not on[1] else Color(0.24, 0.24, 0.36, 0.98), 10.0)
+		var on := range(picks.size()).filter(func(i): return picks[i].id == id and not _is_waiting(i))
+		Style.bar(self, card, Color(0.13, 0.14, 0.23, 0.95) if on.is_empty() else Color(0.24, 0.24, 0.36, 0.98), 10.0)
 		draw_texture_rect(main.portraits.heads[id], Rect2(middle - Vector2(47, 51), Vector2(100, 100)), false)
-		for i in 2:
-			if on[i]:
-				Style.frame(self, card.grow(3.0 + 4.0 * i), Style.PLAYER[i], 3.0, 10.0)
+		for k in on.size():
+			var i: int = on[k]
+			Style.frame(self, card.grow(3.0 + (4.0 * i if picks.size() == 2 else 3.0 * k)), Style.PLAYER[i], 3.0, 10.0)
+			if picks.size() == 2:
 				Style.write(self, Vector2(card.position.x + (16 if i == 0 else 108), card.position.y - 10), who_is(i), 16, Style.PLAYER[i], 0.0 if i == 0 else 1.0, 5)
+			else:
+				# Up to four at once: only a number for each.
+				var spot := Vector2(card.get_center().x + 8.0 + (k - (on.size() - 1) * 0.5) * 27.0, card.position.y - 16.0)
+				draw_circle(spot, 11.5, Style.DARK, true, -1.0, true)
+				draw_circle(spot, 10.0, Style.PLAYER[i], true, -1.0, true)
+				Style.write(self, spot + Vector2(-1, 6), str(i + 1), 16, Style.DARK, 0.5)
 
 
 func _draw_results() -> void:
@@ -1424,25 +1553,36 @@ func _draw_results() -> void:
 	var set_over: bool = _needed() > 1 and main.wins.max() >= _needed()
 	Style.write(self, Vector2(left, 96), side.name.to_upper(), 56, Color.WHITE, 0.0, 10)
 	Style.write(self, Vector2(left, 148), "WINS THE SET" if set_over else "WINS", 46, col, 0.0, 10)
-	var how: String = {"stocks": "By knockout", "time": "Time ran out", "sudden death": "In sudden death"}.get(r.by, "")
+	var how: String = {"stocks": "By knockout", "time": "Time ran out", "sudden death": "In sudden death", "called": "Ended early"}.get(r.by, "")
+	var count: int = r.sides.size()
+	if count > 2:
+		# Two of them may be the same fighter.
+		Style.write(self, Vector2(left + Style.width("WINS THE SET" if set_over else "WINS", 46) + 18.0, 147), main.player_names[r.winner], 24, col, 0.0, 6)
 	Style.write(self, Vector2(left + 4, 176), "%s, after %d:%02d" % [how, r.played / 3600, r.played / 60 % 60], 17, Style.DIM, 0.0, 0, Style.plain())
-	var columns := [left + 320.0, left + 480.0]
-	for i in 2:
-		Style.write(self, Vector2(columns[i], 224), main.player_names[i], 26, Style.PLAYER[i], 0.5, 5)
-	var lines := [["Matches won", "wins"]] if _needed() > 1 else []
+	var columns := range(count).map(func(i): return left + (320.0 + i * 160.0 if count == 2 else 270.0 + i * 420.0 / count))
+	for i in count:
+		if count > 2:
+			draw_texture_rect(main.portraits.head(i, r.sides[i].id, main.colors[i]), Rect2(columns[i] - 26.0, 150, 52, 52), false)
+		Style.write(self, Vector2(columns[i], 224), main.player_names[i], 26 if count == 2 else 22, Style.PLAYER[i], 0.5, 5)
+	var lines := [["Place", "place"]] if count > 2 else []
+	lines += [["Matches won", "wins"]] if _needed() > 1 else []
 	lines += [["Points", "points"] if side.endless else ["Stocks left", "stocks"], ["Knockouts", "kos"], ["Fell by himself", "selfs"], ["Damage dealt", "dealt"], ["Longest combo", "best_combo"]]
+	# All of it has to fit above the last line of the screen.
+	var step := 34.0 if lines.size() < 7 else 30.0
 	for n in lines.size():
-		var y := 262.0 + n * 34.0
-		draw_rect(Rect2(left, y - 22, 560, 30), Color(0.10, 0.11, 0.19, 0.75 if n % 2 == 0 else 0.4))
+		var y := 262.0 + n * step
+		draw_rect(Rect2(left, y - 22, 560 if count == 2 else 650, step - 4.0), Color(0.10, 0.11, 0.19, 0.75 if n % 2 == 0 else 0.4))
 		Style.write(self, Vector2(left + 14, y), lines[n][0], 18, Style.DIM, 0.0, 0, Style.plain())
-		for i in 2:
+		for i in count:
 			var from: Dictionary = r.sides[i]
-			var v: float = from[lines[n][1]] if from.has(lines[n][1]) else from.tally[lines[n][1]]
-			Style.write(self, Vector2(columns[i], y + 2), "%d%%" % roundi(v) if lines[n][1] == "dealt" else ("%+d" % int(v) if lines[n][1] == "points" else str(int(v))), 23, Color.WHITE, 0.5)
-	_draw_rows(Vector2(left, 262.0 + lines.size() * 34.0 + 14.0), 420.0, 48.0, 24)
+			var key: String = lines[n][1]
+			var v: float = from[key] if from.has(key) else from.tally[key]
+			var text: String = {"dealt": "%d%%" % roundi(v), "points": "%+d" % int(v), "place": Style.place(int(v))}.get(key, str(int(v)))
+			Style.write(self, Vector2(columns[i], y + 2), text, 23, Style.GOLD if key == "place" and v == 1 else Color.WHITE, 0.5)
+	_draw_rows(Vector2(left, 262.0 + lines.size() * step + 14.0), 420.0, 48.0, 24)
 	if main.online.is_on():
 		var theirs: String = main.online.wants[1 - main.online.me]
 		var mine: String = main.online.wants[main.online.me]
 		var said := "Your friend wants to go on" if theirs == "rematch" and mine == "" else "Waiting for your friend" + _dots() if mine == "rematch" and theirs == "" else ""
-		Style.write(self, Vector2(left + 4, 262.0 + lines.size() * 34.0 + 14.0 + 3 * 48.0 + 24.0), said, 18, Style.GOLD, 0.0, 4, Style.plain())
+		Style.write(self, Vector2(left + 4, 262.0 + lines.size() * step + 14.0 + 3 * 48.0 + 24.0), said, 18, Style.GOLD, 0.0, 4, Style.plain())
 	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)

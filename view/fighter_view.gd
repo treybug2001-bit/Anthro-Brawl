@@ -209,11 +209,20 @@ func tick() -> void:
 	_light_up()
 
 
-## The clip has just put every bone in its place, so the face comes after it. He keeps an eye on the other one.
+## Whoever is closest of those he fights, or null.
+func _opponent():
+	var out = null
+	for other in fighter.world.fighters:
+		if other != fighter and not other.info().get("out_of_play", false) and (out == null or absf(other.x - fighter.x) + absf(other.y - fighter.y) < absf(out.x - fighter.x) + absf(out.y - fighter.y)):
+			out = other
+	return out
+
+
+## The clip has just put every bone in its place, so the face comes after it. He keeps an eye on the closest one.
 func _make_a_face() -> void:
 	var feeling: Array = face.feel(fighter)
-	var other = fighter.world.fighters[1 - fighter.index] if fighter.world.fighters.size() == 2 and fighter.index < 2 else null
-	if other and other.state != "gone":
+	var other = _opponent()
+	if other:
 		var head := bone("head")
 		var there: Vector3 = main.to_world(other.x, other.y + 11.0)
 		face.look_toward(face.from_world(head, there - head.origin))

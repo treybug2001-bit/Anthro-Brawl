@@ -205,6 +205,7 @@ func test_endless() -> void:
 	start({"stocks": 0, "minutes": 2})
 	for i in 5:
 		g.hit_age = 10
+		g.hit_by = 0
 		throw_out(g)
 		both(null, null, c.match_gone_frames + 5)
 		back_on_stage(g)
@@ -219,6 +220,7 @@ func test_endless() -> void:
 func test_who_gets_the_knockout() -> void:
 	start()
 	g.hit_age = 30
+	g.hit_by = 0
 	throw_out(g)
 	check("a knockout counts for whoever hit him last", v.tally[0].kos == 1 and v.tally[1].selfs == 0, v.tally)
 	start()

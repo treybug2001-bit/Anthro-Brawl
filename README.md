@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
-against the computer, a friend next to you or a friend far away, nine short lessons for beginners, a training mode with a dummy
-and every number on screen, and music for every stage.
+for two to four against friends next to you or the computer, or against one friend far away, nine short lessons for beginners,
+a training mode with a dummy and every number on screen, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -37,13 +37,17 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab or Y on the fighter select, changes them:
   stocks 1 to 10 or endless, timer 1 to 20 minutes or off, what happens when time runs out, single match, best of 3 or best of 5,
   starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
-- When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%.
+- When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%, for those who are level at the top.
   The rules can also send every tie on stocks to sudden death.
-- Fighter select: left and right choose, Enter or A picks. Then you pick the computer's fighter too, and up and down set its level, 1 to 9.
-  A second person takes the right side by pressing A on another gamepad. Only one of you can play on the keyboard.
+- Two to four fight, everyone against everyone. On the fighter select, E or the right trigger adds a computer, and Q or the left trigger takes one away.
+- Fighter select: left and right choose, Enter or A picks. Then you pick for the computers too, one after the other, and up and down set their level, 1 to 9.
+- Others join by pressing A on their own gamepad: they get the place of a computer, or a new one. Back, before picking, gives the place to a computer again.
+  Only one of you can play on the keyboard. A fourth gamepad gets the place of the keyboard.
+- With three or four, whoever has no stocks left is out, and the match goes on until one is left. If only computers are left, Pause, End it here goes
+  straight to the results, and whoever is ahead wins.
 - Colors: C, or X or the right shoulder button, on the fighter select puts the next of five sets on your fighter, and the left shoulder button goes
   back. The discs under his name show all of them. Two of the same fighter never look alike. Your last colors are remembered.
-- Then comes the stage, or Random. Either of you can choose. Change stage is also in the pause menu and after a match,
+- Then comes the stage, or Random. Any of you can choose. Change stage is also in the pause menu and after a match,
   where a best of 3 or 5 goes on from where it was. Your last choice is remembered.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
 - The keys for testing (boxes, frame step, value editor and so on) work in training only.
@@ -117,7 +121,7 @@ counts and is sent over. For that to work, the simulation may only depend on its
 - Every prompt shows icons of what you are holding: keycaps, or the buttons of your controller. Touch the other one and they switch.
   They are drawn by `view/icons.gd`, so there are no picture files. They follow your own controls once you change them.
 - Options, Controller icons: Xbox, PlayStation, Nintendo, GameCube, or Automatic, which goes by the controller's name (Xbox if it says nothing).
-- Options, Change controls: pages for the keyboard, controller 1, controller 2 and the training keys. The Controls pages lead there too.
+- Options, Change controls: pages for the keyboard, controllers 1 to 4 and the training keys. The Controls pages lead there too.
   Pick a slot and press the new key or button within 5 seconds. Escape leaves it as it was. Tab, X or Y empties a slot.
 - Something already in use trades places, so nothing is lost by accident. The last button for Pause cannot be removed.
 - Back to the usual controls puts one page back. The usual ones are in `data/controls.json`. Yours are saved with your other choices.
@@ -158,7 +162,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, colors, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, three and four players, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -176,6 +180,8 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_crowd_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_crowd_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -669,12 +675,25 @@ Your table gives six values for each of the first three characters. Everything e
 **Matches**
 - My choices: the count of three before each match, 2 seconds of safety after coming back on a platform of light, sudden death at 300%, a knockout
   credited to whoever hit the victim within the last 5 seconds, and the winner's screen with knockouts, damage and longest combo.
-- P1 and P2 tags follow both fighters. With the same fighter on both sides, their colors differ, see below.
+- Tags with the names follow all fighters: red, blue, yellow and green, like their damage displays. The same fighter twice or more gets different colors, see below.
 - The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
   less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
 - It also learned how far each attack carries it. Its Yuzu used to leap off the edge with down special about once per match.
 - All sounds are made by a script.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
+
+**Three and four players**
+- My choices: everyone against everyone, without teams. Online, lessons and training stay as they were, for two.
+- Four is the limit because the stages, the screen and the four fighters are made for it. No stage got bigger. Where three or four start and come
+  back is in `data/stages/*.json` under `crowd`.
+- A knockout belongs to whoever hit the victim last. So does a combo: hits by two different fighters do not count as one.
+- If somebody hits a fighter who is still frozen from another one's hit, the stronger hit decides where he flies, and the weaker one only adds its damage.
+- A hit on either of two who hold each other ends the grab. If two could be grabbed, the closer one is.
+- Ties for a place: more stocks, then less damage. Whoever drops out later is placed higher. Two who drop out in the same frame share the place.
+- If the last ones all fall in the same frame, they play a sudden death for the win.
+- The computer picks its opponent again every now and then. It likes whoever is close or badly hurt, hits back at whoever hit it, and mostly keeps
+  out of a fight between two others. It has nothing against people in particular, and blocks blows from anybody.
+- The slow motion on the last hit only comes when just two are left and one of them is on his last stock.
 
 **Colors** (`data/colors.json`)
 - Your three wishes: Star Pilot for Flak after Fox McCloud (light jacket, green trousers, red scarf), Bounty Racer for Marshal Talon after Captain
@@ -682,7 +701,7 @@ Your table gives six values for each of the first three characters. Everything e
   names in the game are my own, as the game is public.
 - My choices: Moon Shadow for Yuzu after Sheik, since his moves follow Sheik too, and the other twelve.
 - Trails, claws and other effects keep their colors in every set, so you can always tell whose they are. You asked for Halvard's purple.
-- If both want the same fighter in the same colors, whoever has not picked yet gets the next set, or else the right side does.
+- If several want the same fighter in the same colors, whoever has not picked yet gets the next free set, or else the one further right does.
 - Behind the title the fighters wear any of their sets. In a lesson yours wears what he last fought in.
 - Online, both computers show the same colors.
 
@@ -798,11 +817,20 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: more than two fighters at once, watching a match online, and finding strangers to play with.
+Not in yet: teams, more than two players online, watching a match online, and finding strangers to play with.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Three and four players**
+- [ ] Versus, then E or the right trigger twice: four fighters. Is it clear whose turn it is to pick, and what each button does?
+- [ ] Plug in as many gamepads as you have and press A on each. Does everyone get his own fighter, and only that one? Pull one out and see what happens.
+- [ ] Play with four. Can you always find yourself? Is the camera close enough, or too far away?
+- [ ] Is it wild fun or just a mess? Are three stocks too long with four?
+- [ ] Do the computers share their attention fairly, or do they gang up on you?
+- [ ] Get knocked out first and watch the rest, then once end it with Pause. Is that quick enough?
+- [ ] The results for four: is it clear at once who came in where?
 
 **Colors**
 - [ ] Fighter select: go through all five sets of each fighter with C, or X on a controller. Which ones do you like, and which not?

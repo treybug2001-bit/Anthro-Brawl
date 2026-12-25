@@ -33,17 +33,25 @@ static func eyes(id: String, color: int) -> Dictionary:
 	return Face.eyes_of(id).merged(of(id)[color].get("eyes", {}), true)
 
 
-## The next set, or the one before with by = -1. It skips the one that somebody else has on.
-static func next(id: String, color: int, by: int, taken := -1) -> int:
+## The next set, or the one before with by = -1. It skips those that somebody else has on.
+static func next(id: String, color: int, by: int, taken := []) -> int:
 	var to := posmod(color + by, count(id))
-	return posmod(to + by, count(id)) if to == taken else to
+	for i in count(id):
+		if not to in taken:
+			break
+		to = posmod(to + by, count(id))
+	return to
 
 
-## What both sides wear, given what they want: {id, color, ready}. Two of a kind never look the same. Whoever has not
-## settled yet gives way, or else the second one. Both games online come to the same answer.
-static func apart(one: Dictionary, two: Dictionary) -> Array:
-	var out := [clean(one.id, one.get("color", 0)), clean(two.id, two.get("color", 0))]
-	if one.id == two.id and out[0] == out[1]:
-		var who := 0 if two.get("ready", false) and not one.get("ready", false) else 1
-		out[who] = next(one.id, out[who], 1)
+## What everyone wears, given what they want: {id, color, ready}. Two of a kind never look the same. Whoever has not
+## settled yet gives way, or else the later one. Both games online come to the same answer.
+static func apart(all: Array) -> Array:
+	var out := all.map(func(p): return clean(p.id, p.get("color", 0)))
+	var settled := range(all.size()).filter(func(i): return all[i].get("ready", false))
+	var done := []
+	for i in settled + range(all.size()).filter(func(k): return not k in settled):
+		var taken := done.filter(func(k): return all[k].id == all[i].id).map(func(k): return out[k])
+		if out[i] in taken:
+			out[i] = next(all[i].id, out[i], 1, taken)
+		done.append(i)
 	return out

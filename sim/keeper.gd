@@ -7,7 +7,7 @@ extends RefCounted
 
 const Pad := preload("res://sim/pad.gd")
 
-const WORLD_OUT := ["data", "fighters", "projectiles", "surfaces", "lift", "solids", "ledges", "blast", "events", "versus", "training"]
+const WORLD_OUT := ["data", "report", "fighters", "projectiles", "surfaces", "lift", "solids", "ledges", "blast", "events", "versus", "training"]
 const FIGHTER_OUT := ["world", "index", "character", "a", "c", "pad", "special", "pose", "history", "errors", "habits"]
 const OTHER_OUT := ["world", "f", "fighter", "c", "raw", "list"]
 ## Straight out of the data files, and never changed.

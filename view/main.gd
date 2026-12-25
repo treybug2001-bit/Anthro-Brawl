@@ -92,6 +92,7 @@ var rules: Dictionary = {}
 var wins: Array = [0, 0]
 ## "P1", "CPU 5"
 var player_names: Array = ["P1", "P2"]
+## Those who play the match, as they were picked.
 var _picks: Array = []
 
 var paused := false
@@ -117,8 +118,8 @@ var camera_rig
 ## Keeps every model loaded, so switching character does not stall.
 var _models: Array = []
 var fighter_views: Array = []
-## What each side wears: numbers for view/colors.gd.
-var colors := [0, 0]
+## What each fighter wears: numbers for view/colors.gd.
+var colors := []
 var debug_draw = DebugDraw.new()
 var hud = Hud.new()
 var editor = Editor.new()
@@ -193,6 +194,7 @@ func _new_field(stage: String) -> void:
 		if old:
 			old.queue_free()
 	fighter_views.clear()
+	colors.clear()
 	pads.clear()
 	cpus.clear()
 	lesson = null
@@ -299,28 +301,33 @@ func show_step() -> void:
 	lesson_hud.clear()
 
 
-## picks: for each side {id, color, source, level}. See view/menus.gd.
+## picks: for each of the two to four who play {id, color, source, level}. See view/menus.gd.
 func begin_versus(picks: Array) -> void:
-	wins = [0, 0]
 	_picks = picks.duplicate(true)
+	_new_set()
 	rematch()
+
+
+func _new_set() -> void:
+	wins = _picks.map(func(_p): return 0)
 
 
 ## Plays the next match of the set, or starts a new set once this one is decided.
 func rematch() -> void:
 	mode = "versus"
 	if wins.max() >= wins_needed():
-		wins = [0, 0]
+		_new_set()
 	_new_field(next_stage())
 	_start_match(_picks, rules)
 	var seats := []
-	for i in 2:
+	player_names = []
+	for i in _picks.size():
 		var p: Dictionary = _picks[i]
-		player_names[i] = "CPU %d" % p.level if p.source == Menus.CPU else "P%d" % (i + 1)
+		player_names.append("CPU %d" % p.level if p.source == Menus.CPU else "P%d" % (i + 1))
 		seats.append([] if p.source == Menus.CPU else [p.source])
-		if p.source == Menus.CPU:
-			# Alone, the other controllers in the room work for him too.
-			seats[0] = [Menus.KEYS] + Input.get_connected_joypads()
+	if _picks.slice(1).all(func(p): return p.source == Menus.CPU):
+		# Alone, the other controllers in the room work for him too.
+		seats[0] = [Menus.KEYS] + Input.get_connected_joypads()
 	devices.set("seats", seats)
 	match_hud.clear()
 	_show_panels()
@@ -334,6 +341,7 @@ func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn :
 	data.load_play()
 	_new_field(stage)
 	_start_match([{"id": fighters[0], "source": Menus.AWAY, "color": worn[0]}, {"id": fighters[1], "source": Menus.AWAY, "color": worn[1]}], rules)
+	player_names = ["", ""]
 	for i in 2:
 		world.fighters[i].habits = habits[i]
 		player_names[i] = "YOU" if i == me else "FRIEND"
@@ -345,13 +353,19 @@ func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn :
 
 
 func _start_match(picks: Array, how: Dictionary) -> void:
-	for i in 2:
+	for i in picks.size():
 		_add_player(GameData.load_character(picks[i].id), picks[i].get("color", 0))
 		if picks[i].get("source", Menus.CPU) == Menus.CPU:
 			Cpu.learn(data, world.fighters[i].character)
 			cpus[i] = Cpu.new(i, picks[i].level, randi())
 	character = world.fighters[0].character
 	world.versus = Versus.new(world, how)
+
+
+## Everybody who holds a controller is out, and the computers fight on among themselves.
+func only_computers_left() -> bool:
+	return mode == "versus" and not online.is_on() and world.versus.phase == "play" and cpus.any(func(q): return q == null) \
+		and world.versus.still_in().all(func(i): return cpus[i] != null)
 
 
 func wins_needed() -> int:
@@ -381,6 +395,8 @@ func finish_match() -> void:
 func _controller_changed(device: int, connected: bool) -> void:
 	if not connected and devices.last_source == device:
 		devices.last_source = devices.KEYS
+	if not connected:
+		menus.unplugged(device)
 	if not connected and mode == "versus" and not online.is_on() and not menus.is_open() and world.versus.phase != "over" and _picks.any(func(p): return p.source == device):
 		paused = true
 		menus.open("pause")
@@ -392,6 +408,8 @@ func _open_pause() -> void:
 	# Nobody can stop a match online.
 	paused = not online.is_on()
 	menus.open("pause")
+	if only_computers_left():
+		menus.stand_on("END IT HERE")
 
 
 ## Remembers rules, options, controls and fighters for the next time.
@@ -403,7 +421,8 @@ func keep_choices() -> void:
 		options[key] = data.settings[key]
 	# As a guest online we play by somebody else's rules. They are not ours to keep.
 	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.me == 0 else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
-		"fighters": menus.picks.map(func(p): return p.id), "colors": menus.picks.map(func(p): return p.color), "level": menus.picks[1].level, "lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
+		"fighters": menus.everyone().map(func(p): return p.id), "colors": menus.everyone().map(func(p): return p.color), "levels": menus.everyone().map(func(p): return p.level), "many": menus.many,
+		"lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
 
 
 func _recall_choices() -> void:
@@ -427,13 +446,20 @@ func _recall_choices() -> void:
 	if kept.get("stage") is String and kept.stage in data.settings.stages + [""]:
 		stage_choice = kept.stage
 	controls.recall(kept.get("controls"))
-	for i in mini(kept.get("fighters", []).size(), 2):
+	var all: Array = menus.everyone()
+	for i in mini(kept.get("fighters", []).size(), all.size()):
 		if kept.fighters[i] in data.settings.roster:
-			menus.picks[i].id = kept.fighters[i]
+			all[i].id = kept.fighters[i]
 			var worn = kept.get("colors")
 			if worn is Array and i < worn.size() and worn[i] is float:
-				menus.picks[i].color = Colors.clean(kept.fighters[i], int(worn[i]))
-	menus.picks[1].level = clampi(int(kept.get("level", 5)), 1, Cpu.BEST)
+				all[i].color = Colors.clean(kept.fighters[i], int(worn[i]))
+	# Before there were matches for more than two, only one level was kept.
+	var levels = kept.get("levels", [5, kept.get("level")])
+	for i in mini(levels.size(), all.size()) if levels is Array else 0:
+		if levels[i] is float:
+			all[i].level = clampi(int(levels[i]), 1, Cpu.BEST)
+	if kept.get("many") is float:
+		menus.many = clampi(int(kept.many), 2, all.size())
 	var taught = kept.get("lessons")
 	if taught is Dictionary:
 		if taught.get("fighter") in data.settings.roster:
@@ -477,9 +503,11 @@ func _add_player(char_data: Dictionary, color := 0) -> void:
 func _dress(f, color: int) -> void:
 	var id: String = f.character.id
 	color = Colors.clean(id, color)
-	for other in world.fighters:
-		if other != f and other.character.id == id and colors[other.index] == color:
-			color = Colors.next(id, color, 1)
+	var taken: Array = world.fighters.filter(func(q): return q != f and q.character.id == id).map(func(q): return colors[q.index])
+	if color in taken:
+		color = Colors.next(id, color, 1, taken)
+	if colors.size() <= f.index:
+		colors.resize(f.index + 1)
 	colors[f.index] = color
 
 
@@ -538,6 +566,7 @@ func _toggle_second_player() -> void:
 		world.remove_last_fighter()
 		pads.pop_back()
 		cpus.pop_back()
+		colors.pop_back()
 		fighter_views.pop_back().queue_free()
 		return
 	_add_player(GameData.load_character(_next_id(character.id)))

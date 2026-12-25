@@ -3,10 +3,10 @@ extends RefCounted
 ## the menu, and main.gd remembers it with their other choices.
 ##
 ## A set is a page of that menu: "keyboard" to play with, "training" for the keys that test things, and one for
-## each of two controllers. In a set every action has a row of slots, each with the name of a key ("Space") or
+## each of four controllers. In a set every action has a row of slots, each with the name of a key ("Space") or
 ## button ("lt"), or "" for nothing. One key never does two things.
 
-const SETS := ["keyboard", "controller_1", "controller_2", "training"]
+const SETS := ["keyboard", "controller_1", "controller_2", "controller_3", "controller_4", "training"]
 const BUTTONS := {"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y,
 	"lb": JOY_BUTTON_LEFT_SHOULDER, "rb": JOY_BUTTON_RIGHT_SHOULDER, "l3": JOY_BUTTON_LEFT_STICK, "r3": JOY_BUTTON_RIGHT_STICK,
 	"back": JOY_BUTTON_BACK, "start": JOY_BUTTON_START, "up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN,
@@ -27,7 +27,8 @@ var _codes := {}
 
 
 func _init(usual: Dictionary) -> void:
-	_usual = {"keyboard": usual.keyboard, "controller_1": usual.controller, "controller_2": usual.controller, "training": usual.training}
+	for set_ in SETS:
+		_usual[set_] = usual.controller if is_controller(set_) else usual[set_]
 	sets = _usual.duplicate(true)
 	_look_up()
 

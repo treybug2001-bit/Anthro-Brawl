@@ -79,11 +79,14 @@ func _feel_event(e: Dictionary) -> void:
 			_feel(e.fighter, "counter")
 		"clash":
 			if not e.get("small", false):
-				for f in main.world.fighters:
-					_feel(f.index, "clash")
+				for i in e.fighters:
+					_feel(i, "clash")
 		"ko":
-			for f in main.world.fighters:
-				_feel(f.index, "ko" if f.index == e.victim else "ko_given")
+			_feel(e.victim, "ko")
+			# Between two it is always good news for the other one.
+			var by: int = 1 - e.victim if main.world.fighters.size() == 2 else e.by
+			if by >= 0:
+				_feel(by, "ko_given")
 
 
 func _feel_state(f) -> void:

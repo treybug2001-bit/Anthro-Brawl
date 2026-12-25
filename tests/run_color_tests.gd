@@ -157,20 +157,20 @@ func _side(id: String, color: int, ready := false) -> Dictionary:
 
 
 func _apart() -> void:
-	check("different fighters wear what they like", Colors.apart(_side("flak", 2), _side("talon", 2)) == [2, 2])
-	check("two of a kind in different colours keep them", Colors.apart(_side("flak", 2), _side("flak", 3)) == [2, 3])
-	check("in the same ones, the second gives way", Colors.apart(_side("flak", 2), _side("flak", 2)) == [2, 3])
-	check("...even when both have settled", Colors.apart(_side("flak", 4, true), _side("flak", 4, true)) == [4, 0])
-	check("...but not if only the second has settled", Colors.apart(_side("flak", 1), _side("flak", 1, true)) == [2, 1])
-	check("without a colour, it is the first", Colors.apart({"id": "yuzu"}, {"id": "yuzu"}) == [0, 1])
+	check("different fighters wear what they like", Colors.apart([_side("flak", 2), _side("talon", 2)]) == [2, 2])
+	check("two of a kind in different colours keep them", Colors.apart([_side("flak", 2), _side("flak", 3)]) == [2, 3])
+	check("in the same ones, the second gives way", Colors.apart([_side("flak", 2), _side("flak", 2)]) == [2, 3])
+	check("...even when both have settled", Colors.apart([_side("flak", 4, true), _side("flak", 4, true)]) == [4, 0])
+	check("...but not if only the second has settled", Colors.apart([_side("flak", 1), _side("flak", 1, true)]) == [2, 1])
+	check("without a colour, it is the first", Colors.apart([{"id": "yuzu"}, {"id": "yuzu"}]) == [0, 1])
 	var same := 0
 	for a in 5:
 		for b in 5:
 			for ready in 4:
-				var worn := Colors.apart(_side("yuzu", a, ready & 1), _side("yuzu", b, ready & 2))
+				var worn := Colors.apart([_side("yuzu", a, ready & 1), _side("yuzu", b, ready & 2)])
 				same += int(worn[0] == worn[1])
 	check("they never look the same", same == 0, same)
-	check("the next one skips what the other has on", Colors.next("flak", 1, 1, 2) == 3 and Colors.next("flak", 1, -1, 0) == 4 and Colors.next("flak", 4, 1) == 0)
+	check("the next one skips what the other has on", Colors.next("flak", 1, 1, [2]) == 3 and Colors.next("flak", 1, -1, [0]) == 4 and Colors.next("flak", 4, 1) == 0)
 
 
 func _choosing() -> void:
@@ -222,7 +222,7 @@ func _choosing() -> void:
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
-	check("nothing is kept at hand once the select is closed", m.screen == "title" and p._near == [{}, {}], [m.screen, p._near])
+	check("nothing is kept at hand once the select is closed", m.screen == "title" and p._near.all(func(n): return n.is_empty()), [m.screen, p._near])
 
 
 func _two_players() -> void:

@@ -143,8 +143,9 @@ var open_frames := 999
 var chained := 0
 ## Readout only: how the last tech went. {where, ok, before, late, locked}
 var tech_note := {}
-## Frames since this fighter was last hit, on the body or the shield.
+## Frames since this fighter was last hit, on the body or the shield, and who did it.
 var hit_age := 999
+var hit_by := -1
 
 ## Shapes for this frame, in game units. hurtboxes: [{from, to, radius, state}],
 ## hitboxes: [{box, from, to}], where from is last frame's place, so a fast
@@ -158,9 +159,8 @@ var _hitbox_trail: Dictionary = {}
 var free := false
 var frames_free := 999
 
-## Match play: where he comes back after a knockout, and how long before it he was last hit.
+## Match play: where he comes back after a knockout.
 var _revive_at := Vector2.ZERO
-var hit_age_at_ko := 999
 
 ## Options of this player alone, instead of those in the settings: {"tap_jump", "input_buffer_frames"}
 var habits: Dictionary = {}
@@ -215,12 +215,18 @@ func respawn() -> void:
 	shield_hp = c.shield_max
 	shield_tilt = Vector2.ZERO
 	hit_age = 999
+	hit_by = -1
 	frames_free = 999
 	open_frames = 999
 	tech_left = 0
 	tech_lock = 0
 	tech_note = {}
 	_set_state("fall", 0)
+
+
+## Who gets the credit if he is knocked out now, or -1 if it is his own doing.
+func owed_to() -> int:
+	return hit_by if hit_age <= int(c.match_credit_frames) else -1
 
 
 ## Knocked out in a match: out of sight and out of reach, until the match brings him back over this spot.
@@ -1884,5 +1890,5 @@ func snapshot() -> Array:
 		fast_falling, jump_from_stick, short_hop, hop_undecided, frames_since_jump, takeoff_y, drop_surface, ledge, ledge_cooldown,
 		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, pending_launch, _launched_now, _reeled, stale, weight_override,
 		tech_left, tech_lock, tech_sure, tech_plan, open_frames, chained,
-		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age,
-		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, hit_age_at_ko, special.snapshot(), pose.snapshot(), pad.snapshot()]
+		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age, hit_by,
+		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, special.snapshot(), pose.snapshot(), pad.snapshot()]

@@ -11,27 +11,33 @@ var main
 ## The big word in the middle: {text, age, life, color, size}
 var _word := {}
 ## Frames since each player's percent last went up, for the shake.
-var _hurt := [99, 99]
-var _was := [0.0, 0.0]
+var _hurt := []
+var _was := []
 var _cards: Array = []
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for i in 2:
+	for i in Style.PLAYER.size():
 		var node := Control.new()
 		node.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		node.mouse_filter = MOUSE_FILTER_IGNORE
 		node.draw.connect(_draw_card.bind(node, i))
 		add_child(node)
 		_cards.append(node)
+	clear()
 
 
 func clear() -> void:
 	_word = {}
-	_hurt = [99, 99]
-	_was = [0.0, 0.0]
+	_hurt = _cards.map(func(_n): return 99)
+	_was = _cards.map(func(_n): return 0.0)
+
+
+## How many cards there are to show.
+func _count() -> int:
+	return mini(main.world.fighters.size(), _cards.size())
 
 
 ## One simulation frame has passed.
@@ -40,7 +46,7 @@ func tick() -> void:
 		_word.age += 1
 		if _word.age > _word.life:
 			_word = {}
-	for i in mini(main.world.fighters.size(), 2):
+	for i in _count():
 		var p: float = main.world.fighters[i].percent
 		_hurt[i] = 0 if p > _was[i] else _hurt[i] + 1
 		_was[i] = p
@@ -65,13 +71,17 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	queue_redraw()
-	for i in 2:
-		_cards[i].modulate.a = main.see_through(_cards[i].modulate.a, _card_area(i), delta)
-		_cards[i].queue_redraw()
+	for i in _cards.size():
+		_cards[i].visible = i < _count()
+		if _cards[i].visible:
+			_cards[i].modulate.a = main.see_through(_cards[i].modulate.a, _card_area(i), delta)
+			_cards[i].queue_redraw()
 
 
 func _card_area(i: int) -> Rect2:
-	return Rect2(Vector2(size.x * 0.5 + (-1 if i == 0 else 1) * 175.0 - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
+	# Closer together the more there are.
+	var step: float = [350.0, 350.0, 350.0, 330.0, 300.0][_count()]
+	return Rect2(Vector2(size.x * 0.5 + (i - (_count() - 1) * 0.5) * step - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
 
 
 func _draw() -> void:
@@ -80,6 +90,11 @@ func _draw() -> void:
 	_draw_clock()
 	_draw_tags()
 	_draw_line_state()
+	if main.only_computers_left() and not main.menus.is_open():
+		var text := "{pause}  Skip the rest"
+		var wide: float = main.prompts.width(text, 16)
+		Style.bar(self, Rect2(size.x * 0.5 - wide * 0.5 - 22, 62, wide + 30, 30), Color(Style.DARK, 0.72), 9.0)
+		main.prompts.write(self, Vector2(size.x * 0.5, 83), text, 16, Color.WHITE, 0.5)
 	if not _word.is_empty():
 		_draw_word()
 
@@ -106,9 +121,10 @@ func _draw_line_state() -> void:
 		Style.write(self, Vector2(size.x * 0.5, 104), "Waiting for your friend", 24, Style.GOLD, 0.5, 4)
 
 
-## A small mark over each head, so nobody loses himself.
+## A small mark over each head, so nobody loses himself. Those of people lie on top of those of computers.
 func _draw_tags() -> void:
-	for i in mini(main.world.fighters.size(), 2):
+	var computers := range(_count()).filter(func(i): return main.cpus[i] != null)
+	for i in computers + range(_count()).filter(func(k): return not k in computers):
 		var f = main.world.fighters[i]
 		if f.state == "gone" or not main.fighter_views[i].is_shown():
 			continue
@@ -142,7 +158,10 @@ func _draw_card(on: Control, i: int) -> void:
 	Style.write(on, Vector2(left, r.position.y + 17), main.player_names[i], 14, col)
 	Style.write(on, Vector2(left + Style.width(main.player_names[i], 14) + 7, r.position.y + 17), f.character.name, 14, Style.DIM)
 
-	if f.state != "gone":
+	if v.is_beaten(i) and v.places[i] > 1:
+		Style.write(on, Vector2(left, r.position.y + 57), "OUT", 36, Style.DIM, 0.0, 6)
+		Style.write(on, Vector2(left + Style.width("OUT", 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
+	elif f.state != "gone":
 		var p: float = f.percent
 		var hot := clampf(p / 150.0, 0.0, 1.0)
 		var shake := Vector2.ZERO

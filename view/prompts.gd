@@ -3,15 +3,16 @@ extends RefCounted
 ## for the device that was touched last, so the icons change the moment somebody picks up a controller.
 ##
 ## In the braces: an action from view/controls.gd, with "+" for every key it has and not only the first; "side" and
-## "move" for directions; "rs" for the right stick; "ok", "back", "more", "color", "choose", "turn" and "steer" for the menus;
+## "move" for directions; "rs" for the right stick; "ok", "back", "more", "color", "extra", "fewer", "choose", "turn" and
+## "steer" for the menus;
 ## or "=" and the plain name of a key or button.
 
 const Style := preload("res://view/style.gd")
 const Icons := preload("res://view/icons.gd")
 const Controls := preload("res://view/controls.gd")
 const KEYS := -1
-const MENU_KEYS := {"ok": ["Enter"], "back": ["Escape"], "more": ["Tab"], "color": ["C"], "choose": ["Up", "Down"], "turn": ["Left", "Right"], "steer": ["Up", "Down", "Left", "Right"]}
-const MENU_BUTTONS := {"more": ["y"], "color": ["x"], "choose": ["ls_tall"], "turn": ["ls_side"], "steer": ["ls_any"]}
+const MENU_KEYS := {"ok": ["Enter"], "back": ["Escape"], "more": ["Tab"], "color": ["C"], "extra": ["E"], "fewer": ["Q"], "choose": ["Up", "Down"], "turn": ["Left", "Right"], "steer": ["Up", "Down", "Left", "Right"]}
+const MENU_BUTTONS := {"more": ["y"], "color": ["x"], "extra": ["rt"], "fewer": ["lt"], "choose": ["ls_tall"], "turn": ["ls_side"], "steer": ["ls_any"]}
 const STICK := {"up": ["ls_up"], "down": ["ls_down"], "left": ["ls_side"], "right": ["ls_side"], "side": ["ls_side"], "move": ["ls_any"], "rs": ["rs_any"], "half": []}
 ## Icons that belong together. Between any others there is a slash.
 const TOGETHER := ["move", "choose", "turn", "steer"]

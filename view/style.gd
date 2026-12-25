@@ -6,8 +6,8 @@ const DIM := Color(0.72, 0.76, 0.84)
 const DARK := Color(0.04, 0.05, 0.09)
 const HOT := Color(1.0, 0.36, 0.26)
 const GOOD := Color(0.45, 1.0, 0.55)
-## Player one and player two.
-const PLAYER := [Color(1.0, 0.40, 0.28), Color(0.32, 0.64, 1.0)]
+## Player one to player four.
+const PLAYER := [Color(1.0, 0.40, 0.28), Color(0.32, 0.64, 1.0), Color(1.0, 0.84, 0.18), Color(0.36, 0.84, 0.42)]
 
 static var _heavy: Font
 static var _plain: Font
@@ -53,6 +53,11 @@ static func write(on: CanvasItem, at: Vector2, s: String, size: int, col := Colo
 	if outline > 0:
 		on.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(0.02, 0.02, 0.05, col.a))
 	on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+## "1st"
+static func place(n: int) -> String:
+	return ["1st", "2nd", "3rd", "4th"][clampi(n, 1, 4) - 1]
 
 
 ## A bar with leaning ends.
