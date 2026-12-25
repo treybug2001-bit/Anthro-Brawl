@@ -24,7 +24,7 @@ func test_jump_heights() -> void:
 		check("%s takes him as high as Sheik" % q[0], absf(y - q[1]) < 0.3, y)
 
 
-## First hitting frame, and frame of the first free action, move by move.
+## First hitting frame, and frame of the first free action, move by move. The balance pass lets some end sooner.
 func test_timing() -> void:
 	var sheik := {"jab": [2, 16], "ftilt": [5, 27], "dtilt": [5, 28], "dash_attack": [6, 36], "fsmash": [12, 46], "dsmash": [5, 46], "usmash": [12, -1],
 		"nair": [3, 42], "fair": [5, 33], "bair": [4, -1], "uair": [5, 37], "dair": [15, 48], "grab": [7, 30]}
@@ -32,7 +32,7 @@ func test_timing() -> void:
 		var m: Dictionary = f.character.moves[id]
 		check("%s starts on Sheik's frame" % id, m.hitboxes[0].active[0] == sheik[id][0], m.hitboxes[0].active)
 		if sheik[id][1] > 0:
-			check("...and frees him on hers", m.iasa == sheik[id][1], m.iasa)
+			check("...and frees him on hers, or a little sooner", m.iasa <= sheik[id][1] and m.iasa >= sheik[id][1] - 5, m.iasa)
 
 
 ## Between Flak and Talon in weight, but nobody has quicker aerials.
@@ -138,11 +138,11 @@ func test_up_smash_sweetspot() -> void:
 		both(GROUND.usmash)
 		check("up smash: both hands catch %s overhead" % target, until_hit() and w.report.sweet and near(w.report.damage, 17.0), w.report)
 		versus(12.0, target)
-		check("...and beside him it is the weaker cut", swing(GROUND.usmash) > 0 and not w.report.sweet and near(w.report.damage, 13.0), w.report)
+		check("...and beside him it is the weaker cut", swing(GROUND.usmash) > 0 and not w.report.sweet and near(w.report.damage, 14.0), w.report)
 
 
 func test_long_kicks() -> void:
-	for q in [["nair", Vector2(14, -4), 14.0, 9.0], ["bair", Vector2(-14, 0), 14.0, 10.0], ["uair", Vector2(0, 18), 12.0, 9.0]]:
+	for q in [["nair", Vector2(14, -4), 14.0, 9.0], ["bair", Vector2(-14, 0), 14.0, 11.0], ["uair", Vector2(0, 18), 13.0, 10.0]]:
 		hover("halvard", q[0], q[1])
 		check("%s is strongest as it comes out" % q[0], until_hit() and near(w.report.damage, q[2]), w.report)
 		hover("halvard", q[0], Vector2(60, 0))

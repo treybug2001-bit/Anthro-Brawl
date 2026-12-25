@@ -138,6 +138,9 @@ var tech_sure := false
 var tech_plan := 0
 ## Frames since this fighter could first act or tech after the last hit. 0 means not yet.
 var open_frames := 999
+## What a chain has done to this fighter in this combo: 1 it pulled them in, which it does only once, 2 it hit them
+## once more after that. From then on it passes through them until they have been free for a while, or it would never end.
+var chained := 0
 ## Readout only: how the last tech went. {where, ok, before, late, locked}
 var tech_note := {}
 ## Frames since this fighter was last hit, on the body or the shield.
@@ -269,6 +272,8 @@ func step(p) -> void:
 	frames_free = mini(frames_free + 1, 999) if free else 0
 	if free or open_frames > 0:
 		open_frames = mini(open_frames + 1, 999)
+		if open_frames >= int(c.chain_rest_frames):
+			chained = 0
 	_fade_launch()
 	_run_physics()
 	_decide_hop()
@@ -1602,6 +1607,7 @@ func take_hit(knockback: float, angle: float, side: int, freeze: int, cancelable
 	if not pull.is_empty():
 		pending_launch.pull = pull
 		facing = pull.facing
+		chained = 1
 	# A stick that was already held is not a new input.
 	_sdi_from = _stick() if _stick().length() >= c.sdi_stick else Vector2.ZERO
 	sdi_count = 0
@@ -1877,6 +1883,6 @@ func snapshot() -> Array:
 	return [state, state_frame, x, y, vx, vy, facing, grounded, surface, jumps_used,
 		fast_falling, jump_from_stick, short_hop, hop_undecided, frames_since_jump, takeoff_y, drop_surface, ledge, ledge_cooldown,
 		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, pending_launch, _launched_now, _reeled, stale, weight_override,
-		tech_left, tech_lock, tech_sure, tech_plan, open_frames,
+		tech_left, tech_lock, tech_sure, tech_plan, open_frames, chained,
 		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age,
 		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, hit_age_at_ko, special.snapshot(), pose.snapshot(), pad.snapshot()]

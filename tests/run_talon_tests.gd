@@ -78,7 +78,7 @@ func test_heavier_and_slower_than_flak() -> void:
 func test_eagle_strike() -> void:
 	for target in CAST:
 		hover(target, "fair", Vector2(15, 0), 60.0)
-		check("forward air: both heels catch %s at their full stretch" % target, until_hit() and w.report.sweet and near(w.report.damage, 18.0), w.report)
+		check("forward air: both heels catch %s at their full stretch" % target, until_hit() and w.report.sweet and near(w.report.damage, 17.0), w.report)
 		var strong: float = w.report.knockback
 		hover(target, "fair", Vector2(40, 0), 60.0)
 		while f.state_frame < 14:

@@ -151,7 +151,7 @@ counts and is sent over. For that to work, the simulation may only depend on its
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
-| `tools/` | Making a release |
+| `tools/` | Making a release, and matches between computers to judge the balance |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
 
 Opening the project in the Godot editor once imports the models. From the command line:
@@ -185,6 +185,7 @@ online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_music_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_combo_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_net_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
@@ -192,7 +193,12 @@ online play, random play):
 `run_net_tests.gd` plays over a pretended internet with delay, loss and routers. `run_online_tests.gd` starts a second real game by itself
 and plays a match against it. Both bring their own small meeting place, so no test needs the internet.
 
-Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side.
+Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the last two to run a third of the tests, so the thirds can run side by side. The combo tests take
+two names instead, attacker first: `-- flak halvard`. All sixteen pairs in a row take several minutes.
+
+After changing a move, let the computer play itself (level, seconds, and any number for other matches) and see who wins:
+
+    Godot_console.exe --headless --path . --script res://tools/fight.gd -- 9 60 1
 
 Make a release. It needs Godot's export templates (Editor, Manage Export Templates). First raise `config/version` in `project.godot` and both versions
 in `export_presets.cfg`, or old and new copies would meet online:
@@ -445,8 +451,8 @@ Your table gives six values for each of the first three characters. Everything e
 - Throws use the normal knockback formula and staling. DI bends them, SDI does not move the victim. The rule that nobody steers
   back past the attacker holds here too, so up and down throw can be bent forward by 18 degrees, but back only to straight up. A back throw sends
   behind on purpose, and DI cannot bring the victim back in front.
-- Up throw and down throw let Flak act early (frames 24 and 26), so aerials follow. Forward and back throw send away;
-  back throw KOs from the middle of the stage from about 155 to 180% without DI.
+- Up throw and down throw let Flak act early (frames 24 and 26), so aerials follow. Forward throw leads into a dash attack, another
+  grab or the Shine if they do not steer away. Back throw sends away, and KOs from the middle of the stage from about 160 to 190% without DI.
 - Throw animations play frame for frame on both bodies, and the victim hangs by the collar from the
   actual hand (`collar_height`, and `collar_depth` per character).
 
@@ -477,7 +483,7 @@ Your table gives six values for each of the first three characters. Everything e
 - He stands lower than before, so high swings can pass over him at the very edge of their reach. Talon's first neutral air punch now stays
   out one frame longer (5 to 9), because it missed him at one distance. That is the only number of another character that changed.
 - His ears never swung because the game looked for them under the wrong name. They now trail, flop and stand up as he moves.
-- The specials follow Fox in Melee: 3 damage without a flinch for the shot, 7 at 80 degrees for the dash, 14 at 80 degrees for the flight,
+- The specials follow Fox in Melee: 3 damage without a flinch for the shot, 6 (his 7 until the balance pass) at 80 degrees for the dash, 14 at 80 degrees for the flight,
   and the Shine reflects on frames 4 to 21 at 1.5 times the damage. Names, speeds, distances, hitbox sizes and landing lag are mine.
 - Tracer: first shot on frame 7, then one every 9 frames while special is held or tapped. Two fit in a short hop if you press within 3 frames of
   leaving the ground. Every shot counts for staling. Attacks knock shots down, and shots cancel out with needles and other shots.
@@ -501,7 +507,7 @@ Your table gives six values for each of the first three characters. Everything e
   [SmashWiki](https://www.ssbwiki.com/Marth_(SSBM)/Hitboxes): he coils the other way, makes one long cut with the arm all the way out, then holds
   the finish in a deep lunge with the free arm flung out. He fences one-handed throughout. No thrusts: where Marth pokes, Halvard cuts.
   The run still follows your picture. Every attack has a new animation.
-- Frame counts, damage and knockback are unchanged. The tip now counts only once the blade is out in front of him, one or two frames into
+- That redesign left frame counts, damage and knockback alone. The tip now counts only once the blade is out in front of him, one or two frames into
   jab, forward smash and most specials, so close hits no longer get the bonus by accident.
 - All sword trails are dark purple and get lighter toward the tip, smashes included. Kicks and throwing hands keep the pale trail.
 - He keeps his eyes on the target through every attack and never turns his head further than a neck can. In spins his head stays on
@@ -512,12 +518,14 @@ Your table gives six values for each of the first three characters. Everything e
 - The tip of his sword is the sweetspot of every attack but the getup attack: more damage, more knockback, a lilac star
   in a purple ring, and TIP in the hit panel. The rest of the blade and the sword arm hit too, for less, so nothing passes
   through a target standing right next to him.
-- On the ground he reaches further than Flak with everything but up smash, which goes straight up. In return 10 of his 13 attacks
-  recover later than Flak's (1 to 6 frames), 8 start later (1 to 4), and his close hits KO late. Down tilt, forward smash,
-  forward air and up air are the quick ones. Forward smash from mid-stage KOs Flak from about 80% with the tip, 145% without.
-- Balance pass: the forward smash tip is weaker (it was 70%), and jab, up tilt, down tilt, forward smash, down smash, back air
-  and down air recover 2 to 5 frames sooner. Up close, down tilt pops the target up and leads into aerials from about 30%,
-  jab from about 60%. The tip of the down tilt still pushes away. The size of the tip is unchanged.
+- On the ground he reaches further than Flak with everything but up smash, which goes straight up. In return most of his attacks
+  start and recover a little later than Flak's, and his close hits KO later than the tip. Forward smash from mid-stage KOs Flak from
+  about 85% with the tip, 115% without. Up smash 105 and 125, down smash 105 and 160, back air 110 and 150.
+- An earlier balance pass made the forward smash tip weaker (it KOd at 70%), and let jab, up tilt, down tilt, forward smash, down smash,
+  back air and down air recover 2 to 5 frames sooner. The size of the tip is unchanged.
+- What leads into what: neutral air into nearly everything at any percent, jab from about 60%, down tilt from 30%, up and down throw into aerials.
+  With the blade near his hand also dash attack from about 60%, forward tilt from 30% to 120%, forward throw up to 60%, and back air at low percents.
+  The tips still push away: close is where he starts combos, the tip is where he ends stocks.
 - Neutral air leans into the direction he faces: a cut across the front, then a full turn with a second cut that also covers
   his back. The first pops the target up into the second.
 - Down air is one swipe from high in front, down under him, to behind. The tip spikes on every hitting frame (9 to 13) and
@@ -536,35 +544,40 @@ Your table gives six values for each of the first three characters. Everything e
   down tilt is a parade-ground stamp. Dash attack is a charge behind the elbow.
 - Forward smash is a door-breaking kick. It takes 6 more from a shield than its damage. Up smash swings both fists in a half
   circle from in front, over his head, to behind. Down smash slams a fist down on each side.
-- Forward air, the eagle strike: both heels at full stretch on frames 10 to 12 are the sweetspot (18 damage, brass star). Closer in
+- Forward air, the eagle strike: both heels at full stretch on frames 10 to 12 are the sweetspot (17 damage, brass star). Closer in
   it does 12, later 8.
 - Neutral air is a one-two. The left holds the target for the right, best on the way down from a short hop.
 - Down air drives both fists down. It is a meteor, so it can be canceled. The arms and head send away instead.
-- KO percents from mid-stage without DI, on Flak: forward smash 70 (close 90), forward air sweetspot 75, up smash 95, down smash 95,
-  back air 105, forward tilt 130, neutral air 150, up air 150. On Halvard they are 5 to 10 higher, up smash and up air 10 lower.
-- What he pays for it: forward smash hits on frame 15 and he is stuck until 52. A blocked tilt or smash leaves him behind:
-  10 frames after a jab, 14 to 18 after a tilt, 23 to 26 after a smash.
-- What leads into what: up throw into most aerials at most percents, down throw into neutral air, up tilt and down tilt at
-  around 60%. Jab leads into nothing before 100%, and forward throw into nothing at any percent I tried (0 to 100).
+- KO percents from mid-stage without DI, on Flak: forward smash 85 (close 105), forward air sweetspot 85, up smash 115, down smash 105,
+  back air 115, forward tilt 135 with the fist, up air 160. On Halvard they are 10 higher, up smash and up air 10 lower.
+- What he pays for it: forward smash hits on frame 15 and he is stuck until 52. A blocked attack leaves him behind:
+  7 frames after a jab, 12 to 15 after a tilt, 23 to 27 after a smash.
+- Forward tilt has two parts now. The elbow, up to about 14 units away, pops them up for a grab or an aerial from about 30%. The fist beyond that sends away.
+- What leads into what: up throw into most aerials at most percents, down throw into jab, tilts and neutral air, up tilt and down tilt into
+  aerials at around 60%, jab into another jab, a tilt or a grab from about 60%, neutral air into a jab, and forward throw into a dash attack, a
+  forward smash or a Dive Bomb if they do not steer away.
 - Landing lag is 7 (neutral, up), 9 (forward, back) and 11 (down).
 
 **Yuzu's moves**
 - The name is mine. Look and stance follow your picture. Damage, angles, knockback and most frames follow Sheik in Melee.
 
-- What I changed from her: landing lag is 7 (neutral, forward), 8 (back, up) and 9 (down), as there is no L-cancel. The second kick of
-  forward smash has more knockback growth (88, hers is 70), because at 70 it KOd Flak only at 165%. Hitboxes are as generous as
+- What I changed from her: landing lag is 6 (neutral, forward), 7 (back, up) and 9 (down), as there is no L-cancel. The second kick of
+  forward smash has more knockback growth (100, hers is 70), because at 70 it KOd Flak only at 165%. Since the balance pass jab, tilts, dash
+  attack, forward smash and up air also let him act 1 to 5 frames sooner than her, and some hits do 1 more. Hitboxes are as generous as
   everyone's here. The animations are my own, with the same idea behind each move.
 - Claws are on the right hand and leave three violet stripes, unlike Halvard's single dark band. He grabs with the bare left hand.
   Jab is a chop with that hand, up smash uses both, everything else is a kick or a claw slash.
 - Forward smash is two kicks. Whenever the first lands, the second does too. From the very edge of his reach only the second arrives.
-- Up smash at the peak, both hands together, is the sweetspot (17 damage). On the way down at the sides it does 13.
+- Up smash at the peak, both hands together, is the sweetspot (17 damage). On the way down at the sides it does 14.
 - Up tilt lifts one leg in a standing split over his head and brings it down again. It hits in front, above and behind, twice.
 - Forward air is out on frame 5 and he can act on frame 33. Neutral air stays out until frame 30.
-- KO percents from mid-stage without DI, on Flak: up smash 85 (sides 130), forward and back air 105, neutral air 115,
-  down smash 115, forward smash 125, up air 130, dash attack 175, tilts 200 or more. He wins by hitting often, not hard.
-- What leads into what: down throw into neutral air, up tilt into neutral air at low percents, forward tilt into aerials at
-  around 60 to 100% if they do not DI away. Forward throw leads into nothing I tried.
-- A blocked attack leaves him behind: 10 frames after a jab, 12 after forward smash, 16 to 18 after a tilt, 20 to 33 after the other smashes.
+- KO percents from mid-stage without DI, on Flak: up smash 85 (sides 105), down smash 95, back air 100, forward air (the claws) and forward
+  smash 105, neutral air 110, up air 120, dash attack 175, tilts 200 or more. He wins by hitting often, not hard.
+- What leads into what: down throw into neutral air, up tilt into neutral air at low percents, forward and down tilt into aerials from
+  30 to 120% if they do not DI away. Forward air with the arm instead of the claws pops them up for another one, up air leads into a second up air
+  at 30 to 60%, and forward throw into nearly everything if they do not steer away.
+- A blocked attack leaves him behind: 8 frames after a jab, 9 after forward smash, 12 or 13 after a tilt (up tilt only 2), 19 to 32 after the
+  other smashes.
 - He stands low with his arms spread, so the tip of Halvard's up tilt meets him from about 12 units away. On the others it is 14 to 16.
 
 **Yuzu's specials**
@@ -580,6 +593,8 @@ Your table gives six values for each of the first three characters. Everything e
   It hits only while it moves: 5 with the crackling end, 3 along the rest, at most once every 10 frames. It swats needles, passes through
   platforms and rests on the floor. It never clashes with attacks. He cannot move meanwhile, and in the air he falls with it. The idea is
   Melee's, all numbers are mine.
+- It pulls the same target only once in a combo. After that the chain stings once more at most, then passes through them until they have been free for
+  20 frames (`chain_rest_frames`). Before the balance pass, side special again and again held anybody for ever, whatever they did.
 - The second hit hooks the target and pulls it in. It ends up about 10 units in front of him, a little off the floor, and he can act 15 frames
   before it can. Up tilt, jab and up smash then connect for certain on all four characters at 0, 60 and 130%. A tap of side special is enough.
   Neither DI nor SDI can take the target behind him. A shield is never hooked. In the air the first hit usually comes alone unless you aim
@@ -615,7 +630,7 @@ Your table gives six values for each of the first three characters. Everything e
   Marth's from Melee, but his always does 7 there. The 1.2 is how Smash Ultimate does it. Grabs go through it, and he turns around for a hit in the back.
 - KO percents from mid-stage without DI, on Flak, with the tip and without: Gatebreaker 120 and 185 on a tap, 90 and 135 held for a second, 60 and 95
   full. Last cut ahead 100 and 165, up 115 and 160. Moonrise 165 and 225. Bite Back 165 and 195 after a hit of 12. His forward smash, to
-  compare: 80 and 145. The figures that stood here before were far too low: they counted targets that drifted off stage without recovering.
+  compare: 85 and 115. The figures that stood here before were far too low: they counted targets that drifted off stage without recovering.
 
 **Marshal Talon's specials**
 - They follow Captain Falcon, who plays the closest to a heavy that never stops coming at you. Names and numbers are mine.
@@ -625,8 +640,31 @@ Your table gives six values for each of the first three characters. Everything e
   ahead, enough for an aerial. In the air it is a hammer straight down for 10, which can be meteor canceled. In the air, a miss leaves him helpless.
 - Airlift: a leap that grabs from frame 13 to 36, through shields too. He carries them up, kicks them away for 15, and is free
   to act or to do it again. Without a catch he is helpless, and can take the ledge from frame 24. KOs from about 120 to 140%.
-- Dive Bomb: on the ground a sliding kick, 14 early and 10 late. In the air he dives at 50 degrees, and landing shakes the floor on
-  both sides for 10. A hit at 0% leaves him about 13 frames behind, so it is a risk early on.
+- Dive Bomb: on the ground a sliding kick, 11 early and 8 late (14 and 10 before the balance pass). In the air he dives at 50 degrees, and
+  landing shakes the floor on both sides for 10. A hit at 0% leaves him 8 to 14 frames behind, so it is a risk early on.
+
+**Balance pass** (all four)
+- You asked for a fairer cast that keeps its combos and gains new ones. The numbers changed are all in `data/moves/`: no weights, no speeds, no jumps.
+- I let the computer play itself at level 9, over and over, and changed what decided those matches. Wins against the other three together:
+
+  | | Flak | Halvard | Talon | Yuzu |
+  |---|---|---|---|---|
+  | Before | 79% | 42% | 76% | 8% |
+  | With the computer's leap off the edge repaired | 75% | 29% | 73% | 23% |
+  | Now | 53% | 46% | 51% | 50% |
+
+  The last row is 698 matches, so it can be off by about 3. Every pairing lies between 41 and 59. At level 5 Halvard won 36% in a
+  smaller run (20% before): the computer rarely lands his tips there.
+- Flak and Talon lost damage and launch power on the hits that end stocks, above all smashes. Many of their lighter hits recover sooner,
+  and most of their new combos come from that.
+- Up smash was in your own table for Flak at 18 damage, 30 and 112 ("starting values, to be tuned"). It is 16, 32 and 104 now, and KOs Flak at 105%
+  instead of 85%. Jab, neutral air, back air, Shine and grab still have the values you gave.
+- Halvard hits harder with the blade near his hand. The tips are as they were, forward smash a hair stronger.
+- Yuzu recovers sooner, lands sooner and launches harder with smashes, kicks and claws.
+- I listed every pair of moves that makes a true combo, for every fighter on every other at 0, 30, 60, 90 and 120%, steering in, out and not at all.
+  Before the pass there were 2,483, now 2,922: Flak 592 to 647, Halvard 708 to 857, Talon 552 to 659, Yuzu 631 to 759. None of the old ones is gone.
+  30 of them now work at other percents than those five.
+- No new combo goes round for ever if the target steers against it. `tests/run_combo_tests.gd` keeps the most useful combos from getting lost later.
 
 **Matches**
 - My choices: the count of three before each match, 2 seconds of safety after coming back on a platform of light, sudden death at 300%, a knockout
@@ -634,6 +672,7 @@ Your table gives six values for each of the first three characters. Everything e
 - P1 and P2 tags follow both fighters. With the same fighter on both sides, their colors differ, see below.
 - The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
   less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
+- It also learned how far each attack carries it. Its Yuzu used to leap off the edge with down special about once per match.
 - All sounds are made by a script.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
@@ -861,4 +900,10 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Halvard as the agent: his hand on the hilt, and all attacks close enough to Marth?
 - [ ] Yuzu's chain pulls the target in on the second hit: is the combo too easy to get?
 - [ ] Flak's side special: is the wind strong enough? Does his fist point where he flies in his up special?
-- [ ] After some matches: who is too strong, who too weak? Halvard without the tip is the one I would look at first.
+- [ ] After some matches with each fighter: who is too strong now, who too weak? The computer says Halvard is weakest, by a little.
+- [ ] Flak's and Talon's smashes: still strong enough to be worth the risk?
+- [ ] New combos: Flak's forward throw into dash attack. Halvard's dash attack into an aerial at 90%. Talon's forward tilt up close into a grab.
+      Yuzu's forward air from very close into another one at 60%. Do they come easily?
+- [ ] An old combo you like with each fighter: does it still work?
+- [ ] Yuzu's side special again and again: it pulls once, and then they get away.
+- [ ] Yuzu as the computer's fighter at level 9: does he stay on the stage?

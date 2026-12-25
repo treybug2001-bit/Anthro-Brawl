@@ -68,8 +68,8 @@ func test_tip_is_the_strong_part() -> void:
 	var close: Dictionary = w.report
 	versus(25.0, "talon")
 	swing(GROUND.fsmash)
-	check("forward smash: 14 up close, 20 with the tip", near(close.damage, 14.0) and not close.sweet and near(w.report.damage, 20.0) and w.report.sweet, [close.damage, w.report.damage])
-	check("...and the tip launches much harder", w.report.knockback > close.knockback * 1.3, [close.knockback, w.report.knockback])
+	check("forward smash: 15 up close, 20 with the tip", near(close.damage, 15.0) and not close.sweet and near(w.report.damage, 20.0) and w.report.sweet, [close.damage, w.report.damage])
+	check("...and the tip launches much harder", w.report.knockback > close.knockback * 1.2, [close.knockback, w.report.knockback])
 
 
 # --- In the air ---

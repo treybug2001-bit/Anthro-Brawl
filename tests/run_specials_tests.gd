@@ -364,6 +364,37 @@ func test_chain_pull_limits() -> void:
 	check("...so its first hit only stings", hits.size() == 1 and f.move_id == "sspecial", [hits.size(), f.label()])
 
 
+## Or it would never end: after one pull the chain stings once more, then passes through them until they have had a rest.
+func test_chain_pulls_once_in_a_combo() -> void:
+	for id in ["flak", "halvard", "talon", "yuzu"]:
+		for di in [0, 1, -1]:
+			chain_pull(26.0, id, 0.0, Vector2(di, 0))
+			var pulls := 0
+			var stings := 0
+			var let_go := false
+			var longest: int = w.report.hits
+			for i in 240:
+				if g.open_frames >= int(c.chain_rest_frames) - 1:
+					let_go = true
+					break
+				# Side special again and again, as soon as he can
+				var was: String = f.move_id
+				both(Pad.make(signf(g.x - f.x), 0, B if i % 2 == 0 or f.move_id == "sspecial" else 0), Pad.make(di, 0))
+				if f.move_id == "sspecial_pull" and was != "sspecial_pull":
+					pulls += 1
+				for e in w.events:
+					if e.type == "hit":
+						longest = maxi(longest, w.report.hits)
+						stings += 1
+			check("%s, stick %d, is pulled in once and then let go" % [id, di], let_go and pulls == 0 and stings <= 1 and longest <= 3, [let_go, pulls, stings, longest])
+	chain_pull(26.0, "halvard", 0.0)
+	f._set_state("wait", 0)
+	both(null, null, 120)
+	g.x = f.x + 26.0 * f.facing
+	var hits := hits_during(40, Pad.make(f.facing, 0, B))
+	check("after a rest the chain pulls again", hits.size() == 2 and f.move_id == "sspecial_pull", [hits.size(), f.label()])
+
+
 func test_chain_and_others() -> void:
 	versus(24.0, "yuzu")
 	both(Pad.make(1, 0, B), null, 30)

@@ -236,6 +236,7 @@ func test_staling() -> void:
 
 func test_charge() -> void:
 	var deals := []
+	var full: float = f.character.moves.fsmash.hitboxes[0].damage
 	for held in [1, 30, 90]:
 		versus(60.0)
 		both(Pad.make(1, 0, A))
@@ -248,9 +249,9 @@ func test_charge() -> void:
 			both(Pad.make(1, 0, A) if total < held else null)
 			total += 1
 		deals.append([total, charged, damage])
-	check("a tapped smash is not charged", deals[0][1] == 0 and near(deals[0][2], 15.0), deals)
+	check("a tapped smash is not charged", deals[0][1] == 0 and near(deals[0][2], full), deals)
 	check("charging adds its frames to the move", deals[1][0] == deals[0][0] + 30 - int(f.character.moves.fsmash.charge_frame), deals)
-	check("a full charge is 60 frames and 1.37 times damage", deals[2][0] == deals[0][0] + 60 and near(deals[2][2], 15.0 * 1.37), deals)
+	check("a full charge is 60 frames and 1.37 times damage", deals[2][0] == deals[0][0] + 60 and near(deals[2][2], full * 1.37), deals)
 	check("charge multiplier tops out at 1.37", near(Combat.charge_mult(60, c), 1.37))
 
 
@@ -295,7 +296,7 @@ func test_move_table() -> void:
 	for id in ["jab", "usmash", "shine"]:
 		var h: Dictionary = m[id].hitboxes[0]
 		got.append([id, h.active, h.damage, h.angle, h.bkb, h.kbg])
-	check("jab, up smash and shine match the given table", got == [["jab", [2, 3], 4.0, 70.0, 0.0, 100.0], ["usmash", [7, 17], 18.0, 80.0, 30.0, 112.0], ["shine", [1, 1], 5.0, 0.0, 0.0, 100.0]], got)
+	check("jab and shine match the given table, up smash its frames and angle", got == [["jab", [2, 3], 4.0, 70.0, 0.0, 100.0], ["usmash", [7, 17], 16.0, 80.0, 32.0, 104.0], ["shine", [1, 1], 5.0, 0.0, 0.0, 100.0]], got)
 	check("shine has set knockback", m.shine.hitboxes[0].has("set_knockback"))
 
 
@@ -734,7 +735,7 @@ const FRAME_TABLE := {
 	"nair": [[4, 31], 12.0, 361.0, 10.0, 100.0],
 	"bair": [[4, 19], 15.0, 361.0, 10.0, 100.0],
 }
-const LANDING_LAG := {"nair": 6, "fair": 8, "bair": 9, "uair": 7, "dair": 8}
+const LANDING_LAG := {"nair": 6, "fair": 8, "bair": 8, "uair": 7, "dair": 8}
 
 
 ## In the air with room to spare, or height units above the floor.
@@ -871,7 +872,7 @@ func test_autocancel() -> void:
 
 func test_multi_hits() -> void:
 	# Close above a standing target, held in place so every hit can land.
-	for case in [["fair", 3, 18.0], ["uair", 2, 18.0], ["dair", 7, 0.0]]:
+	for case in [["fair", 3, 18.0], ["uair", 2, 17.0], ["dair", 7, 0.0]]:
 		versus(5.0, "halvard")
 		g.a = g.a.duplicate()
 		g.a.gravity = 0.0

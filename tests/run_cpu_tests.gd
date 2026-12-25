@@ -83,3 +83,37 @@ func test_comes_back() -> void:
 					break
 			back += int(not out and (f.ledge >= 0 or f.grounded))
 		check("%s makes it back from off the stage" % id, back >= (7 if f.character.moves.has("uspecial") else 5), "%d of %d" % [back, tries])
+
+
+## A leaping kick at somebody by the edge would take him over it, and he could not stop.
+func test_does_not_leap_off() -> void:
+	var leaps := 0
+	var off := 0
+	for n in 24:
+		fresh()
+		var d = GameData.new()
+		d.load_all()
+		w = World.new(d)
+		f = w.add_fighter(GameData.load_character("yuzu"))
+		var g = w.add_fighter(GameData.load_character("flak"))
+		var side := 1 if n % 2 else -1
+		f.x = (n - 12.0) * 2.0 * side
+		f._stand_on(0)
+		f._set_state("wait", 0)
+		g.x = (30.0 + n) * side
+		g._stand_on(0)
+		g._set_state("wait", 0)
+		var mind = Cpu.new(0, 9, 700 + n)
+		var before := ""
+		var from_ground := false
+		for i in 240:
+			var stood: bool = f.grounded
+			w.step([mind.think(w), Pad.new()])
+			if f.move_id == "dspecial" and before != "dspecial":
+				from_ground = stood
+				leaps += int(stood)
+			if from_ground and f.move_id.begins_with("dspecial") and absf(f.x) > w.surfaces[0].right:
+				off += 1
+				break
+			before = f.move_id
+	check("he leaps at somebody now and then, but never over the edge", leaps > 0 and off == 0, [leaps, off])

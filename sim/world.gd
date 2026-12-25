@@ -252,9 +252,9 @@ func _first_clash(p, q) -> Array:
 	return []
 
 
-## A hit group touches each target once, until the move refreshes it.
+## A hit group touches each target once, until the move refreshes it. A chain only comes back for more so often.
 func _spent(attacker, box: Dictionary, victim) -> bool:
-	return victim.index in attacker.hit_targets.get(box.group, [])
+	return victim.index in attacker.hit_targets.get(box.group, []) or victim.chained > 1 and attacker.move.has("chain")
 
 
 ## Finds every contact first and applies them after, so two attacks landing on

@@ -212,7 +212,7 @@
 				{
 					"say": "As it hits you, hold {up} and {side} toward the dummy",
 					"why": "This one would be the end. What you hold while it slows down bends your flight, and keeps you in",
-					"start": {"x": 25, "face": -1, "percent": {"flak": 65, "halvard": 72, "talon": 80, "yuzu": 72}}, "dummy": {"x": 11, "does": {"attack": "fsmash"}}, "times": 2, "reset": true,
+					"start": {"x": 25, "face": -1, "percent": {"flak": 75, "halvard": 82, "talon": 90, "yuzu": 82}}, "dummy": {"x": 11, "does": {"attack": "fsmash"}}, "times": 2, "reset": true,
 					"goal": {"type": "survive"},
 					"misses": {"fell": "Out. Hold {up} and toward the dummy the moment it hits", "early": "Too soon. Stand still until it hits you"},
 					"show": {"all": [[66], [24, "left", "up"], [50]]}

@@ -431,6 +431,9 @@ func _to_caught(r: Dictionary) -> Vector2:
 func hook(victim) -> Dictionary:
 	if not f.move.get("chain", {}).has("pull"):
 		return {}
+	if victim.chained > 0:
+		victim.chained = 2
+		return {}
 	_caught[victim.index] = _caught.get(victim.index, 0) + 1
 	if _caught[victim.index] < f.move.chain.pull.hit:
 		return {}

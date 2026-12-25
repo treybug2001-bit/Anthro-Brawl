@@ -99,8 +99,9 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 	var w = _empty_world(data, character, in_air)
 	var f = w.fighters[0]
 	var from := Vector2(f.x, f.y)
+	var began: float = f.x
 	var reach := Rect2()
-	var note := {"first": 0, "last": 0, "damage": 0.0, "kbg": 0.0, "bkb": 0.0, "end": 0, "grab": name == "grab", "reach": Rect2()}
+	var note := {"first": 0, "last": 0, "damage": 0.0, "kbg": 0.0, "bkb": 0.0, "end": 0, "grab": name == "grab", "reach": Rect2(), "carry": 0.0}
 	for i in 80:
 		w.step([press(how, 1) if i == 0 else Pad.new()])
 		if i == 0:
@@ -123,6 +124,12 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 				note.kbg = blow.get("kbg", 0.0)
 				note.bkb = blow.get("bkb", 0.0)
 	note.reach = reach
+	# How far on it takes him, if nobody is in the way: a leap must not end beyond the edge.
+	for i in 60:
+		if f.grounded:
+			break
+		w.step([Pad.new()])
+	note.carry = f.x - began
 	if note.first > 0:
 		into[name] = note
 
@@ -341,6 +348,8 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 			if side < 0:
 				reach.position.x = -reach.end.x
 			if not reach.intersects(Rect2(to.x - BODY.x, to.y, BODY.x * 2.0, BODY.y * 2.0)):
+				continue
+			if f.grounded and absf(m.carry) > 20.0 and absf(f.x + m.carry * side) > _edge - 4.0:
 				continue
 			var worth := _worth(f, m, name, seen)
 			worth *= _rng.randf_range(lerpf(0.2, 0.75, _skill), 1.0)

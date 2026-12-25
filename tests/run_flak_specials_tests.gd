@@ -242,7 +242,7 @@ func test_roll_hits() -> void:
 			g.x = f.x + gap
 			both(Pad.make(1, 0, B))
 			var hits := watch(["hit"], 60)
-			check("it runs into %s at %d" % [target, gap], hits.size() == 1 and near(w.report.damage, 7.0), [hits.size(), w.report.get("damage")])
+			check("it runs into %s at %d" % [target, gap], hits.size() == 1 and near(w.report.damage, 6.0), [hits.size(), w.report.get("damage")])
 			check("...and sends him ahead and up, though it passed him", hits.size() == 1 and hits[0].side == 1 and near(w.report.angle, 80.0), hits)
 	versus(-40.0)
 	f.facing = -1

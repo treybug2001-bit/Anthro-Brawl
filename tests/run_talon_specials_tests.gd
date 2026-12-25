@@ -356,7 +356,7 @@ func test_dive_on_the_ground() -> void:
 	versus(12.0)
 	both(Pad.make(0, -1, B))
 	await_event("hit", 50)
-	check("early on it hits harder", w.report.damage >= 13.0, w.report)
+	check("early on it hits harder", w.report.damage > f.character.moves.dspecial.hitboxes[-1].damage, w.report)
 	versus(-40.0)
 	f.x = 50.0
 	both(Pad.make(0, -1, B))

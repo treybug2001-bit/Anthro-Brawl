@@ -1,20 +1,20 @@
 {
 	"jab": {
-		"name": "Jab", "frames": 20, "iasa": 18, "landing_lag": 0, "autocancel": [], "hitboxes": [
-			{"id": 0, "active": [3, 5], "at": "hand.L", "pos": [0, 0], "radius": 3.3, "damage": 5, "angle": 70, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [3, 5], "at": "elbow.L", "pos": [0, 0], "radius": 2.9, "damage": 5, "angle": 70, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0},
-			{"id": 2, "active": [3, 5], "at": "shoulder.L", "pos": [0, 0], "radius": 2.9, "damage": 5, "angle": 70, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0}
+		"name": "Jab", "frames": 20, "iasa": 15, "landing_lag": 0, "autocancel": [], "hitboxes": [
+			{"id": 0, "active": [3, 5], "at": "hand.L", "pos": [0, 0], "radius": 3.3, "damage": 5, "angle": 70, "bkb": 10, "kbg": 100, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [3, 5], "at": "elbow.L", "pos": [0, 0], "radius": 2.9, "damage": 5, "angle": 70, "bkb": 10, "kbg": 100, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [3, 5], "at": "shoulder.L", "pos": [0, 0], "radius": 2.9, "damage": 5, "angle": 70, "bkb": 10, "kbg": 100, "shield_damage": 0, "group": 0}
 		]
 	},
 	"ftilt": {
-		"name": "Forward tilt", "frames": 32, "iasa": 30, "landing_lag": 0, "autocancel": [], "hitboxes": [
-			{"id": 0, "active": [7, 9], "at": "hand.R", "pos": [0, 0], "radius": 3.9, "damage": 12, "angle": 361, "bkb": 10, "kbg": 95, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [7, 9], "at": "elbow.R", "pos": [0, 0], "radius": 3.4, "damage": 11, "angle": 361, "bkb": 10, "kbg": 95, "shield_damage": 0, "group": 0},
-			{"id": 2, "active": [7, 9], "at": "shoulder.R", "pos": [0, 0], "radius": 3.2, "damage": 11, "angle": 361, "bkb": 10, "kbg": 95, "shield_damage": 0, "group": 0}
+		"name": "Forward tilt", "frames": 32, "iasa": 27, "landing_lag": 0, "autocancel": [], "hitboxes": [
+			{"id": 0, "active": [7, 9], "at": "elbow.R", "pos": [0, 0], "radius": 3.4, "damage": 11, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [7, 9], "at": "shoulder.R", "pos": [0, 0], "radius": 3.2, "damage": 11, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [7, 9], "at": "hand.R", "pos": [0, 0], "radius": 3.9, "damage": 12, "angle": 361, "bkb": 10, "kbg": 95, "shield_damage": 0, "group": 0}
 		]
 	},
 	"utilt": {
-		"name": "Up tilt", "frames": 34, "iasa": 31, "landing_lag": 0, "autocancel": [], "hitboxes": [
+		"name": "Up tilt", "frames": 34, "iasa": 28, "landing_lag": 0, "autocancel": [], "hitboxes": [
 			{"id": 0, "active": [6, 11], "at": "hand.L", "pos": [0, 0], "radius": 4.1, "damage": 11, "angle": 88, "bkb": 36, "kbg": 92, "shield_damage": 0, "group": 0},
 			{"id": 1, "active": [6, 11], "at": "hand.R", "pos": [0, 0], "radius": 4.1, "damage": 11, "angle": 88, "bkb": 36, "kbg": 92, "shield_damage": 0, "group": 0},
 			{"id": 2, "active": [6, 11], "at": "elbow.L", "pos": [0, 0], "radius": 3.4, "damage": 10, "angle": 88, "bkb": 36, "kbg": 92, "shield_damage": 0, "group": 0},
@@ -22,14 +22,14 @@
 		]
 	},
 	"dtilt": {
-		"name": "Down tilt", "frames": 30, "iasa": 28, "landing_lag": 0, "autocancel": [], "hitboxes": [
+		"name": "Down tilt", "frames": 30, "iasa": 26, "landing_lag": 0, "autocancel": [], "hitboxes": [
 			{"id": 0, "active": [7, 9], "at": "toe.R", "pos": [0, 0], "radius": 3.6, "damage": 11, "angle": 78, "bkb": 32, "kbg": 85, "shield_damage": 0, "group": 0},
 			{"id": 1, "active": [7, 9], "at": "knee.R", "pos": [0, 0], "radius": 3.2, "damage": 11, "angle": 78, "bkb": 32, "kbg": 85, "shield_damage": 0, "group": 0},
 			{"id": 2, "active": [7, 9], "at": "hip.R", "pos": [0, 0], "radius": 3, "damage": 11, "angle": 78, "bkb": 32, "kbg": 85, "shield_damage": 0, "group": 0}
 		]
 	},
 	"dash_attack": {
-		"name": "Dash attack", "frames": 42, "iasa": 38, "landing_lag": 0, "autocancel": [], "traction_mult": 0.5,
+		"name": "Dash attack", "frames": 42, "iasa": 34, "landing_lag": 0, "autocancel": [], "traction_mult": 0.5,
 		"hitboxes": [
 			{"id": 0, "active": [5, 8], "at": "elbow.R", "pos": [0, 0], "radius": 4.2, "damage": 12, "angle": 50, "bkb": 45, "kbg": 72, "shield_damage": 0, "group": 0},
 			{"id": 1, "active": [5, 8], "at": "chest", "pos": [0, 0], "radius": 3.4, "damage": 12, "angle": 50, "bkb": 45, "kbg": 72, "shield_damage": 0, "group": 0},
@@ -40,25 +40,25 @@
 	"fsmash": {
 		"name": "Forward smash", "frames": 54, "iasa": 52, "landing_lag": 0, "autocancel": [], "charge_frame": 8,
 		"hitboxes": [
-			{"id": 0, "active": [15, 18], "at": "toe.R", "pos": [0, 0], "radius": 4.7, "damage": 20, "angle": 361, "bkb": 24, "kbg": 88, "group": 0, "shield_damage": 6},
-			{"id": 1, "active": [15, 18], "at": "knee.R", "pos": [0, 0], "radius": 3.9, "damage": 17, "angle": 361, "bkb": 24, "kbg": 86, "group": 0, "shield_damage": 6},
-			{"id": 2, "active": [15, 18], "at": "hip.R", "pos": [0, 0], "radius": 3.6, "damage": 17, "angle": 361, "bkb": 24, "kbg": 86, "group": 0, "shield_damage": 6}
+			{"id": 0, "active": [15, 18], "at": "toe.R", "pos": [0, 0], "radius": 4.7, "damage": 18, "angle": 361, "bkb": 24, "kbg": 87, "group": 0, "shield_damage": 6},
+			{"id": 1, "active": [15, 18], "at": "knee.R", "pos": [0, 0], "radius": 3.9, "damage": 16, "angle": 361, "bkb": 24, "kbg": 84, "group": 0, "shield_damage": 6},
+			{"id": 2, "active": [15, 18], "at": "hip.R", "pos": [0, 0], "radius": 3.6, "damage": 16, "angle": 361, "bkb": 24, "kbg": 84, "group": 0, "shield_damage": 6}
 		]
 	},
 	"usmash": {
-		"name": "Up smash", "frames": 46, "iasa": 44, "landing_lag": 0, "autocancel": [], "charge_frame": 5,
+		"name": "Up smash", "frames": 46, "iasa": 43, "landing_lag": 0, "autocancel": [], "charge_frame": 5,
 		"hitboxes": [
-			{"id": 0, "active": [10, 17], "at": "hand.R", "pos": [-0.5, 0], "radius": 4.8, "damage": 18, "angle": 85, "bkb": 30, "kbg": 100, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [10, 17], "at": "elbow.R", "pos": [0, 0], "radius": 3.9, "damage": 16, "angle": 85, "bkb": 30, "kbg": 98, "shield_damage": 0, "group": 0}
+			{"id": 0, "active": [10, 17], "at": "hand.R", "pos": [-0.5, 0], "radius": 4.8, "damage": 16, "angle": 85, "bkb": 32, "kbg": 94, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [10, 17], "at": "elbow.R", "pos": [0, 0], "radius": 3.9, "damage": 14, "angle": 85, "bkb": 32, "kbg": 93, "shield_damage": 0, "group": 0}
 		]
 	},
 	"dsmash": {
 		"name": "Down smash", "frames": 50, "iasa": 48, "landing_lag": 0, "autocancel": [], "charge_frame": 6,
 		"hitboxes": [
-			{"id": 0, "active": [12, 15], "at": "hand.L", "pos": [0, 0], "radius": 4.7, "damage": 16, "angle": 32, "bkb": 28, "kbg": 78, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [12, 15], "at": "hand.R", "pos": [0, 0], "radius": 4.7, "damage": 16, "angle": 32, "bkb": 28, "kbg": 78, "shield_damage": 0, "group": 0},
-			{"id": 2, "active": [12, 15], "at": "elbow.L", "pos": [0, 0], "radius": 3.8, "damage": 14, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0},
-			{"id": 3, "active": [12, 15], "at": "elbow.R", "pos": [0, 0], "radius": 3.8, "damage": 14, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0}
+			{"id": 0, "active": [12, 15], "at": "hand.L", "pos": [0, 0], "radius": 4.7, "damage": 15, "angle": 32, "bkb": 28, "kbg": 78, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [12, 15], "at": "hand.R", "pos": [0, 0], "radius": 4.7, "damage": 15, "angle": 32, "bkb": 28, "kbg": 78, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [12, 15], "at": "elbow.L", "pos": [0, 0], "radius": 3.8, "damage": 13, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0},
+			{"id": 3, "active": [12, 15], "at": "elbow.R", "pos": [0, 0], "radius": 3.8, "damage": 13, "angle": 60, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 0}
 		]
 	},
 	"nair": {
@@ -67,16 +67,16 @@
 			{"id": 1, "active": [5, 9], "at": "elbow.L", "pos": [0, 0], "radius": 3.4, "damage": 6, "angle": 361, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0, "set_knockback": 26},
 			{"id": 2, "active": [5, 9], "at": "chest", "pos": [0, 0], "radius": 3.6, "damage": 6, "angle": 361, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0, "set_knockback": 26},
 			{"id": 3, "active": [5, 9], "at": "hips", "pos": [0, 0], "radius": 3.8, "damage": 6, "angle": 361, "bkb": 0, "kbg": 100, "shield_damage": 0, "group": 0, "set_knockback": 26},
-			{"id": 4, "active": [12, 16], "at": "hand.R", "pos": [0, 0], "radius": 4.2, "damage": 9, "angle": 361, "bkb": 22, "kbg": 100, "shield_damage": 0, "group": 1},
-			{"id": 5, "active": [12, 16], "at": "elbow.R", "pos": [0, 0], "radius": 3.6, "damage": 9, "angle": 361, "bkb": 22, "kbg": 100, "shield_damage": 0, "group": 1},
-			{"id": 6, "active": [12, 16], "at": "chest", "pos": [0, 0], "radius": 3.7, "damage": 9, "angle": 361, "bkb": 22, "kbg": 100, "shield_damage": 0, "group": 1},
-			{"id": 7, "active": [12, 16], "at": "hips", "pos": [0, 0], "radius": 3.8, "damage": 9, "angle": 361, "bkb": 22, "kbg": 100, "shield_damage": 0, "group": 1}
+			{"id": 4, "active": [12, 16], "at": "hand.R", "pos": [0, 0], "radius": 4.2, "damage": 9, "angle": 65, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 1},
+			{"id": 5, "active": [12, 16], "at": "elbow.R", "pos": [0, 0], "radius": 3.6, "damage": 9, "angle": 65, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 1},
+			{"id": 6, "active": [12, 16], "at": "chest", "pos": [0, 0], "radius": 3.7, "damage": 9, "angle": 65, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 1},
+			{"id": 7, "active": [12, 16], "at": "hips", "pos": [0, 0], "radius": 3.8, "damage": 9, "angle": 65, "bkb": 30, "kbg": 80, "shield_damage": 0, "group": 1}
 		]
 	},
 	"fair": {
 		"name": "Forward air", "frames": 44, "iasa": 36, "landing_lag": 9, "autocancel": [[1, 6], [31, 44]], "hitboxes": [
-			{"id": 0, "active": [10, 12], "at": "toe.L", "pos": [0, 0], "radius": 4, "damage": 18, "angle": 36, "bkb": 24, "kbg": 88, "shield_damage": 0, "group": 0, "sweet": true},
-			{"id": 1, "active": [10, 12], "at": "toe.R", "pos": [0, 0], "radius": 4, "damage": 18, "angle": 36, "bkb": 24, "kbg": 88, "shield_damage": 0, "group": 0, "sweet": true},
+			{"id": 0, "active": [10, 12], "at": "toe.L", "pos": [0, 0], "radius": 4, "damage": 17, "angle": 36, "bkb": 24, "kbg": 86, "shield_damage": 0, "group": 0, "sweet": true},
+			{"id": 1, "active": [10, 12], "at": "toe.R", "pos": [0, 0], "radius": 4, "damage": 17, "angle": 36, "bkb": 24, "kbg": 86, "shield_damage": 0, "group": 0, "sweet": true},
 			{"id": 2, "active": [10, 12], "at": "knee.R", "pos": [0, 0], "radius": 3.5, "damage": 12, "angle": 361, "bkb": 15, "kbg": 90, "shield_damage": 0, "group": 0},
 			{"id": 3, "active": [13, 20], "at": "toe.L", "pos": [0, 0], "radius": 3.5, "damage": 8, "angle": 361, "bkb": 8, "kbg": 90, "shield_damage": 0, "group": 0},
 			{"id": 4, "active": [13, 20], "at": "toe.R", "pos": [0, 0], "radius": 3.5, "damage": 8, "angle": 361, "bkb": 8, "kbg": 90, "shield_damage": 0, "group": 0},
@@ -85,23 +85,23 @@
 	},
 	"bair": {
 		"name": "Back air", "frames": 36, "iasa": 30, "landing_lag": 9, "autocancel": [[1, 4], [24, 36]], "hitboxes": [
-			{"id": 0, "active": [7, 10], "at": "hand.R", "pos": [0, 0], "radius": 4.2, "damage": 14, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [7, 10], "at": "elbow.R", "pos": [0, 0], "radius": 3.7, "damage": 13, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
-			{"id": 2, "active": [7, 10], "at": "shoulder.R", "pos": [0, 0], "radius": 3.3, "damage": 13, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
+			{"id": 0, "active": [7, 10], "at": "hand.R", "pos": [0, 0], "radius": 4.2, "damage": 13, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [7, 10], "at": "elbow.R", "pos": [0, 0], "radius": 3.7, "damage": 12, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [7, 10], "at": "shoulder.R", "pos": [0, 0], "radius": 3.3, "damage": 12, "angle": 361, "bkb": 18, "kbg": 96, "shield_damage": 0, "group": 0},
 			{"id": 3, "active": [11, 14], "at": "hand.R", "pos": [0, 0], "radius": 3.6, "damage": 10, "angle": 361, "bkb": 10, "kbg": 90, "shield_damage": 0, "group": 0},
 			{"id": 4, "active": [11, 14], "at": "elbow.R", "pos": [0, 0], "radius": 3.3, "damage": 10, "angle": 361, "bkb": 10, "kbg": 90, "shield_damage": 0, "group": 0}
 		]
 	},
 	"uair": {
-		"name": "Up air", "frames": 36, "iasa": 28, "landing_lag": 7, "autocancel": [[1, 4], [21, 36]], "hitboxes": [
-			{"id": 0, "active": [6, 13], "at": "toe.R", "pos": [0, 0], "radius": 4.3, "damage": 13, "angle": 80, "bkb": 25, "kbg": 95, "shield_damage": 0, "group": 0},
-			{"id": 1, "active": [6, 13], "at": "knee.R", "pos": [0, 0], "radius": 3.6, "damage": 12, "angle": 80, "bkb": 25, "kbg": 95, "shield_damage": 0, "group": 0}
+		"name": "Up air", "frames": 36, "iasa": 26, "landing_lag": 7, "autocancel": [[1, 4], [21, 36]], "hitboxes": [
+			{"id": 0, "active": [6, 13], "at": "toe.R", "pos": [0, 0], "radius": 4.3, "damage": 13, "angle": 80, "bkb": 25, "kbg": 90, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [6, 13], "at": "knee.R", "pos": [0, 0], "radius": 3.6, "damage": 12, "angle": 80, "bkb": 25, "kbg": 90, "shield_damage": 0, "group": 0}
 		]
 	},
 	"dair": {
 		"name": "Down air", "frames": 46, "iasa": 38, "landing_lag": 11, "autocancel": [[1, 6], [30, 46]], "meteor_cancel": true,
 		"hitboxes": [
-			{"id": 0, "active": [14, 17], "at": "hand.R", "pos": [0, 0], "radius": 4.9, "damage": 16, "angle": 270, "bkb": 22, "kbg": 82, "shield_damage": 0, "group": 0},
+			{"id": 0, "active": [14, 17], "at": "hand.R", "pos": [0, 0], "radius": 4.9, "damage": 15, "angle": 270, "bkb": 22, "kbg": 82, "shield_damage": 0, "group": 0},
 			{"id": 1, "active": [14, 17], "at": "elbow.R", "pos": [0, 0], "radius": 3.8, "damage": 13, "angle": 361, "bkb": 20, "kbg": 85, "shield_damage": 0, "group": 0},
 			{"id": 2, "active": [14, 17], "at": "skull", "pos": [0, 0], "radius": 3, "damage": 13, "angle": 361, "bkb": 20, "kbg": 85, "shield_damage": 0, "group": 0}
 		]
@@ -128,8 +128,8 @@
 		"trail": [["hand.R", 4, 7]]
 	},
 	"fthrow": {
-		"name": "Forward throw", "frames": 32, "iasa": 31, "landing_lag": 0, "autocancel": [], "hitboxes": [],
-		"throw": {"frame": 12, "grip": "hand.L", "victim_clip": "thrown_f", "damage": 9, "angle": 40, "bkb": 58, "kbg": 58, "back": false},
+		"name": "Forward throw", "frames": 32, "iasa": 27, "landing_lag": 0, "autocancel": [], "hitboxes": [],
+		"throw": {"frame": 12, "grip": "hand.L", "victim_clip": "thrown_f", "damage": 8, "angle": 50, "bkb": 58, "kbg": 58, "back": false},
 		"trail": [["hand.R", 10, 14]]
 	},
 	"bthrow": {
@@ -214,12 +214,12 @@
 		"sounds": [[3, "wind_up"], [12, "eagle"]],
 		"rush": {"go_frame": 15, "rush_frames": 20, "speed": 3.4, "slow": 0.05, "carry": 0.6, "slide": 2, "brake": 0.14, "gravity": 0.03, "air_angle": -50, "land_move": "dspecial_land", "land_carry": 0.25},
 		"hitboxes": [
-			{"id": 0, "active": [15, 21], "at": "toe.R", "pos": [0, 0], "radius": 5, "damage": 14, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true, "sweet": true},
-			{"id": 1, "active": [15, 21], "at": "knee.R", "pos": [0, 0], "radius": 4.6, "damage": 14, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
-			{"id": 2, "active": [15, 21], "at": "hips", "pos": [0, 0], "radius": 4.6, "damage": 13, "angle": 45, "bkb": 40, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
-			{"id": 3, "active": [22, 35], "at": "toe.R", "pos": [0, 0], "radius": 4.6, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
-			{"id": 4, "active": [22, 35], "at": "knee.R", "pos": [0, 0], "radius": 4.4, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
-			{"id": 5, "active": [22, 35], "at": "hips", "pos": [0, 0], "radius": 4.4, "damage": 10, "angle": 58, "bkb": 40, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true}
+			{"id": 0, "active": [15, 21], "at": "toe.R", "pos": [0, 0], "radius": 5, "damage": 11, "angle": 45, "bkb": 43, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true, "sweet": true},
+			{"id": 1, "active": [15, 21], "at": "knee.R", "pos": [0, 0], "radius": 4.6, "damage": 11, "angle": 45, "bkb": 43, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
+			{"id": 2, "active": [15, 21], "at": "hips", "pos": [0, 0], "radius": 4.6, "damage": 10, "angle": 45, "bkb": 43, "kbg": 74, "shield_damage": 2, "group": 0, "ahead": true},
+			{"id": 3, "active": [22, 35], "at": "toe.R", "pos": [0, 0], "radius": 4.6, "damage": 8, "angle": 58, "bkb": 42, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 4, "active": [22, 35], "at": "knee.R", "pos": [0, 0], "radius": 4.4, "damage": 8, "angle": 58, "bkb": 42, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true},
+			{"id": 5, "active": [22, 35], "at": "hips", "pos": [0, 0], "radius": 4.4, "damage": 8, "angle": 58, "bkb": 42, "kbg": 64, "shield_damage": 0, "group": 0, "ahead": true}
 		]
 	},
 	"dspecial_land": {

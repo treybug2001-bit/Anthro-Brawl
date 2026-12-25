@@ -50,6 +50,7 @@
 	},
 	"Hits": {
 		"tumble_knockback": 80.0,
+		"chain_rest_frames": 20,
 		"hitstun_mult": 0.4,
 		"launch_speed_mult": 0.03,
 		"launch_decay": 0.051,
