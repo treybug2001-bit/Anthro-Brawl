@@ -18,7 +18,6 @@ const SHIELD_FULL := Color(0.35, 0.68, 1.0)
 const SHIELD_WORN := Color(1.0, 0.24, 0.16)
 ## A mirrored fighter who has gone this far without a knockout starts over from the middle, in metres.
 const ROAM := 300.0
-const OTHER_COLORS := Color(0.52, 0.72, 1.10)
 ## How far a hit character shakes during hitlag, in game units.
 const SHAKE := 0.7
 ## Loose parts that swing: [first bone, last bone, stiffness, drag, gravity, radius]
@@ -35,6 +34,8 @@ const CLOTH := [
 
 var main
 var fighter
+## Which of his sets he wears, see view/colors.gd. Set before he comes in.
+var color := 0
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -156,7 +157,7 @@ func _dress_materials() -> void:
 	_overlay.albedo_color = Color(0.75, 0.9, 1.0, 0.0)
 	_meshes = _model.find_children("*", "MeshInstance3D")
 	var id: String = fighter.character.id
-	face = Face.new(_skeleton, id, Wear.dress(_model, id, Face.eyes_of(id)), fighter.index)
+	face = Face.new(_skeleton, id, Wear.dress(_model, id, color), fighter.index)
 
 
 ## One simulation frame has passed.
@@ -228,10 +229,6 @@ func _make_a_face() -> void:
 		face.hold(_posed)
 	_face_was_held = struck
 
-
-## Two of the same fighter: the second one gets a cooler, darker version of his colours.
-func wear_other_colors() -> void:
-	Wear.recolor(_model, OTHER_COLORS)
 
 
 ## Can he be seen at all right now?

@@ -172,9 +172,12 @@ func _be_host() -> void:
 	main.rules.set_length = 3
 	await key(KEY_ESCAPE)
 	await key(KEY_RIGHT)
+	while m.worn()[0] != 3:
+		await key(KEY_C)
 	await key(KEY_ENTER)
-	check("ready", m.picks[0].ready and m.picks[0].id == "halvard", m.picks[0])
+	check("ready", m.picks[0].ready and m.picks[0].id == "halvard" and m.picks[0].color == 3, m.picks[0])
 	await until("the friend is ready, as a fighter of their own", func(): return m.picks[1].ready and m.picks[1].id == "yuzu")
+	check("in colours of their own", m.picks[1].color == 2 and m.worn() == [3, 2], m.picks)
 	await key(KEY_ENTER)
 	check("the host picks the stage", m.screen == "stage")
 	await frames(12)
@@ -184,6 +187,7 @@ func _be_host() -> void:
 	await key(KEY_ENTER)
 	await until("the match begins", func(): return o.state == "playing")
 	check("on the chosen stage, with both fighters", main.data.stage.id == "springs" and main.world.fighters.map(func(f): return f.character.id) == ["halvard", "yuzu"])
+	check("and wear what they chose", main.colors == [3, 2], main.colors)
 	check("each with their own options", not main.world.fighters[0].habit("tap_jump") and main.world.fighters[1].habit("tap_jump") and main.world.fighters[1].habit("input_buffer_frames") == 6)
 	check("no computer plays along", main.cpus == [null, null])
 	await until("the count is over", func(): return main.world.versus.phase == "play")
@@ -263,12 +267,16 @@ func _be_guest(code: String, file: String) -> void:
 	while m.picks[1].id != "yuzu":
 		await key(KEY_RIGHT)
 	check("our fighter moves, not the other one", m.picks[0].id != "yuzu", m.picks[0].id)
+	while m.worn()[1] != 2:
+		await key(KEY_C)
+	check("we change our clothes", m.picks[1].color == 2, m.picks)
 	await key(KEY_ENTER)
 	await until("the host is ready", func(): return m.picks[0].ready)
 	check("the host's rules count", main.rules.stocks == 1 and main.rules.set_length == 3, main.rules)
 	await key(KEY_ENTER)
 	check("the stage is not ours to pick", m.screen in ["select", ""], m.screen)
 	await until("the match begins", func(): return o.state == "playing")
+	check("both wear the same here as there", main.colors == [3, 2], main.colors)
 	await until("the count is over", func(): return main.world.versus.phase == "play")
 	await mash(10.0)
 	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)

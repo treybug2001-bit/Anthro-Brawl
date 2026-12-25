@@ -6,6 +6,12 @@ WHITE, SHADE, BEAK, BEAK_D = hexc("#f4f1ea"), hexc("#c9c3b8"), hexc("#f3b323"), 
 NAVY, NAVY_D, GOLD, RED = hexc("#22366b"), hexc("#141f40"), hexc("#e0ae3d"), hexc("#b3222c")
 CREAM, BLACK, GLOVE = hexc("#e6dfcc"), hexc("#1b1a1f"), hexc("#f3efe6")
 PLUME, PLUME_D, PLUME_L = hexc("#6b4428"), hexc("#38220f"), hexc("#a37647")
+# Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
+THREAD, STREAK, BROW, LID = hexc("#5f77b8"), hexc("#8d8578"), hexc("#8b806e"), hexc("#c9bda6")
+BEAK_L, CROWN_T, BELT_T, BOOT_T, SOLE_T, RUB = hexc("#ffd257"), hexc("#a9a08e"), hexc("#8a8078"), hexc("#7d736c"), hexc("#a99a80"), hexc("#5a5560")
+# The same as another colour, unless a set says otherwise.
+SAME = {"CROWN": "WHITE", "CROWN_D": "SHADE", "TAIL": "WHITE", "TAIL_D": "SHADE", "BAND": "NAVY", "SASH": "RED", "LINING": "RED", "STRIPE": "RED", "BOOT": "BLACK", "BRAID": "GOLD"}
+CROWN, CROWN_D, TAIL, TAIL_D, BAND, SASH, LINING, STRIPE, BOOT, BRAID = WHITE, SHADE, WHITE, SHADE, NAVY, RED, RED, RED, BLACK, GOLD
 
 M = dict(hip=0.72, waist=0.83, chest=1.02, neck=1.29, head=1.38, top=1.80, sh_w=0.265, sh_z=1.205,
          upper=0.245, fore=0.235, hand=0.15, hip_w=0.118, knee=0.43, ankle=0.14, foot=0.19, skull=(0.02, 1.54), snout=(0.20, 1.50), lying=0.23)
@@ -25,10 +31,10 @@ def make():
     r.build()
     mats = {
         "fur": stuff("Feathers", feathers((-0.62, 0, -0.78), 25.0, 27.0, 1.0, 0.9)), "plume": stuff("Plume", feathers((-0.16, 0, -1.0), 17.0, 13.0, 1.0, 1.0, 2.6, 2.2)), "cloth": stuff("Cloth", cloth(0.0150, 0.5, 1.0, 0.12, True)),
-        "linen": stuff("Linen", cloth(0.0130, 0.45, 0.9, 0.08)), "gold": stuff("Gold", metal(), 0.6, 0.4), "leather": stuff("Leather", leather(62.0, 0.9, hexc("#5a5560"), 0.50, 0.7)),
+        "linen": stuff("Linen", cloth(0.0130, 0.45, 0.9, 0.08)), "gold": stuff("Gold", metal(), 0.6, 0.4), "leather": stuff("Leather", leather(62.0, 0.9, RUB, 0.50, 0.7)),
         "eye": stuff("Eye"), "beak": stuff("Beak", horn((1, 0, -0.35))), "tooth": stuff("Tooth", plain(0.6)),
     }
-    THREAD, LINE = hexc("#5f77b8"), NAVY_D * 0.7
+    LINE = NAVY_D * 0.7
 
     # --- Head: feathered skull with a ragged collar of feathers ---
     skull = add(0.04, egg((-0.005, 0, 1.530), (0.165, 0.148, 0.150)), egg((0.04, 0, 1.480), (0.130, 0.130, 0.105)))
@@ -52,7 +58,7 @@ def make():
         # Tips of the ruff and of the crest are a little darker, and a grey stripe runs back from the eye.
         c = mix(c, SHADE * 0.86, np.maximum(ramp(1.375 - z, 0.0, 0.07), ramp(-x, 0.15, 0.23)) * 0.8)
         rag = 0.012 * noise(p * 60, 94)
-        c = mix(c, hexc("#8d8578"), ramp(-np.abs(z - 1.515 + (0.10 - x) * 0.18 + rag), -0.020, -0.006) * ramp(0.11 - x, 0, 0.03) * ramp(x, -0.09, 0.0) * 0.75)
+        c = mix(c, STREAK, ramp(-np.abs(z - 1.515 + (0.10 - x) * 0.18 + rag), -0.020, -0.006) * ramp(0.11 - x, 0, 0.03) * ramp(x, -0.09, 0.0) * 0.75)
         eyes = np.linalg.norm(np.stack([x - 0.146, a - 0.074, z - 1.520], axis=1), axis=1)
         return mix(c, INK * 1.5, ramp(-eyes, -0.058, -0.046) * 0.92)
     neck_w = r.along(["chest", "neck", "head"], (0.03, 0.05))
@@ -75,7 +81,7 @@ def make():
     lower = squash(path([(0.06, 0, 1.440), (0.18, 0, 1.436), (0.272, 0, 1.428)], [0.056, 0.040, 0.012]), (0.15, 0, 1.44), (1, 0.85, 0.75))
     lower = cut(lower, squash(cap((0.10, 0, 1.464), (0.235, 0, 1.458), 0.040, 0.018), (0.2, 0, 1.46), (1, 0.80, 0.8)), 0.004)
     GUM = hexc("#8a2f34")
-    tint = lambda p, n: mix(mix(np.tile(BEAK, (len(p), 1)), BEAK_D, ramp(p[:, 0] - (p[:, 2] - 1.45) * 0.6, 0.27, 0.33)), hexc("#ffd257"), ramp(0.155 - p[:, 0], 0.0, 0.03) * 0.8)
+    tint = lambda p, n: mix(mix(np.tile(BEAK, (len(p), 1)), BEAK_D, ramp(p[:, 0] - (p[:, 2] - 1.45) * 0.6, 0.27, 0.33)), BEAK_L, ramp(0.155 - p[:, 0], 0.0, 0.03) * 0.8)
 
     def upper_color(p, n):
         # Bare yellow skin where the beak grows out of the face, and a darker line along its edge.
@@ -95,8 +101,8 @@ def make():
     skin.PARTS[ob["paint"]]["lit"] = 0.5
     r.attach(opened(ob), "jaw", mats["tooth"])
     for s, k in SIDES:
-        eye(r, mats, s, (0.128, 0.076, 1.520), 0.041, (1, 0.30, 0.0), hexc("#c9bda6"))
-        brow(r, mats, s, ((0.180, 0.022, 1.548), (0.176, 0.052, 1.566), (0.152, 0.092, 1.573), (0.108, 0.120, 1.566)), [0.0105, 0.0150, 0.0140, 0.0070], hexc("#8b806e"),
+        eye(r, mats, s, (0.128, 0.076, 1.520), 0.041, (1, 0.30, 0.0), LID)
+        brow(r, mats, s, ((0.180, 0.022, 1.548), (0.176, 0.052, 1.566), (0.152, 0.092, 1.573), (0.108, 0.120, 1.566)), [0.0105, 0.0150, 0.0140, 0.0070], BROW,
              tufts=[(i, (-0.024, 0.012, 0.004)) for i in (1, 2, 3)])
 
     # --- Peaked cap ---
@@ -108,8 +114,8 @@ def make():
     def crown_color(p, n):
         q = (p - top) @ tilt
         ang = np.arctan2(q[:, 1], q[:, 0])
-        c = mix(np.tile(WHITE, (len(p), 1)), SHADE, ramp(-n[:, 2], 0, 0.8))
-        c, h = sewn(c, np.zeros(len(p)), np.hypot(q[:, 0], q[:, 1]) - 0.198, ang * 0.2, SHADE * 0.6, hexc("#a9a08e"), ramp(n[:, 2], 0.1, 0.3), (-0.0075,))
+        c = mix(np.tile(CROWN, (len(p), 1)), CROWN_D, ramp(-n[:, 2], 0, 0.8))
+        c, h = sewn(c, np.zeros(len(p)), np.hypot(q[:, 0], q[:, 1]) - 0.198, ang * 0.2, CROWN_D * 0.6, CROWN_T, ramp(n[:, 2], 0.1, 0.3), (-0.0075,))
 
         return c, h
     r.attach(mesh("CapCrown", crown, (-0.27, -0.25, 1.60), (0.27, 0.25, 1.82), 0.0076, crown_color), "cap", mats["linen"])
@@ -117,7 +123,7 @@ def make():
     def band_color(p, n):
         q = (p - top) @ tilt
         ang, high = np.arctan2(q[:, 1], q[:, 0]) * 0.158, q[:, 2] + 0.004
-        c = np.tile(NAVY, (len(p), 1))
+        c = np.tile(BAND, (len(p), 1))
         # A gold cord twisted of two strands, and a wreath of leaves above it.
         cord = ramp(-np.abs(high + 0.006), -0.0085, -0.0065)
         twist = np.sin((ang + high * 0.9) * 620)
@@ -192,7 +198,7 @@ def make():
         return c, h
     r.attach(mesh("Coat", coat, (-0.30, -0.70, 0.74), (0.32, 0.70, 1.40), 0.0092, coat_color), body_weights(r, torso, arms, 0.06), mats["cloth"])
     band = both(cut(grow(torso, 0.020), grow(torso, 0.002)), lambda p: np.abs(sash(p)) - 0.036, 0.006)
-    r.attach(mesh("Sash", band, (-0.32, -0.34, 0.78), (0.32, 0.34, 1.38), 0.0092, lambda p, n: mix(mix(np.tile(RED, (len(p), 1)), RED * 0.7, ramp(np.sin(sash(p) * 420), 0.2, 0.8) * 0.5), GOLD, ramp(np.abs(sash(p)), 0.0255, 0.0275))), torso_weights(r), mats["linen"])
+    r.attach(mesh("Sash", band, (-0.32, -0.34, 0.78), (0.32, 0.34, 1.38), 0.0092, lambda p, n: mix(mix(np.tile(SASH, (len(p), 1)), SASH * 0.7, ramp(np.sin(sash(p) * 420), 0.2, 0.8) * 0.5), BRAID, ramp(np.abs(sash(p)), 0.0255, 0.0275))), torso_weights(r), mats["linen"])
 
     def on_chest(y, z):
         """Front surface point of the coat at this height and side."""
@@ -269,7 +275,7 @@ def make():
 
     def belt_color(p, n):
         k, up = stitches(np.abs(p[:, 2] - 0.865) - 0.0205, np.arctan2(p[:, 1], p[:, 0]) * 0.2)
-        return mix(np.tile(BLACK * 1.25, (len(p), 1)), hexc("#8a8078"), k * 0.8), up
+        return mix(np.tile(BLACK * 1.25, (len(p), 1)), BELT_T, k * 0.8), up
     r.attach(mesh("Belt", belt, (-0.25, -0.28, 0.80), (0.25, 0.28, 0.93), 0.0070, belt_color), r.along(["hips", "spine"], (0.04,)), mats["leather"])
     wreath = add(0.001, cut(box((0.205, 0, 0.865), (0.016, 0.046, 0.036), None, 0.010), box((0.222, 0, 0.865), (0.006, 0.039, 0.029), None, 0.006), 0.002), squash_local(add(0.002, *[cap((0, 0, 0), (0, 0.021 * math.sin(t), 0.021 * math.cos(t)), 0.0085, 0.0030) for t in np.linspace(0, 2 * math.pi, 6)[:-1]]), v(0.217, 0, 0.865), np.eye(3)))
     r.attach(mesh("Buckle", wreath, (0.16, -0.07, 0.81), (0.25, 0.07, 0.92), 0.0046, GOLD), "hips", mats["gold"])
@@ -298,7 +304,7 @@ def make():
         high = p[:, 2] - (0.492 + 0.05 * np.cos(ang))
         c = mix(np.tile(NAVY, (len(p), 1)), NAVY_D, ramp(-n[:, 2], 0, 0.8))
         out = n[:, 0] * (p[:, 0] + 0.02) + n[:, 1] * p[:, 1]
-        c = mix(c, RED * 0.75, ramp(-out, 0.02, 0.06))
+        c = mix(c, LINING * 0.75, ramp(-out, 0.02, 0.06))
         h = np.zeros(len(p))
         for a in (1.15, 2.2):
             c, h = sewn(c, h, (np.abs(ang) - a) * 0.23, p[:, 2], LINE, THREAD, (out > 0) * (high > 0.012), (0.0070,))
@@ -313,7 +319,7 @@ def make():
     def trouser_color(p, n):
         c, h, a = mix(np.tile(CREAM, (len(p), 1)), CREAM * 0.65, ramp(-n[:, 2], 0, 0.9)), np.zeros(len(p)), np.abs(p[:, 1])
         outer = a > M["hip_w"] + 0.04
-        c = mix(c, RED, ramp(-np.abs(p[:, 0]), -0.0125, -0.0110) * outer)
+        c = mix(c, STRIPE, ramp(-np.abs(p[:, 0]), -0.0125, -0.0110) * outer)
         c = mix(c, GOLD, ramp(-np.abs(np.abs(p[:, 0]) - 0.0145), -0.0028, -0.0018) * outer)
         c, h = sewn(c, h, p[:, 0], p[:, 2], CREAM * 0.5, CREAM * 0.7, a < M["hip_w"] - 0.02, (0.0065,))
         return c, h
@@ -329,17 +335,17 @@ def make():
 
         def boot_color(p, n, so=so, q=kn, y=y):
             x, z = p[:, 0], p[:, 2]
-            c, h, up_ = np.tile(BLACK * 1.35, (len(p), 1)), np.zeros(len(p)), ramp(z, 0.036, 0.040)
-            c, h = sewn(c, h, x - 0.150 + 5.0 * (p[:, 1] - y) ** 2, p[:, 1], INK * 0.6, hexc("#7d736c"), up_ * (z < 0.16), (-0.0065, -0.0125))
-            c, h = sewn(c, h, x + 0.045 - 0.12 * np.maximum(0.2 - z, 0), z, INK * 0.6, hexc("#7d736c"), up_ * (z < 0.36), (0.0065,))
+            c, h, up_ = np.tile(BOOT * 1.35, (len(p), 1)), np.zeros(len(p)), ramp(z, 0.036, 0.040)
+            c, h = sewn(c, h, x - 0.150 + 5.0 * (p[:, 1] - y) ** 2, p[:, 1], INK * 0.6, BOOT_T, up_ * (z < 0.16), (-0.0065, -0.0125))
+            c, h = sewn(c, h, x + 0.045 - 0.12 * np.maximum(0.2 - z, 0), z, INK * 0.6, BOOT_T, up_ * (z < 0.36), (0.0065,))
             c = mix(c, INK, so(p))
             k, up = stitches(z - 0.0325, np.arctan2(p[:, 1] - y, x - 0.05) * 0.12, 0.0115, 0.0020)
-            c, h = mix(c, hexc("#a99a80"), k), h + up
+            c, h = mix(c, SOLE_T, k), h + up
             return mix(c, GOLD, ramp(z - x * 0.35, q[2] - 0.062, q[2] - 0.058)), h
         r.attach(mesh("Boot" + s, lambda p, b=boot, so=so: b(p) - 0.007 * so(p) + wrinkles(p), (-0.17, y - 0.15, -0.01), (0.30, y + 0.15, 0.50), 0.0088, boot_color), r.along(["shin." + s, "foot." + s], (0.035,)), mats["leather"])
         # A strap with a buckle over the instep.
         band_ = both(grow(boot, 0.008), box((0.055, y, 0.135), (0.017, 0.14, 0.12), rot(0, 38, 0), 0.003), 0.003)
-        r.attach(mesh("BootStrap" + s, both(band_, plane((0, 0, 0.045), (0, 0, -1))), (-0.12, y - 0.13, 0.03), (0.18, y + 0.13, 0.24), 0.0062, BLACK * 1.7), r.along(["shin." + s, "foot." + s], (0.035,)), mats["leather"])
+        r.attach(mesh("BootStrap" + s, both(band_, plane((0, 0, 0.045), (0, 0, -1))), (-0.12, y - 0.13, 0.03), (0.18, y + 0.13, 0.24), 0.0062, BOOT * 1.7), r.along(["shin." + s, "foot." + s], (0.035,)), mats["leather"])
         a_ = rot(0, 38, 0)[:, 2]
         o = v(0.055, y, 0.135) + a_ * next(x for x in np.linspace(0.12, -0.10, 500) if boot((v(0.055, y, 0.135) + a_ * x)[None])[0] <= 0.0085)
         o = o + v(0, 0.030 * k, 0) + a_ * -0.006
@@ -385,6 +391,6 @@ def make():
             return {"wing1." + s: 1 - outer, "wing2." + s: outer}
         r.attach(mesh("Wing" + s, wing, *span(W, E_, T, v(-0.44, 0.31 * k, 0.45), v(-0.10, 0.2 * k, 1.42), pad=0.05), 0.0100, wing_color), wing_w, mats["plume"])
     fan = [feather((-0.15, 0.03 * i, 0.72), (-0.43 + 0.012 * abs(i), 0.075 * i, 0.36 + 0.02 * abs(i)), 0.050, 0.014, (0, 1, 0)) for i in range(-2, 3)]
-    r.attach(mesh("TailFan", add(0.004, *fan), (-0.52, -0.26, 0.26), (-0.08, 0.26, 0.80), 0.0100, lambda p, n: mix(np.tile(WHITE, (len(p), 1)), SHADE * 0.9, ramp(np.sin(p[:, 1] * 85), 0.3, 1.0) * 0.6)), r.along(["hips", "tail1", "tail2"], (0.02, 0.05)), mats["plume"])
+    r.attach(mesh("TailFan", add(0.004, *fan), (-0.52, -0.26, 0.26), (-0.08, 0.26, 0.80), 0.0100, lambda p, n: mix(np.tile(TAIL, (len(p), 1)), TAIL_D * 0.9, ramp(np.sin(p[:, 1] * 85), 0.3, 1.0) * 0.6)), r.along(["hips", "tail1", "tail2"], (0.02, 0.05)), mats["plume"])
     bigger(BIG_HEAD, ("Head", "Beak", "Eye", "Cap"))
     return r

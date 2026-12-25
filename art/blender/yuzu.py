@@ -9,6 +9,8 @@ NAVY, NAVY_D, SLATE = hexc("#353c52"), hexc("#1c2132"), hexc("#4d4752")
 PLATE, PLATE_E, STRAP = hexc("#443539"), hexc("#94807a"), hexc("#6b4529")
 BRASS, WOOD, STEEL = hexc("#c49a4a"), hexc("#9a5a33"), hexc("#b9c0cc")
 VIOLET, SPARK = hexc("#7a2ff0"), hexc("#f1e0ff")
+# Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
+STITCH, DIRT, CORD, BELT_T, RUB = hexc("#8790ad"), hexc("#8a5a3a"), hexc("#a4453a"), hexc("#cda878"), hexc("#a8765a")
 
 M = dict(hip=0.63, waist=0.72, chest=0.86, neck=1.05, head=1.14, top=1.58, sh_w=0.200, sh_z=1.00,
          upper=0.205, fore=0.20, hand=0.125, hip_w=0.105, knee=0.375, ankle=0.125, foot=0.17, skull=(0.02, 1.36), snout=(0.23, 1.30), lying=0.18)
@@ -38,10 +40,9 @@ def make():
     r.build()
     COARSE = fur((-0.85, 0, -0.50), (-0.1, 0, -1), 50.0, 15.0, 1.1, 1.15)
     mats = {
-        "fur": stuff("Fur", COARSE), "cloth": stuff("Cloth", cloth(0.0130, 0.8, 1.2)), "wrap": stuff("Wrap", cloth(0.0115, 1.0, 0.8)), "leather": stuff("Leather", leather(66.0, 1.0, hexc("#a8765a"), 0.55, 0.7)),
+        "fur": stuff("Fur", COARSE), "cloth": stuff("Cloth", cloth(0.0130, 0.8, 1.2)), "wrap": stuff("Wrap", cloth(0.0115, 1.0, 0.8)), "leather": stuff("Leather", leather(66.0, 1.0, RUB, 0.55, 0.7)),
         "metal": stuff("Metal", metal(), 0.62, 0.45), "eye": stuff("Eye"), "tooth": stuff("Tooth", plain(0.6)), "nose": stuff("Nose", hide(130.0)), "claw": stuff("Claw", plain(0.3), glow=(0.20, 0.02, 0.62)),
     }
-    STITCH = hexc("#8790ad")
     shade = lambda c, p, n, d=0.6: mix(np.tile(c, (len(p), 1)), c * d, ramp(-n[:, 2], 0.0, 0.9))
 
     # --- Head: one long blunt block, flat on top, eyes high and far back ---
@@ -138,7 +139,7 @@ def make():
             c, e = col(p, n_), inward(p)
             fray = ramp(noise(p * 150, 81), 0.05, 0.25) * ramp(0.008 - e, 0.0, 0.006)
             c = mix(c, WRAP * 1.12, fray * 0.8)
-            return mix(c, hexc("#8a5a3a"), ramp(noise(p * 14, 82), 0.18, 0.36) * 0.30), 0.0016 * fray
+            return mix(c, DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.30), 0.0016 * fray
         return g
     # It lies over the cheeks, which swell a little where head and jaw meet.
     swollen = add(0.03, bare, throat)
@@ -162,7 +163,7 @@ def make():
             c = mix(shade(WRAP, p, n, 0.7), WRAP_D, ramp(np.sin(p[:, 2] * 150 + 3 * np.sin(p[:, 0] * 9)), 0.5, 1.0) * 0.5)
             k, up = stitches(np.abs(p[:, 2] - mid(p)) - 0.0290, p[:, 0], 0.012, 0.0015)
             k = k * ramp(-p[:, 0], 0.30, 0.34)
-            c = mix(c, hexc("#8a5a3a"), ramp(noise(p * 14, 82), 0.18, 0.36) * 0.30)
+            c = mix(c, DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.30)
             # Dirtier toward the torn end.
             return mix(mix(c, WRAP_D * 0.6, k), WRAP_D * 0.8, ramp(-p[:, 0], 0.55, 0.70) * 0.5), up
         r.attach(mesh("Ribbon" + s, tail, lo, hi, 0.0068, ribbon_color),
@@ -204,7 +205,7 @@ def make():
         c, h = mix(c, NAVY_D, k * 0.7), h - 0.0022 * k
         w = wrapped(p)
         c = mix(c, mix(shade(WRAP, p, n, 0.68), WRAP_D, ramp(-turns(p), 0.45, 1.0) * 0.75), w)
-        return mix(c, hexc("#8a5a3a"), ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28 * w), h
+        return mix(c, DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28 * w), h
     weave, rags = cloth(0.0130, 0.8, 1.2), cloth(0.0115, 1.0, 0.8)
     hair = fur((-0.15, 0, -1), (-1, 0, -0.2), 50.0, 15.0, 1.1, 1.15)
 
@@ -232,9 +233,9 @@ def make():
         def col(p, n_):
             c = mix(shade(base, p, n_, 0.65), edge, np.maximum(ramp(np.abs(off(p)), half - 0.008, half - 0.002) * 0.7, (ramp(np.sin(off(p) * 170 + 2 * np.sin(p[:, 0] * 11)), 0.5, 1.0) * 0.5) if folds else 0))
             if mat != "leather":
-                return mix(c, hexc("#8a5a3a"), ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28)
+                return mix(c, DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28)
             k, up = stitches(np.abs(off(p)) - half + 0.0062, np.arctan2(p[:, 1], p[:, 0]) * 0.18 + p[:, 2], 0.0125, 0.0016)
-            return mix(c, hexc("#cda878"), k), up
+            return mix(c, BELT_T, k), up
         r.attach(mesh(name, f, (-0.24, -0.26, 0.62), (0.26, 0.26, 1.16), step, col), torso_weights(r), mats[mat])
     lash("Harness", (0.13, 1.02), (-0.13, 0.74), 0.017, 0.020, STRAP, STRAP * 0.55, mat="leather", step=0.0075)
     lash("Sash", (-0.12, 1.02), (0.14, 0.78), 0.036, 0.024, WRAP, WRAP_D, folds=0.0025, mat="wrap")
@@ -245,7 +246,7 @@ def make():
     # The cowl: loose rolls of cloth round the neck, hanging deeper in front.
     cowl = add(0.022, ring((-0.005, 0, 1.075), 0.138, 0.040, rot(0, 10, 0), (1.0, 1.06)), ring((0.012, 0, 1.030), 0.160, 0.036, rot(4, 19, 0), (1.0, 1.10)), ring((0.030, 0, 0.990), 0.150, 0.030, rot(-5, 30, 0), (1.0, 1.05)))
     creases = lambda p: np.sin(p[:, 2] * 118 + 2.4 * np.sin(p[:, 1] * 15 + p[:, 0] * 8) - p[:, 0] * 44)
-    r.attach(mesh("Cowl", lambda p: cowl(p) + 0.0042 * creases(p), (-0.24, -0.25, 0.86), (0.26, 0.25, 1.17), 0.0076, lambda p, n: mix(mix(shade(WRAP, p, n, 0.62), WRAP_D, ramp(creases(p), 0.35, 1.0) * 0.6), hexc("#8a5a3a"), ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28)), "chest", mats["wrap"])
+    r.attach(mesh("Cowl", lambda p: cowl(p) + 0.0042 * creases(p), (-0.24, -0.25, 0.86), (0.26, 0.25, 1.17), 0.0076, lambda p, n: mix(mix(shade(WRAP, p, n, 0.62), WRAP_D, ramp(creases(p), 0.35, 1.0) * 0.6), DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.28)), "chest", mats["wrap"])
 
     # --- Shoulders: three overlapping plates of lacquered leather each side ---
     def plated(name, f, lo, hi, bone, edge, step=0.0075, rivets=()):
@@ -255,7 +256,7 @@ def make():
             e = np.abs(edge(p))
             c = mix(shade(PLATE, p, n, 0.55), PLATE_E, ramp(-e, -0.0085, -0.0050) * 0.8)
             k, up = stitches(e - 0.0165, p[:, 0] + 0.6 * p[:, 1] + 0.6 * p[:, 2], 0.0140, 0.0024)
-            return mix(c, hexc("#a4453a"), k), up + 0.0012 * ramp(-e, -0.009, -0.006)
+            return mix(c, CORD, k), up + 0.0012 * ramp(-e, -0.009, -0.006)
         r.attach(mesh(name, f, lo, hi, step, plate_color), bone, mats["leather"])
         for q in rivets:
             r.attach(mesh(name + "Rivet", ball(q, 0.0088), q - 0.014, q + 0.014, 0.0040, STEEL * 0.85), bone, mats["metal"])

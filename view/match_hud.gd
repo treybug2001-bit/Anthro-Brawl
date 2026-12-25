@@ -136,7 +136,7 @@ func _draw_card(on: Control, i: int) -> void:
 	var col: Color = Style.PLAYER[i]
 	Style.bar(on, r, Color(Style.DARK, 0.80))
 	Style.bar(on, Rect2(r.position.x - 4, r.position.y, 7, r.size.y), col)
-	var head: Texture2D = main.portraits.card(i, f.character.id, main.fighter_views[i].face)
+	var head: Texture2D = main.portraits.card(i, f.character.id, main.fighter_views[i].face, main.colors[i])
 	on.draw_texture_rect(head, Rect2(r.position + Vector2(12, 1), Vector2(82, 82)), false, Color(1, 1, 1, 0.35 if f.state == "gone" else 1.0))
 	var left := r.position.x + 100.0
 	Style.write(on, Vector2(left, r.position.y + 17), main.player_names[i], 14, col)
@@ -169,7 +169,7 @@ func _draw_stocks(on: Control, at: Vector2, i: int, id: String) -> void:
 		Style.write(on, at + Vector2(0, 15), "%+d" % v.points(i), 17, Style.GOLD)
 		return
 	var count: int = v.stocks[i]
-	var head: Texture2D = main.portraits.heads[id]
+	var head: Texture2D = main.portraits.head(i, id, main.colors[i])
 	if count > MOST_ICONS:
 		on.draw_texture_rect(head, Rect2(at, Vector2(19, 19)), false)
 		Style.write(on, at + Vector2(23, 15), "x %d" % count, 16)

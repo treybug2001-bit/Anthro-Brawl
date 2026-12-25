@@ -10,6 +10,8 @@ import numpy as np
 
 
 SIZE = 2048
+# Of the .webp files, in percent.
+QUALITY = 92
 RELIEF = 0.010
 GAP = 3.0           # pixels between islands
 SHADOW = 0.20       # how far away a neighbour still darkens a place, in tens of game units
@@ -232,13 +234,17 @@ def save(path, img, grey=False):
     px = np.ones((size, size, 4), dtype=np.float32)
     px[..., :3] = np.clip(img, 0, 1)
     pic.pixels.foreach_set(px.ravel())
-    pic.filepath_raw, pic.file_format = path, "PNG"
-    sc = bpy.context.scene
-    pic.save()
+    if path.endswith(".webp"):
+        pic.filepath_raw, pic.file_format = path, "WEBP"
+        pic.save(quality=QUALITY)
+    else:
+        pic.filepath_raw, pic.file_format = path, "PNG"
+        pic.save()
     bpy.data.images.remove(pic)
 
 
-def paint(ob, folder, name, size=SIZE):
+def paint(ob, folder, name, size=SIZE, only=None):
+    """With only, just the colours are written, under this name and as .webp: the relief is the same in every colour."""
     me = ob.data
     which, share, tri = spread(me, size)
     full = which >= 0
@@ -285,6 +291,9 @@ def paint(ob, folder, name, size=SIZE):
     full = full.reshape(size, size)
     area = skin_area(me)
     print("PAINTED %d%% of the texture, a pixel is %.4f wide" % (100 * full.mean(), math.sqrt(area / full.sum())))
+    if only:
+        save(os.path.join(folder, only + ".webp"), fill(img, full))
+        return
     save(os.path.join(folder, name + "_skin.png"), fill(img, full))
     save(os.path.join(folder, name + "_relief.png"), np.repeat(fill(rel, full), 3, axis=2), True)
 

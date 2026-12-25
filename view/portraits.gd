@@ -11,26 +11,33 @@ const BODY_SIZE := Vector2i(560, 620)
 const SHOW := {"flak": "uspecial", "halvard": "nspecial_cut", "talon": "usmash", "yuzu": "fsmash"}
 
 var main
-## {fighter id: texture}
+## {fighter id: texture}, each in his own colours.
 var heads := {}
-## The live pictures: [{view, holder, camera, player, id, face, mood}]
+## For each side, the head of somebody who wears other ones.
+var _others: Array = []
+## The live pictures: [{view, holder, camera, player, id, color, face, mood}]
 var _live: Array = []
 ## The same for the heads on the players' cards.
 var _cards: Array = []
 var _msaa := Viewport.MSAA_4X
 ## The heads on the cards are drawn again after so many ticks.
 var _every := 1
+## The skins a press away from those on show, for each big picture: {path: texture, or null while it is on its way}.
+## A press would be felt if they were only fetched then.
+var _near: Array = [{}, {}]
+## Those on their way.
+var _coming: Array = []
 
 
 func _ready() -> void:
 	for id in main.data.settings.roster:
 		var set_ := _studio(HEAD_SIZE)
-		_put(set_, id)
-		set_.face.put_on(Face.eyes_of(id).get("portrait", "focus"))
-		_frame_head(set_)
-		set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_take_head(set_, id, 0)
 		heads[id] = set_.view.get_texture()
 	for i in 2:
+		var other := _studio(HEAD_SIZE)
+		other.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_others.append(other)
 		var card := _studio(HEAD_SIZE)
 		card.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_cards.append(card)
@@ -78,10 +85,28 @@ func _studio(size: Vector2i) -> Dictionary:
 	view.add_child(camera)
 	var holder := Node3D.new()
 	view.add_child(holder)
-	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "face": null, "last_face": null, "mood": "focus", "drawn": -1}
+	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "color": 0, "eye": null, "face": null, "last_face": null, "mood": "focus", "drawn": -1}
 
 
-func _put(set_: Dictionary, id: String) -> void:
+## One still of a head, with the look he likes best.
+func _take_head(set_: Dictionary, id: String, color: int) -> void:
+	_put(set_, id, color)
+	set_.face.put_on(Face.eyes_of(id).get("portrait", "focus"))
+	_frame_head(set_)
+	set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The still head of the fighter on this side, in the colours he wears.
+func head(i: int, id: String, color: int) -> Texture2D:
+	if color == 0:
+		return heads[id]
+	var set_: Dictionary = _others[i]
+	if set_.id != id or set_.color != color:
+		_take_head(set_, id, color)
+	return set_.view.get_texture()
+
+
+func _put(set_: Dictionary, id: String, color := 0) -> void:
 	for child in set_.holder.get_children():
 		set_.holder.remove_child(child)
 		child.queue_free()
@@ -92,17 +117,41 @@ func _put(set_: Dictionary, id: String) -> void:
 	# Moved by hand, or his clips would wipe the expression off his face again.
 	set_.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	set_.id = id
+	set_.color = color
 	var idle: Animation = set_.player.get_animation("idle")
 	idle.loop_mode = Animation.LOOP_LINEAR
 	set_.player.play("idle")
 	set_.player.advance(0.0)
 	# The model before him is freed at the end of the frame, and needs his eyes until then.
 	set_.last_face = set_.face
-	set_.face = Face.new(model.find_children("*", "Skeleton3D")[0], id, Wear.dress(model, id, Face.eyes_of(id)))
+	set_.eye = Wear.dress(model, id, color)
+	set_.face = Face.new(model.find_children("*", "Skeleton3D")[0], id, set_.eye)
+
+
+## Fetches these skins without holding up the game, and lets go of the others.
+func keep_near(slot: int, paths: Array) -> void:
+	var had: Dictionary = _near[slot]
+	_near[slot] = {}
+	for path in paths:
+		_near[slot][path] = had.get(path)
+		if _near[slot][path] == null and not _coming.has(path):
+			ResourceLoader.load_threaded_request(path)
+			_coming.append(path)
+
+
+## Everything that was sent for is taken in, even if nobody wants it any more.
+func _collect() -> void:
+	for path in _coming.filter(func(p): return ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+		var skin := ResourceLoader.load_threaded_get(path)
+		_coming.erase(path)
+		for all in _near:
+			if all.has(path):
+				all[path] = skin
 
 
 ## The big ones breathe, blink, and shout while they show off.
 func _physics_process(delta: float) -> void:
+	_collect()
 	for set_ in _live:
 		if set_.face and set_.view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			set_.player.advance(delta)
@@ -112,11 +161,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## The head on a player's card. It wears the face the fighter himself is making.
-func card(i: int, id: String, face: Face) -> Texture2D:
+func card(i: int, id: String, face: Face, color := 0) -> Texture2D:
 	var set_: Dictionary = _cards[i]
 	var tick := Engine.get_physics_frames()
-	if set_.id != id:
-		_put(set_, id)
+	if set_.id != id or set_.color != color:
+		_put(set_, id, color)
 		_frame_head(set_)
 	elif set_.drawn == tick or (tick + i) % _every != 0:
 		# Never more often than a face can change, and with a lighter picture not every time. The two take turns.
@@ -139,10 +188,14 @@ func _frame_head(set_: Dictionary) -> void:
 
 
 ## Puts a fighter in one of the big pictures, seen from the left or the right, and returns it.
-func live(slot: int, id: String) -> Texture2D:
+func live(slot: int, id: String, color := 0) -> Texture2D:
 	var set_: Dictionary = _live[slot]
 	if set_.id != id:
-		_put(set_, id)
+		_put(set_, id, color)
+	elif set_.color != color:
+		# He changes where he stands, without starting over.
+		set_.color = color
+		Wear.wear(set_.holder.get_child(0), id, color, set_.eye)
 	set_.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return set_.view.get_texture()
 
@@ -160,3 +213,5 @@ func show_off(slot: int, mood := "focus") -> void:
 func rest() -> void:
 	for set_ in _live:
 		set_.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for slot in 2:
+		keep_near(slot, [])

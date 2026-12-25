@@ -99,7 +99,7 @@ func _pose(id: String, how: Array) -> void:
 		# Tails only swing in a match. Here they are bent by hand, or they stick through a leg.
 		var tail := skeleton.find_bone("tail1")
 		skeleton.set_bone_pose_rotation(tail, skeleton.get_bone_pose_rotation(tail) * Quaternion.from_euler(how[5]))
-	var face = Face.new(skeleton, id, Wear.dress(model, id, Face.eyes_of(id)))
+	var face = Face.new(skeleton, id, Wear.dress(model, id))
 	face.put_on(how[4])
 	model.set_meta("face", face)
 	_cast.append(model)

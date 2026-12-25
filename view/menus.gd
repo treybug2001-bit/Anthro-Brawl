@@ -7,6 +7,7 @@ const Icons := preload("res://view/icons.gd")
 const Controls := preload("res://view/controls.gd")
 const Help := preload("res://view/help.gd")
 const Code := preload("res://net/code.gd")
+const Colors := preload("res://view/colors.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -14,6 +15,8 @@ const MOST_LEVEL := 9
 const FIXED_KEYS := {"Enter": "ok", "Kp Enter": "ok", "Escape": "back", "Backspace": "back", "Tab": "more", "Left": "", "Right": "", "Up": "", "Down": ""}
 ## These do too, unless they are part of the controls. Attack also says yes, and special goes back.
 const SPARE_KEYS := {"Space": "ok", "R": "more"}
+## These choose the colours in the fighter select, whatever else they do. Capital letters are keys, small ones buttons.
+const COLOR_BUTTONS := {"C": "color", "x": "color", "rb": "color", "lb": "color_back"}
 const WAYS := ["left", "right", "up", "down"]
 const REPEAT_FIRST := 0.36
 const REPEAT := 0.09
@@ -31,12 +34,15 @@ var _held := {}
 var _age := 0.0
 var _screen_age := 0.0
 
-## Fighter select. For each side: {id, ready, source, level}. source is KEYS, a gamepad's number, or CPU.
+## Fighter select. For each side: {id, color, ready, source, level}. source is KEYS, a gamepad's number, or CPU. color is
+## the set he wants to wear, see view/colors.gd. What he gets is in worn().
 const CPU := -2
 ## Somebody at another computer.
 const AWAY := -3
 const LEVEL_NAMES := {"low": "Low", "medium": "Medium", "high": "High", "own": "Your own"}
-var picks: Array = [{"id": "flak", "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "ready": false, "source": CPU, "level": 5}]
+var picks: Array = [{"id": "flak", "color": 0, "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "color": 0, "ready": false, "source": CPU, "level": 5}]
+## What each side last wore as somebody else: [{fighter id: color}, the same]
+var _wore := [{}, {}]
 ## "versus", "training" or "online".
 var picking_for := "versus"
 ## Who the lessons are played with, and which are done: their ids, with the fighter behind it if his is a different one.
@@ -73,7 +79,7 @@ func open(which: String) -> void:
 	if which == "results":
 		_result = _read_result()
 		if _result.winner >= 0:
-			main.portraits.live(0, main.world.fighters[_result.winner].character.id)
+			main.portraits.live(0, main.world.fighters[_result.winner].character.id, main.colors[_result.winner])
 			main.portraits.show_off(0, "grin")
 	main.help.visible = which == "controls"
 	if which == "select":
@@ -135,8 +141,10 @@ func _input(event: InputEvent) -> void:
 		act(who, what)
 
 
-## What a press means in a menu: "ok", "back", "more" or nothing.
+## What a press means in a menu: "ok", "back", "more", in the fighter select "color" and "color_back", or nothing.
 func _meaning(who: int, name: String) -> String:
+	if screen == "select" and COLOR_BUTTONS.has(name):
+		return COLOR_BUTTONS[name]
 	if who != KEYS:
 		return {main.prompts.ok_button(who): "ok", "start": "ok", main.prompts.back_button(who): "back", "x": "more", "y": "more"}.get(name, "")
 	if FIXED_KEYS.has(name):
@@ -152,6 +160,8 @@ func _process(delta: float) -> void:
 	_screen_age += delta
 	if not is_open():
 		return
+	if screen == "select":
+		_prepare_colors()
 	if screen == "stage" and _stages()[_stage_at] == "":
 		# It could be any of them.
 		_glance -= delta
@@ -749,7 +759,14 @@ func _act_in_select(who: int, what: String) -> void:
 	match what:
 		"left", "right":
 			if not p.ready:
+				_wore[side][p.id] = p.color
 				p.id = roster[posmod(roster.find(p.id) + (1 if what == "right" else -1), roster.size())]
+				p.color = _wore[side].get(p.id, 0)
+				_sound("move")
+		"color", "color_back":
+			if not p.ready:
+				var other: Dictionary = picks[1 - side]
+				p.color = Colors.next(p.id, worn()[side], 1 if what == "color" else -1, worn()[1 - side] if other.id == p.id else -1)
 				_sound("move")
 		"up", "down":
 			if not p.ready and p.source == CPU and picking_for == "versus":
@@ -761,9 +778,11 @@ func _act_in_select(who: int, what: String) -> void:
 					_sound("ok")
 					go_to("stage")
 			elif not p.ready:
+				# From now on it is his, and the other one has to look for something else.
+				p.color = worn()[side]
 				p.ready = true
 				_sound("pick")
-				main.portraits.live(side, p.id)
+				main.portraits.live(side, p.id, p.color)
 				main.portraits.show_off(side, "grin")
 		"back":
 			_sound("back")
@@ -774,6 +793,24 @@ func _act_in_select(who: int, what: String) -> void:
 				go_to("rules")
 	if picking_for == "online" and screen == "select":
 		main.online.tell_pick()
+
+
+## The colours both sides are shown in, and will wear.
+func worn() -> Array:
+	return Colors.apart(picks[0], picks[1])
+
+
+## Has the skins at hand that one press leads to. A friend's presses are not ours to guess.
+func _prepare_colors() -> void:
+	var on := worn()
+	for i in 2:
+		var p: Dictionary = picks[i]
+		var taken: int = on[1 - i] if picks[1 - i].id == p.id else -1
+		var paths := []
+		if not p.ready and p.source != AWAY:
+			# The one he has on as well: it is the way back after the next press.
+			paths = [on[i], Colors.next(p.id, on[i], 1, taken), Colors.next(p.id, on[i], -1, taken)].map(func(n): return Colors.skin(p.id, n))
+		main.portraits.keep_near(i, paths)
 
 
 ## Has anybody used the select since the game started? Until then the left side is up for grabs.
@@ -840,6 +877,7 @@ func change_stage() -> void:
 	if main.mode == "training":
 		for i in main.world.fighters.size():
 			picks[i].id = main.world.fighters[i].character.id
+			picks[i].color = main.colors[i]
 	_from.stage = "select"
 	open("stage")
 
@@ -873,7 +911,7 @@ func _act_in_stage(_who: int, what: String) -> void:
 func _begin() -> void:
 	close()
 	if picking_for == "training":
-		main.begin_training(picks[0].id, picks[1].id)
+		main.begin_training(picks[0].id, picks[1].id, worn())
 	elif picking_for == "online":
 		main.online.start(true)
 	elif _same_set:
@@ -1288,7 +1326,7 @@ func _draw_select() -> void:
 		_draw_note(Vector2(24, 40), 0.0)
 		Style.write(self, Vector2(size.x - 24, 40), "Ping %d ms" % roundi(main.online.link.ping_ms), 16, Style.DIM, 1.0, 4, Style.plain())
 	var on_ready := "Your friend picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the stage"
-	_foot((on_ready if ready else "{turn}  Choose     {ok}  Pick") + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
+	_foot((on_ready if ready else "{turn}  Choose     {color}  Colors     {ok}  Pick") + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
 	if picks[1].source == CPU and not training and picks[0].source != CPU:
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()
@@ -1321,7 +1359,8 @@ func _draw_side(i: int, turn: bool) -> void:
 	var panel := Rect2(middle - 215, top, 430, high)
 	Style.bar(self, panel, Color(col.darkened(0.72), 0.75), 26.0)
 	var waiting: bool = i == 1 and p.source == CPU and not picks[0].ready
-	var picture: Texture2D = main.portraits.live(i, p.id)
+	var color: int = worn()[i]
+	var picture: Texture2D = main.portraits.live(i, p.id, color)
 	var tall := high + 26.0
 	var wide := tall * 560.0 / 620.0
 	# The one on the right looks to the left: his picture is flipped.
@@ -1329,11 +1368,31 @@ func _draw_side(i: int, turn: bool) -> void:
 	if p.ready or turn:
 		Style.frame(self, panel, col if p.ready else Color(col, 0.45 + 0.35 * sin(_age * 7.0)), 3.0, 26.0)
 	Style.write(self, Vector2(panel.position.x + 38, top + 38), who_is(i), 30, col, 0.0, 6)
-	Style.write(self, Vector2(middle, top + high - 12), main.fighter_name(p.id).to_upper(), 36, Color.WHITE, 0.5, 8)
+	Style.write(self, Vector2(middle, top + high - 40), main.fighter_name(p.id).to_upper(), 36, Color.WHITE, 0.5, 8)
+	_draw_colors(Vector2(middle, top + high - 18), p.id, color, 0.45 if waiting else 1.0)
 	if p.ready:
 		Style.write(self, Vector2(panel.end.x - 4, top + 38), "READY", 26, Style.GOOD, 1.0, 6)
 	elif i == 1 and p.source == CPU and picking_for == "versus" and turn:
 		main.prompts.write(self, Vector2(panel.end.x - 4, top + 34), "{choose}  Level", 15, Style.DIM, 1.0)
+
+
+## All sets of a fighter as small discs, with the name of the one he has on.
+func _draw_colors(at: Vector2, id: String, on: int, alpha: float) -> void:
+	var sets: Array = Colors.of(id)
+	var title: String = sets[on].name
+	var step := 27.0
+	var wide := sets.size() * step + 6.0 + Style.width(title, 18)
+	var x := at.x - wide * 0.5 + step * 0.5
+	for n in sets.size():
+		var middle := Vector2(x + n * step, at.y)
+		var r := 11.0 if n == on else 8.0
+		draw_circle(middle, r + (3.0 if n == on else 1.5), Color(Color.WHITE if n == on else Style.DARK, alpha), true, -1.0, true)
+		for k in 3:
+			var piece := PackedVector2Array([middle])
+			for s in 9:
+				piece.append(middle + Vector2.from_angle((k + s / 8.0) * TAU / 3.0 - PI * 0.5) * r)
+			draw_colored_polygon(piece, Color(Color(sets[n].chips[k]), alpha))
+	Style.write(self, Vector2(x + (sets.size() - 0.5) * step + 6.0, at.y + 6.0), title, 18, Color(Color.WHITE, alpha), 0.0, 5)
 
 
 func _draw_roster() -> void:
@@ -1360,7 +1419,7 @@ func _draw_results() -> void:
 	var col: Color = Style.PLAYER[r.winner]
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.46, 0), Vector2(size.x * 0.34, size.y), Vector2(0, size.y)]), Color(col.darkened(0.62), 0.85))
 	var tall := size.y * 0.98
-	draw_texture_rect(main.portraits.live(0, side.id), Rect2(size.x * 0.20 - tall * 0.45, size.y * 0.05, tall * 0.9, tall), false)
+	draw_texture_rect(main.portraits.live(0, side.id, main.colors[r.winner]), Rect2(size.x * 0.20 - tall * 0.45, size.y * 0.05, tall * 0.9, tall), false)
 	var left := size.x * 0.44
 	var set_over: bool = _needed() > 1 and main.wins.max() >= _needed()
 	Style.write(self, Vector2(left, 96), side.name.to_upper(), 56, Color.WHITE, 0.0, 10)

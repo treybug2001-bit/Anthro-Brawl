@@ -6,6 +6,13 @@ FUR, DARK, PALE = hexc("#8b95a1"), hexc("#3f4752"), hexc("#e9ecec")
 SUIT, SUIT_D, SATIN, SHOE = hexc("#23252e"), hexc("#101117"), hexc("#363947"), hexc("#17171c")
 SHIRT, SHIRT_D, VIOLET, VIOLET_D = hexc("#f4f5f8"), hexc("#a9b0c2"), hexc("#5b2c92"), hexc("#33175a")
 GOLD, GRIP = hexc("#d8a83e"), hexc("#2c1c1a")
+# Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
+THREAD, STRIPE, GLINT, WELT = hexc("#4f5368"), hexc("#b9a4e6"), hexc("#d9c4ff"), hexc("#a08a68")
+RIM, RIM_L, SHOE_L, SHOE_RUB = hexc("#16161d"), hexc("#c9ccd8"), hexc("#3a3c48"), hexc("#4a4a55")
+# The same as another colour, unless a set says otherwise.
+SAME = {"TROUSERS": "SUIT", "TROUSERS_D": "SUIT_D", "LAPEL": "SATIN", "LINING": "VIOLET", "TIE": "VIOLET", "TIE_D": "VIOLET_D", "SQUARE": "VIOLET", "GEM": "VIOLET"}
+TROUSERS, TROUSERS_D, LAPEL = SUIT, SUIT_D, SATIN
+LINING, TIE, TIE_D, SQUARE, GEM = VIOLET, VIOLET, VIOLET_D, VIOLET, VIOLET
 
 M = dict(hip=0.70, waist=0.79, chest=0.95, neck=1.16, head=1.26, top=1.72, sh_w=0.200, sh_z=1.105,
          upper=0.225, fore=0.215, hand=0.13, hip_w=0.102, knee=0.42, ankle=0.14, foot=0.17, skull=(0.03, 1.44), snout=(0.21, 1.40), lying=0.19)
@@ -57,12 +64,11 @@ def make():
     r.build()
     mats = {
         "fur": stuff("Fur", fur((-0.80, 0, -0.60), (-0.2, 0, -1))), "coat": stuff("Coat", fur((-0.25, 0, -1), (-1, 0, -0.3), 50.0, 15.0, 1.2, 1.2)), "suit": stuff("Suit", cloth(0.0150, 0.4, 0.8, 0.10, True)),
-        "satin": stuff("Satin", cloth(0.0060, 0.5, 0.5)), "shirt": stuff("Shirt", cloth(0.0070, 0.35, 0.8, 0.05)), "shoe": stuff("Shoe", leather(80.0, 0.45, hexc("#4a4a55"), 0.40, 0.5)),
+        "satin": stuff("Satin", cloth(0.0060, 0.5, 0.5)), "shirt": stuff("Shirt", cloth(0.0070, 0.35, 0.8, 0.05)), "shoe": stuff("Shoe", leather(80.0, 0.45, SHOE_RUB, 0.40, 0.5)),
         "rim": stuff("Rim", plain(0.5)), "lens": stuff("Lens", plain(0.3), 0.7), "steel": stuff("Steel", metal(1.12, 0.8, 0.30), 0.5, 0.45), "gold": stuff("Gold", metal(), 0.6, 0.4),
         "leather": stuff("Leather", leather(120.0)), "eye": stuff("Eye"), "tooth": stuff("Tooth", plain(0.6)), "nose": stuff("Nose", hide(170.0)),
     }
     dim = lambda c, dark, much=0.8: lambda p, n: mix(np.tile(c, (len(p), 1)), dark, ramp(-n[:, 2], 0.0, 0.9) * much)
-    THREAD = hexc("#4f5368")
     X, Y, Z = lambda p: p[:, 0], lambda p: p[:, 1], lambda p: p[:, 2]
     in_front = plane((0.02, 0, 0), (-1, 0, 0))
 
@@ -147,7 +153,7 @@ def make():
         slant = side(p) + (p[:, 2] - 1.44) * 0.9
         return mix(c, hexc("#c3cdf0"), np.maximum(ramp(-np.abs(slant - 0.086), -0.0115, -0.0070), ramp(-np.abs(slant - 0.111), -0.0062, -0.0022)) * 0.7)
     r.attach(mesh("ShadesLens", lens, (0.0, -0.20, 1.38), (0.22, 0.20, 1.52), 0.0030, lens_color), "shades", mats["lens"])
-    r.attach(mesh("ShadesRim", rim, (-0.08, -0.20, 1.37), (0.22, 0.20, 1.53), 0.0036, lambda p, n: mix(np.tile(hexc("#16161d"), (len(p), 1)), hexc("#c9ccd8"), ramp(-np.hypot(side(p) - 0.172, p[:, 2] - 1.479), -0.0050, -0.0036))), "shades", mats["rim"])
+    r.attach(mesh("ShadesRim", rim, (-0.08, -0.20, 1.37), (0.22, 0.20, 1.53), 0.0036, lambda p, n: mix(np.tile(RIM, (len(p), 1)), RIM_L, ramp(-np.hypot(side(p) - 0.172, p[:, 2] - 1.479), -0.0050, -0.0036))), "shades", mats["rim"])
 
     # An earpiece: its coiled wire runs from his right ear down into the collar.
     line = lambda t: v(-0.040 - 0.026 * t, -0.148 + 0.044 * t, 1.475 - 0.285 * t)
@@ -219,7 +225,7 @@ def make():
         inside = ramp(-(n[:, 0] * (p[:, 0] + 0.012) + n[:, 1] * p[:, 1]) / np.maximum(np.hypot(p[:, 0] + 0.012, p[:, 1]), 0.02), 0.15, 0.45) * ramp(0.80 - p[:, 2], 0.0, 0.02) * (np.hypot(p[:, 0], p[:, 1]) < 0.24)
         # The lining, with a fine pattern.
         dots = ramp(np.sin((ang * 0.16 + z) * 330) * np.sin((ang * 0.16 - z) * 330), 0.55, 0.8)
-        return mix(c, mix(np.tile(VIOLET, (len(p), 1)), VIOLET * 1.5, dots * 0.6), inside), h
+        return mix(c, mix(np.tile(LINING, (len(p), 1)), LINING * 1.5, dots * 0.6), inside), h
 
     def suit_w(p):
         out = body_weights(r, torso, arms)(p)
@@ -254,7 +260,7 @@ def make():
     lapel = outline([(0.0, 0.884), (0.081, 1.146), (0.090, 1.178), (0.118, 1.160), (0.100, 1.112), (0.138, 1.122), (0.120, 1.070), (0.022, 0.884)], out_y, Z)
 
     def lapel_color(p, n):
-        c = dim(SATIN, SUIT_D)(p, n)
+        c = dim(LAPEL, SUIT_D)(p, n)
         e = lapel(p)
         k, up = stitches(e + 0.0070, p[:, 2], 0.010, 0.0013)
         c = mix(c, SUIT_D, ramp(e, -0.003, 0.0) * 0.6)
@@ -265,14 +271,14 @@ def make():
     tie = outline([(-0.013, 1.125), (0.013, 1.125), (0.037, 0.955), (0.0, 0.860), (-0.037, 0.955)], Y, Z)
 
     def tie_color(p, n):
-        c = dim(VIOLET_D * 1.15, INK)(p, n)
+        c = dim(TIE_D * 1.15, INK)(p, n)
         k = ((p[:, 1] * 0.8 + p[:, 2]) / 0.034) % 1.0
-        c = mix(c, VIOLET * 1.15, ramp(-np.abs(k - 0.5), -0.17, -0.13))
-        c = mix(c, hexc("#b9a4e6"), ramp(-np.abs(k - 0.80), -0.050, -0.030) * 0.8)
+        c = mix(c, TIE * 1.15, ramp(-np.abs(k - 0.5), -0.17, -0.13))
+        c = mix(c, STRIPE, ramp(-np.abs(k - 0.80), -0.050, -0.030) * 0.8)
         return c, 0.0006 * np.sin((p[:, 1] - p[:, 2]) * 900)
     r.attach(mesh("Tie", both(both(on(-0.012, 0.001), tie, 0.003), in_front), (0.02, -0.06, 0.84), (0.22, 0.06, 1.15), 0.0048, tie_color), upper, mats["satin"])
     knot = squash_local(both(both(box((0, 0, 0), (0.017, 0.030, 0.024), None, 0.010), plane((0, 0.022, 0), (0, 1, -0.45))), plane((0, -0.022, 0), (0, -1, -0.45)), 0.006), (0.142, 0, 1.142), rot(0, -28, 0))
-    r.attach(mesh("Knot", knot, (0.09, -0.05, 1.09), (0.18, 0.05, 1.19), 0.0045, dim(VIOLET_D * 1.2, INK)), "chest", mats["satin"])
+    r.attach(mesh("Knot", knot, (0.09, -0.05, 1.09), (0.18, 0.05, 1.19), 0.0045, dim(TIE_D * 1.2, INK)), "chest", mats["satin"])
     clip = both(both(on(-0.004, 0.006), outline([(-0.030, 1.010), (0.030, 1.010), (0.030, 0.999), (-0.030, 0.999)], Y, Z), 0.002), in_front)
     r.attach(mesh("TieClip", clip, (0.05, -0.05, 0.98), (0.22, 0.05, 1.03), 0.0040, GOLD), upper, mats["gold"])
 
@@ -288,7 +294,7 @@ def make():
         return mix(dim(SHIRT, SHIRT_D)(p, n), SHIRT_D * 0.85, k * on_), up * on_
     r.attach(mesh("Collar", add(0.006, stand, flap), (-0.16, -0.17, 1.08), (0.18, 0.17, 1.26), 0.0048, collar_color), "chest", mats["shirt"])
     behind = lambda p: np.maximum(np.maximum(np.abs(neck_r(p) - (0.131 + (1.19 - p[:, 2]) * 0.25)) - 0.0080, np.maximum(lean(p) - 1.196, 1.12 - p[:, 2])), p[:, 0] - 0.045)
-    r.attach(mesh("JacketCollar", behind, (-0.19, -0.19, 1.10), (0.08, 0.19, 1.24), 0.0062, dim(SATIN, SUIT_D)), "chest", mats["satin"])
+    r.attach(mesh("JacketCollar", behind, (-0.19, -0.19, 1.10), (0.08, 0.19, 1.24), 0.0062, dim(LAPEL, SUIT_D)), "chest", mats["satin"])
 
     surface = lambda y, z: v(next(x for x in np.linspace(0.26, 0.02, 480) if torso(np.array([[x, y, z]]))[0] <= 0), y, z)
     o = surface(0.0, 0.872)
@@ -297,7 +303,7 @@ def make():
     welt = outline([(0.094, 1.022), (0.150, 1.030), (0.150, 1.042), (0.094, 1.034)], Y, Z)
     r.attach(mesh("Pocket", both(both(on(-0.002, 0.007), welt, 0.002), in_front), (0.02, 0.07, 1.0), (0.22, 0.18, 1.07), 0.0042, SATIN), "chest", mats["satin"])
     square = outline([(0.099, 1.034), (0.145, 1.040), (0.143, 1.062), (0.131, 1.052), (0.122, 1.070), (0.112, 1.050), (0.102, 1.058)], Y, Z)
-    r.attach(mesh("PocketSquare", both(both(on(-0.002, 0.005), square, 0.002), in_front), (0.02, 0.07, 1.01), (0.22, 0.18, 1.09), 0.0042, VIOLET * 1.25), "chest", mats["satin"])
+    r.attach(mesh("PocketSquare", both(both(on(-0.002, 0.005), square, 0.002), in_front), (0.02, 0.07, 1.01), (0.22, 0.18, 1.09), 0.0042, SQUARE * 1.25), "chest", mats["satin"])
 
     # --- Trousers with a crease, and polished shoes ---
     legs = []
@@ -313,11 +319,11 @@ def make():
     pressed = trousers
 
     def trouser_color(p, n):
-        c, h = dim(SUIT, SUIT_D)(p, n), np.zeros(len(p))
+        c, h = dim(TROUSERS, TROUSERS_D)(p, n), np.zeros(len(p))
         x, a, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
-        c, h = sewn(c, h, x, z, SUIT_D * 0.6, THREAD, (a > M["hip_w"] + 0.02), ())
+        c, h = sewn(c, h, x, z, TROUSERS_D * 0.6, THREAD, (a > M["hip_w"] + 0.02), ())
         k, up = stitches(z - (0.122 + 0.18 * x), x + a, 0.011, 0.0014)
-        c = mix(c, SUIT * 1.45, np.exp(-((a - M["hip_w"] - 0.005) / 0.0032) ** 2) * (np.abs(x) > 0.03) * 0.5)
+        c = mix(c, TROUSERS * 1.45, np.exp(-((a - M["hip_w"] - 0.005) / 0.0032) ** 2) * (np.abs(x) > 0.03) * 0.5)
         return mix(c, THREAD, k), h + up
     r.attach(mesh("Trousers", lambda p: pressed(p) + bends(p), (-0.19, -0.25, 0.07), (0.19, 0.25, 0.85), 0.0088, trouser_color), leg_weights(r), mats["suit"])
     for s, k in SIDES:
@@ -331,7 +337,7 @@ def make():
 
         def shoe_color(p, n, y=y, k=k):
             x, side_, z = p[:, 0], (p[:, 1] - y) * k, p[:, 2]
-            c = mix(np.tile(SHOE * 1.35, (len(p), 1)), hexc("#3a3c48"), ramp(n[:, 2], 0.3, 1.0) * 0.45)
+            c = mix(np.tile(SHOE * 1.35, (len(p), 1)), SHOE_L, ramp(n[:, 2], 0.3, 1.0) * 0.45)
             h = np.zeros(len(p))
             on_ = ramp(z, 0.028, 0.031)
             wing = x - 0.140 + 6.5 * (p[:, 1] - y) ** 2
@@ -343,7 +349,7 @@ def make():
             c, h = mix(c, INK * 0.3, ramp(-hole, -0.0032, -0.0020) * on_), h - 0.0025 * ramp(-hole, -0.0032, -0.0020) * on_
             c = mix(c, INK * 0.7, ramp(0.027 - z, -0.002, 0.002))
             m, up = stitches(z - 0.0245, np.arctan2(p[:, 1] - y, x - 0.04) * 0.10, 0.0085, 0.0014)
-            return mix(c, hexc("#a08a68"), m * 0.8), h + up
+            return mix(c, WELT, m * 0.8), h + up
         r.attach(mesh("Shoe" + s, lambda p, f=shoe: f(p) + 0.003 * cap_line(p), (-0.13, y - 0.11, -0.01), (0.27, y + 0.11, 0.18), 0.0066, shoe_color), "foot." + s, mats["shoe"])
         lie = lambda x, dy: next(v(x, y + dy, z) for z in np.linspace(0.20, 0.02, 600) if shoe(np.array([[x, y + dy, z]]))[0] <= -0.0012)
         rungs = [path([lie(x, -0.020), lie(x + 0.002, 0.0) + v(0, 0, 0.002), lie(x, 0.020)], [0.0038, 0.0042, 0.0038]) for x in (0.046, 0.062, 0.078, 0.094)]
@@ -415,8 +421,8 @@ def make():
         a, b, z = ((p - hold) @ q).T
         gem = np.hypot(a, z - G - 0.002)
         c = mix(np.tile(GOLD, (len(p), 1)), GOLD * 0.55, ramp(-np.abs(gem - 0.0165), -0.0030, -0.0015))
-        c = mix(c, VIOLET * 1.25, ramp(-gem, -0.0155, -0.0140) * (np.abs(b) > 0.012))
-        return mix(c, hexc("#d9c4ff"), ramp(-np.hypot(a + 0.005, z - G - 0.008), -0.0045, -0.0030) * (np.abs(b) > 0.012))
+        c = mix(c, GEM * 1.25, ramp(-gem, -0.0155, -0.0140) * (np.abs(b) > 0.012))
+        return mix(c, GLINT, ramp(-np.hypot(a + 0.005, z - G - 0.008), -0.0045, -0.0030) * (np.abs(b) > 0.012))
     r.attach(mesh("Hilt", squash_local(add(0, guard, pommel), hold, q), *span(hold - h * 0.18, hold + h * 0.18, pad=0.15), 0.0050, hilt_color), "hand.R", mats["gold"])
     grip = lambda p: cap((0, 0, -0.115), (0, 0, G), 0.0205)(p) - 0.0022 * np.sin(p[:, 2] * 260 + np.arctan2(p[:, 1], p[:, 0]))
     r.attach(mesh("Grip", squash_local(grip, hold, q), *span(hold - h * 0.12, hold + h * 0.12, pad=0.03), 0.0042, lambda p, n: mix(np.tile(GRIP * 1.3, (len(p), 1)), GOLD * 0.8, ramp(np.sin(((p - hold) @ q)[:, 2] * 260 + np.arctan2(((p - hold) @ q)[:, 1], ((p - hold) @ q)[:, 0]) + 2.4), 0.80, 0.93))), "hand.R", mats["leather"])

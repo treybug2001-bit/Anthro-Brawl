@@ -7,6 +7,16 @@ LEATHER, LEATHER_D = hexc("#7a4526"), hexc("#4f2a17")
 FLEECE, OLIVE, OLIVE_D = hexc("#efe2c4"), hexc("#6a7044"), hexc("#474c2e")
 BOOT, SCARF, TAN = hexc("#33241d"), hexc("#d2322c"), hexc("#b98548")
 BRASS, STEEL = hexc("#d9a441"), hexc("#9aa3ad")
+# Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
+THREAD, WINGS, PATCH, EMBLEM, BADGE = hexc("#d9a468"), hexc("#e8b94a"), hexc("#2c1a12"), hexc("#b3262a"), hexc("#1f4a80")
+CAP_T, STRAP, STRAP_T, GLOVE_T, SEAM = hexc("#c99a62"), hexc("#3a2a22"), hexc("#b98f5c"), hexc("#f0d5a3"), hexc("#c3c48e")
+WEB, BOOT_T, SOLE_T, LACE = hexc("#c9b27a"), hexc("#a88560"), hexc("#c9a878"), hexc("#cbb48c")
+LENS, LENS_L, LENS_D = hexc("#1d5674"), hexc("#79c6dd"), hexc("#0f2f42")
+# What shows where the leather is worn.
+RUB, CAP_RUB, GLOVE_RUB, BOOT_RUB = hexc("#b87a4c"), hexc("#8a5636"), hexc("#d8ab6e"), hexc("#6d5140")
+# The same as another colour, unless a set says otherwise.
+SAME = {"CAP": "LEATHER_D", "HEM": "LEATHER_D", "BOOT_TOP": "LEATHER_D", "SCARF_S": "FLEECE"}
+CAP, HEM, BOOT_TOP, SCARF_S = LEATHER_D, LEATHER_D, LEATHER_D, FLEECE
 
 M = dict(hip=0.62, waist=0.70, chest=0.84, neck=1.02, head=1.12, top=1.50, sh_w=0.175, sh_z=0.975,
          upper=0.20, fore=0.19, hand=0.12, hip_w=0.092, knee=0.37, ankle=0.13, foot=0.16, skull=(0.02, 1.26), snout=(0.17, 1.22), lying=0.16)
@@ -59,9 +69,9 @@ def make():
             r.bone(n + s, r.head["hand." + s], r.tail["hand." + s], "hand." + s)
     r.build()
     mats = {
-        "fur": stuff("Fur", fur((-0.80, 0, -0.60), (-0.2, 0, -1))), "leather": stuff("Leather", leather(64.0, 1.0, hexc("#b87a4c"), 0.60, 0.6)), "cap": stuff("CapLeather", leather(84.0, 0.8, hexc("#8a5636"), 0.5)),
-        "glove": stuff("GloveLeather", leather(95.0, 0.6, hexc("#d8ab6e"), 0.45, 0.4)), "cloth": stuff("Cloth", cloth(0.0115, 1.0)), "scarf": stuff("Knit", cloth(0.0135, 1.3, 0.7)),
-        "fleece": stuff("Fleece", fleece()), "boot": stuff("Boot", leather(58.0, 1.0, hexc("#6d5140"), 0.55)), "metal": stuff("Metal", metal(), 0.62, 0.45),
+        "fur": stuff("Fur", fur((-0.80, 0, -0.60), (-0.2, 0, -1))), "leather": stuff("Leather", leather(64.0, 1.0, RUB, 0.60, 0.6)), "cap": stuff("CapLeather", leather(84.0, 0.8, CAP_RUB, 0.5)),
+        "glove": stuff("GloveLeather", leather(95.0, 0.6, GLOVE_RUB, 0.45, 0.4)), "cloth": stuff("Cloth", cloth(0.0115, 1.0)), "scarf": stuff("Knit", cloth(0.0135, 1.3, 0.7)),
+        "fleece": stuff("Fleece", fleece()), "boot": stuff("Boot", leather(58.0, 1.0, BOOT_RUB, 0.55)), "metal": stuff("Metal", metal(), 0.62, 0.45),
         "eye": stuff("Eye"), "tooth": stuff("Tooth", plain(0.6)), "nose": stuff("Nose", hide(150.0)), "glass": stuff("Glass", plain(0.3), 0.7),
     }
 
@@ -145,13 +155,13 @@ def make():
 
     def cap_color(p, n):
         y, along = p[:, 1], np.arctan2(p[:, 0], p[:, 2] - 1.25) * 0.19
-        c = mix(np.tile(LEATHER_D * 1.12, (len(p), 1)), LEATHER_D * 0.45, ribs(p) * 0.8)
-        c = mix(c, LEATHER_D * 0.72, ramp(-edge(p), -0.022, -0.020))
+        c = mix(np.tile(CAP * 1.12, (len(p), 1)), CAP * 0.45, ribs(p) * 0.8)
+        c = mix(c, CAP * 0.72, ramp(-edge(p), -0.022, -0.020))
         h = np.zeros(len(p))
         around_ = np.arctan2(p[:, 1], p[:, 2] - 1.25) * 0.18
         for d, t in ((np.abs(y) - 0.0085, along), (np.abs(np.abs(y) - 0.085) - 0.0085, along), (edge(p) - 0.0165, around_), (edge(p) - 0.0265, around_)):
             k, up = stitches(d, t)
-            c, h = mix(c, hexc("#c99a62"), k), h + up
+            c, h = mix(c, CAP_T, k), h + up
         return c, h
     r.attach(mesh("FlightCap", capm, (-0.24, -0.23, 1.14), (0.22, 0.23, 1.53), 0.008, cap_color), "head", mats["cap"])
     # Sheepskin shows along the edge of the cap.
@@ -164,7 +174,7 @@ def make():
     def strap_color(p, n):
         high = (p - v(-0.005, 0, 1.392)) @ tilt[:, 2]
         k, up = stitches(np.abs(high) - 0.0065, np.arctan2(p[:, 1], p[:, 0]) * 0.176)
-        return mix(np.tile(hexc("#3a2a22"), (len(p), 1)), hexc("#b98f5c"), k), up
+        return mix(np.tile(STRAP, (len(p), 1)), STRAP_T, k), up
     r.attach(mesh("GoggleStrap", strap, (-0.24, -0.23, 1.25), (0.2, 0.23, 1.56), 0.0062, strap_color), "head", mats["cap"])
     for s, k in SIDES:
         o, q = v(0.010, 0.174 * k, 1.398), rot(0, -24, 0) @ rot(0, 0, -4 * k)
@@ -177,14 +187,14 @@ def make():
         screws = [ball(o + a @ v(0.0555 * math.cos(t), 0.0555 * math.sin(t), 0.0255), 0.0062) for t in np.radians((45, 135, 225, 315))]
         r.attach(mesh("GoggleRim" + s, add(0.001, rim_, *screws), o - 0.09, o + 0.09, 0.0046, BRASS), "head", mats["metal"])
         pad_ = add(0.004, disc(o + a @ v(0, 0, -0.022), 0.069, 0.012, a, 0.010))
-        r.attach(mesh("GogglePad" + s, pad_, o - 0.10, o + 0.10, 0.0056, hexc("#3a2a22")), "head", mats["cap"])
+        r.attach(mesh("GogglePad" + s, pad_, o - 0.10, o + 0.10, 0.0056, STRAP), "head", mats["cap"])
 
         def glass(p, n, o=o, a=a):
             q = (p - o) @ a
             slant = q[:, 0] * 0.55 + q[:, 1]
-            c = mix(np.tile(hexc("#1d5674"), (len(p), 1)), hexc("#79c6dd"), ramp(-q[:, 0], -0.035, 0.045))
+            c = mix(np.tile(LENS, (len(p), 1)), LENS_L, ramp(-q[:, 0], -0.035, 0.045))
             c = mix(c, hexc("#e4f8fb"), np.maximum(ramp(-np.abs(slant - 0.012), -0.0085, -0.0065), ramp(-np.abs(slant + 0.007), -0.0040, -0.0022)) * 0.85)
-            return mix(c, hexc("#0f2f42"), ramp(np.hypot(q[:, 0], q[:, 1]), 0.036, 0.047) * 0.75)
+            return mix(c, LENS_D, ramp(np.hypot(q[:, 0], q[:, 1]), 0.036, 0.047) * 0.75)
         r.attach(mesh("GoggleLens" + s, squash(ball(o + a @ v(0, 0, -0.012), 0.05), o, (1, 1, 1)), o - 0.08, o + 0.08, 0.005, glass), "head", mats["glass"])
     r.attach(mesh("GoggleBridge", cap((0.165, -0.02, 1.462), (0.165, 0.02, 1.462), 0.011), (0.13, -0.05, 1.43), (0.2, 0.05, 1.49), 0.005, BRASS), "head", mats["metal"])
 
@@ -215,7 +225,7 @@ def make():
         t = (q - r.head["upper_arm.L"]) @ d
         side = q - r.head["upper_arm.L"] - t[:, None] * d
         return t, np.arctan2(side @ np.cross(d, v(1, 0, 0)), side[:, 0])
-    thread, wings = hexc("#d9a468"), hexc("#e8b94a")
+    thread, wings = THREAD, WINGS
     wing_shape = [outline([(0.010, 0.006), (0.030, 0.016), (0.062, 0.017), (0.056, 0.010), (0.050, 0.009), (0.046, 0.002), (0.038, 0.001), (0.032, -0.006), (0.012, -0.007)], lambda p, k=k: (p[:, 1] - 0.092) * k, lambda p: p[:, 2] - 0.925) for k in (1, -1)]
 
     def jacket_color(p, n):
@@ -257,12 +267,12 @@ def make():
         # A pilot's wings over the heart, and a name in thread on the other side.
         d = np.minimum(np.minimum(wing_shape[0](p), wing_shape[1](p)), np.hypot(y - 0.092, z - 0.925) - 0.0125)
         on = front * body
-        c, h = mix(c, hexc("#2c1a12"), ramp(-d, -0.0065, -0.0045) * on), h + 0.0016 * ramp(-d, -0.006, -0.003) * on
+        c, h = mix(c, PATCH, ramp(-d, -0.0065, -0.0045) * on), h + 0.0016 * ramp(-d, -0.006, -0.003) * on
         feather_ = 0.80 + 0.28 * np.sin((np.abs(y - 0.092) * 1.0 + (z - 0.925) * 0.4) * 900)
         c, h = mix(c, wings * feather_[:, None], ramp(-d, -0.0010, 0.0006) * on), h + 0.0018 * ramp(-d, -0.001, 0.002) * on
-        c = mix(c, hexc("#b3262a"), ramp(-np.hypot(y - 0.092, z - 0.925), -0.0072, -0.0056) * on)
+        c = mix(c, EMBLEM, ramp(-np.hypot(y - 0.092, z - 0.925), -0.0072, -0.0056) * on)
         tag = np.maximum(np.abs(y + 0.088) - 0.036, np.abs(z - 0.925) - 0.0125)
-        c = mix(c, hexc("#2c1a12"), ramp(-tag, -0.001, 0.0005) * on)
+        c = mix(c, PATCH, ramp(-tag, -0.001, 0.0005) * on)
         c, h = mix(c, wings, ramp(-np.abs(tag + 0.0022), -0.0014, -0.0006) * on), h + 0.0018 * ramp(-tag, -0.002, 0.001) * on
         letters = ramp(np.sin((y + 0.088) * 760) + 0.55 * np.sin((y + 0.088) * 1270 + np.floor((z - 0.925) / 0.0042) * 2.1), 0.0, 0.5) * ramp(0.0058 - np.abs(z - 0.925), 0, 0.001) * ramp(0.027 - np.abs(y + 0.088), 0, 0.002)
         c = mix(c, wings, letters * on)
@@ -275,7 +285,7 @@ def make():
             a, b = q[:, 0], q @ np.cross(out, v(1, 0, 0)) * k
             inside = outline(star(5, 0.033, 0.0135), lambda _: a, lambda _: b)(p)
             here = ramp(q @ out + 0.05, 0, 0.004)
-            c = mix(c, hexc("#1f4a80"), ramp(-d_, -0.0535, -0.0520) * here)
+            c = mix(c, BADGE, ramp(-d_, -0.0535, -0.0520) * here)
             c = mix(c, wings, ramp(-np.abs(d_ - 0.0480), -0.0042, -0.0030) * here)
             c = mix(c, wings, ramp(-inside, -0.0006, 0.0006) * here * (d_ < 0.045))
             k2, up = stitches(d_ - 0.0555, np.arctan2(a, b) * 0.055)
@@ -301,7 +311,7 @@ def make():
     knit = lambda c, d: (lambda p, n: (mix(np.tile(c, (len(p), 1)), d, 0.5 + 0.5 * np.sin(np.arctan2(p[:, 1], p[:, 0]) * 60)), 0.0040 * np.sin(np.arctan2(p[:, 1], p[:, 0]) * 60)))
     band = rough(squash(ring((0.004, 0, 0.0), 0.150, 0.026, None, (0.93, 1.08)), (0, 0, 0), (1, 1, 1.35)), 0, 1)
     hem = lambda p: band(p - v(0, 0, 0.672))
-    r.attach(mesh("Hem", hem, (-0.22, -0.22, 0.60), (0.22, 0.22, 0.75), 0.008, knit(LEATHER_D, LEATHER_D * 0.6)), torso_weights(r), mats["cloth"])
+    r.attach(mesh("Hem", hem, (-0.22, -0.22, 0.60), (0.22, 0.22, 0.75), 0.008, knit(HEM, HEM * 0.6)), torso_weights(r), mats["cloth"])
     collar = rough(add(0.03, ring((-0.012, 0, 1.045), 0.130, 0.040, rot(0, 12, 0), (0.95, 1.12)), mirror(egg((0.105, 0.062, 1.005), (0.036, 0.055, 0.055), rot(25, 0, 0)))), 0.0050, 58)
     r.attach(mesh("Collar", collar, (-0.21, -0.23, 0.90), (0.21, 0.23, 1.16), 0.008,
                   lambda p, n: mix(np.tile(FLEECE, (len(p), 1)), FLEECE * 0.84, ramp(noise(p * 16, 5), 0, 0.3))), "chest", mats["fleece"])
@@ -322,7 +332,7 @@ def make():
                 col, h = mix(col, TAN * 0.35, k * on * 0.9), h + deep_ * on
                 for e in (-0.0055, 0.0055):
                     k, up = stitches(b - o * (0.6 + a * 6) - e, a)
-                    col, h = mix(col, hexc("#f0d5a3"), k * on), h + up * on
+                    col, h = mix(col, GLOVE_T, k * on), h + up * on
             # Padding over the knuckles.
             pad = ramp(0.0135 - np.abs(a - 0.078), 0, 0.003) * back * ramp(0.066 - np.abs(b), 0, 0.004)
             col, h = mix(col, TAN * 0.84, pad), h + 0.0030 * pad
@@ -353,7 +363,7 @@ def make():
         x, a, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
         c = mix(np.tile(OLIVE, (len(p), 1)), OLIVE_D, ramp(-n[:, 2], 0.1, 0.9) * 0.7)
         h = np.zeros(len(p))
-        hand_ = hexc("#c3c48e")
+        hand_ = SEAM
 
         line = lambda c, h, d, along, on: sewn(c, h, d, along, OLIVE_D * 0.55, hand_, on)
         outer = (a > M["hip_w"] + 0.02)
@@ -380,7 +390,7 @@ def make():
     for s, k in SIDES:
         hp = r.head["thigh." + s]
         st = ring(hp + v(0, 0.003 * k, -0.075), 0.093, 0.013, rot(12 * k, 0, 0))
-        web = hexc("#c9b27a")
+        web = WEB
 
         def web_color(p, n, o=hp):
             k, up = stitches(np.abs((p - o - v(0, 0.003 * (1 if o[1] > 0 else -1), -0.075))[:, 2]) - 0.0085, np.arctan2(p[:, 1] - o[1], p[:, 0]) * 0.09)
@@ -404,7 +414,7 @@ def make():
 
         def boot_color(p, n, so=sole, y=y, toe_=toe_, tongue_=tongue_):
             x, z = p[:, 0], p[:, 2]
-            c = mix(np.tile(BOOT * 1.15, (len(p), 1)), LEATHER_D, ramp(z, 0.228, 0.231))
+            c = mix(np.tile(BOOT * 1.15, (len(p), 1)), BOOT_TOP, ramp(z, 0.228, 0.231))
             h = np.zeros(len(p))
             up_ = ramp(z, 0.040, 0.043)
             for d, along, on in ((toe_(p), p[:, 1], up_), (z - 0.228, np.arctan2(p[:, 1] - y, x) * 0.08, 1.0), (x + 0.060, z, up_ * (z < 0.225)), (tongue_(p), z + x, up_ * (x > 0.0) * (toe_(p) < -0.012) * (z < 0.225))):
@@ -412,12 +422,12 @@ def make():
                 c, h = mix(c, INK * 0.8, k * on * 0.9), h + deep * on
                 for o in (-0.0065, -0.0125):
                     k, up = stitches(d - o, along)
-                    c, h = mix(c, hexc("#a88560"), k * on), h + up * on
+                    c, h = mix(c, BOOT_T, k * on), h + up * on
             inner = ramp(-tongue_(p), 0.001, 0.003) * up_ * ramp(x, 0.0, 0.01) * ramp(-toe_(p), 0.012, 0.016) * ramp(0.225 - z, 0, 0.003)
             c, h = mix(c, BOOT * 0.7, inner), h - 0.0020 * inner
             c = mix(c, INK * 1.1, so(p))
             k, up = stitches(z - 0.0365, np.arctan2(p[:, 1] - y, x - 0.04) * 0.10, 0.012, 0.0022)
-            return mix(c, hexc("#c9a878"), k), h + up
+            return mix(c, SOLE_T, k), h + up
         r.attach(mesh("Boot" + s, full, (-0.16, y - 0.13, -0.01), (0.26, y + 0.13, 0.29), 0.0080, boot_color), r.along(["shin." + s, "foot." + s], (0.035,)), mats["boot"])
         # Laces, crossed over the tongue, and a buckled strap round the ankle.
         front_ = lambda z, dy: next(v(x, y + dy, z) for x in np.linspace(0.20, 0.0, 500) if boot(np.array([[x, y + dy, z]]))[0] <= -0.001)
@@ -432,7 +442,7 @@ def make():
         for d in (-1, 1):
             laces.append(path([knot_, knot_ + v(0.012, 0.026 * d, 0.010), knot_ + v(0.014, 0.034 * d, -0.010), knot_ + v(0.004, 0.006 * d, -0.002)], [0.0046] * 4))
             laces.append(path([knot_, knot_ + v(0.012, 0.012 * d, -0.022), knot_ + v(0.014, 0.018 * d, -0.040)], [0.0044, 0.0042, 0.0050]))
-        r.attach(mesh("Laces" + s, add(0.0008, *laces), (0.0, y - 0.06, 0.10), (0.18, y + 0.06, 0.26), 0.0038, hexc("#cbb48c")), r.along(["shin." + s, "foot." + s], (0.035,)), mats["scarf"])
+        r.attach(mesh("Laces" + s, add(0.0008, *laces), (0.0, y - 0.06, 0.10), (0.18, y + 0.06, 0.26), 0.0038, LACE), r.along(["shin." + s, "foot." + s], (0.035,)), mats["scarf"])
 
     # --- Scarf ---
     wrap = rough(add(0.02, ring((0.0, 0, 1.095), 0.112, 0.036, rot(0, 9, 0)), ring((0.012, 0, 1.062), 0.120, 0.028, rot(4, 15, 0))), 0.005, 40)
@@ -447,7 +457,7 @@ def make():
     tail = add(0.003, both(tail_, plane(end_ + way_ * 0.046, way_), 0.004), fringe)
     stripe = lambda p: np.maximum(ramp(-np.abs((p - end_) @ way_ + 0.055), -0.0155, -0.0145), ramp(-np.abs((p - end_) @ way_ + 0.088), -0.0065, -0.0055))
     r.attach(mesh("ScarfTail", tail, (-0.66, -0.06, 0.78), (-0.06, 0.14, 1.14), 0.0066,
-                  lambda p, n: mix(np.tile(SCARF, (len(p), 1)), FLEECE, stripe(p))), r.along(["chest", "scarf1", "scarf2", "scarf3"], (0.02, 0.05, 0.05)), mats["scarf"])
+                  lambda p, n: mix(np.tile(SCARF, (len(p), 1)), SCARF_S, stripe(p))), r.along(["chest", "scarf1", "scarf2", "scarf3"], (0.02, 0.05, 0.05)), mats["scarf"])
 
     # --- Tail ---
     pts = [r.head["tail1"] + v(0.04, 0, -0.01), r.head["tail2"], r.head["tail3"], r.tail["tail3"]]

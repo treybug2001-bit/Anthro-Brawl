@@ -1,6 +1,6 @@
 """Builds a character and writes, for the game:
   models/<name>.glb        mesh, rig and animations
-  models/<name>_*.png      its skin, painted by skin.py
+  models/<name>_*.png      its skin, painted by skin.py. Its other colours are painted by colors.py
   data/poses/<name>.json   the same animations as body points, for hurtboxes and hitboxes
 and art/blender/<name>.blend for hand editing.
 
@@ -59,14 +59,20 @@ detect_3d/compress_to=0
 """
 
 
-def dress(name, rig):
-    """Bakes shadows, lays the skin out flat, paints it, and makes one mesh of everything."""
-    t = time.time()
+def lay_out(rig):
+    """Bakes shadows, makes one mesh of everything, and lays its skin out flat."""
     obs = [o for o in bpy.data.objects if o.type == "MESH"]
     skin.shade(obs)
     skin.unwrap(obs)
     ob = join(obs, rig.name)
     skin.pack(ob)
+    return ob
+
+
+def dress(name, rig):
+    """Lays the skin out and paints it."""
+    t = time.time()
+    ob = lay_out(rig)
     folder = os.path.join(ROOT, "models")
     skin.paint(ob, folder, name)
     skin.finish(ob)

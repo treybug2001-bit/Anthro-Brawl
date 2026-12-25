@@ -1,0 +1,119 @@
+{
+	"_about": "What each fighter can wear. The first set is his own skin, models/<fighter>_skin.png. The others are painted from here by art/blender/colors.py into models/<fighter>_<id>.webp. chips: three colours that stand for the set in the menu. eyes: what is different from data/faces.json. paint: which colours of art/blender/<fighter>.py change; those named in SAME there follow their model unless they are listed. Only looks: nothing in the simulation reads this. Add new sets at the end, since the order is what goes over the network.",
+	"flak": [
+		{"id": "classic", "name": "Classic", "chips": ["#7a4526", "#6a7044", "#d2322c"]},
+		{"id": "star", "name": "Star Pilot", "chips": ["#d9dee6", "#3d8a48", "#d9832f"], "eyes": {"iris": "#3f8f4a"}, "paint": {
+			"FUR": "#d9832f", "DARK": "#7a3f18", "CREAM": "#fbf7ee",
+			"LEATHER": "#d3d9e1", "LEATHER_D": "#8a94a4", "RUB": "#f4f6f9", "THREAD": "#77839a", "HEM": "#565f6e", "FLEECE": "#f4f5f7",
+			"CAP": "#707b8b", "CAP_T": "#c3cbd6", "CAP_RUB": "#b4bdc9", "STRAP": "#2b3038", "STRAP_T": "#7c8798", "BRASS": "#b9c2cc", "LENS": "#1c7a46", "LENS_L": "#7be08f", "LENS_D": "#0c3a22",
+			"WINGS": "#cf3a2e", "PATCH": "#39414d", "EMBLEM": "#f4f6f9", "BADGE": "#c8342c",
+			"OLIVE": "#3d8a48", "OLIVE_D": "#235a2f", "SEAM": "#a9d6a0", "WEB": "#b9bec7",
+			"BOOT": "#8d97a5", "BOOT_TOP": "#c0332b", "BOOT_T": "#e3e7ec", "BOOT_RUB": "#d2d8e0", "SOLE_T": "#d2d8e0", "LACE": "#e7e9ee",
+			"SCARF": "#d8262b", "TAN": "#3b4048", "GLOVE_RUB": "#6c7480", "GLOVE_T": "#9aa3b0"}},
+		{"id": "ace", "name": "Red Ace", "chips": ["#9c1f26", "#d3c3a0", "#37312f"], "eyes": {"iris": "#c98a2a"}, "paint": {
+			"FUR": "#3b3432", "DARK": "#1b1716", "CREAM": "#c98a4b",
+			"LEATHER": "#9c1f26", "LEATHER_D": "#5e1118", "RUB": "#d0585a", "THREAD": "#e0b070", "FLEECE": "#e9dfca",
+			"CAP": "#2b2526", "CAP_T": "#b9a68a", "CAP_RUB": "#6a5b57", "STRAP": "#7a1a20", "STRAP_T": "#e0b070", "BRASS": "#e0ae45", "LENS": "#a85a12", "LENS_L": "#ffc65c", "LENS_D": "#4a2406",
+			"WINGS": "#f0e6d0", "PATCH": "#1d1214", "EMBLEM": "#e0ae45", "BADGE": "#1b1716",
+			"OLIVE": "#d3c3a0", "OLIVE_D": "#9a875f", "SEAM": "#8a764e", "WEB": "#4a3a34",
+			"BOOT": "#1f1b1b", "BOOT_TOP": "#3a2c2a", "BOOT_T": "#8d7a62", "BOOT_RUB": "#5d5250", "LACE": "#d9cdb3",
+			"SCARF": "#f1ede2", "SCARF_S": "#1f1b1b", "TAN": "#2f2727", "GLOVE_RUB": "#6a5b57", "GLOVE_T": "#b9a68a"}},
+		{"id": "polar", "name": "Polar Patrol", "chips": ["#2f7fb8", "#fbfcfd", "#f07a1e"], "eyes": {"iris": "#4a9fd8"}, "paint": {
+			"FUR": "#8e9aab", "DARK": "#3c4657", "CREAM": "#fbfcfd",
+			"LEATHER": "#2f7fb8", "LEATHER_D": "#1b4f7c", "RUB": "#8cc6ea", "THREAD": "#bfe0f5", "FLEECE": "#f6f8fb",
+			"CAP": "#1f3350", "CAP_T": "#8fb0d8", "CAP_RUB": "#4f6d96", "STRAP": "#d9661a", "STRAP_T": "#ffd9b0", "BRASS": "#c7ced8", "LENS": "#a8401a", "LENS_L": "#ffb34d", "LENS_D": "#4a1a08",
+			"WINGS": "#ffffff", "PATCH": "#12304c", "EMBLEM": "#f07a1e", "BADGE": "#d9661a",
+			"OLIVE": "#27324a", "OLIVE_D": "#161d2e", "SEAM": "#7f93b8", "WEB": "#c9cdd4",
+			"BOOT": "#b9c0ca", "BOOT_TOP": "#f6f8fb", "BOOT_T": "#5f6d84", "BOOT_RUB": "#eef1f5", "SOLE_T": "#eef1f5", "LACE": "#e0691a",
+			"SCARF": "#f07a1e", "TAN": "#d9661a", "GLOVE_RUB": "#ffb070", "GLOVE_T": "#ffd9b0"}},
+		{"id": "night", "name": "Night Mail", "chips": ["#26262e", "#12b09c", "#e2bd78"], "eyes": {"iris": "#6a4420"}, "paint": {
+			"FUR": "#e2bd78", "DARK": "#a87838", "CREAM": "#fff3d6",
+			"LEATHER": "#2a2a33", "LEATHER_D": "#141419", "RUB": "#6d7080", "THREAD": "#7f8798", "FLEECE": "#747a8c",
+			"CAP": "#1f1f27", "CAP_T": "#7f8798", "CAP_RUB": "#5b5e6e", "STRAP": "#0f6d61", "STRAP_T": "#9ff0e2", "BRASS": "#8e97a5", "LENS": "#0e6a62", "LENS_L": "#5ff0d8", "LENS_D": "#063029",
+			"WINGS": "#35d0bb", "PATCH": "#0e0e12", "EMBLEM": "#e9e5d8", "BADGE": "#0f7f71",
+			"OLIVE": "#666c7f", "OLIVE_D": "#3f4454", "SEAM": "#a9b0c2", "WEB": "#1f1f27",
+			"BOOT": "#1a1a20", "BOOT_TOP": "#0f7f71", "BOOT_T": "#7f8798", "BOOT_RUB": "#55586a", "LACE": "#35d0bb",
+			"SCARF": "#12b09c", "SCARF_S": "#e9e5d8", "TAN": "#117f72", "GLOVE_RUB": "#5fd0c0", "GLOVE_T": "#a9f0e4"}}
+	],
+	"halvard": [
+		{"id": "classic", "name": "Classic", "chips": ["#23252e", "#f4f5f8", "#5b2c92"]},
+		{"id": "prince", "name": "Blue Prince", "chips": ["#223c80", "#e5b548", "#c02a34"], "eyes": {"iris": "#3f7fd0"}, "paint": {
+			"FUR": "#b3bdd3", "DARK": "#27427f", "PALE": "#f6f4f0",
+			"SUIT": "#223c80", "SUIT_D": "#121f48", "SATIN": "#c99c38", "LAPEL": "#14265a", "THREAD": "#d9b45a", "LINING": "#b8242f",
+			"TROUSERS": "#ccd5e6", "TROUSERS_D": "#8391b4",
+			"SHIRT": "#f8f8fa", "TIE": "#d9a83a", "TIE_D": "#8f681c", "STRIPE": "#fbe9b4", "SQUARE": "#c02a34",
+			"SHOE": "#142550", "SHOE_L": "#38528f", "SHOE_RUB": "#5f7ab8", "WELT": "#e5b548", "RIM": "#d9a83a", "RIM_L": "#fbe9b4",
+			"GOLD": "#e5b548", "GRIP": "#5b1f22", "GEM": "#c02a34", "GLINT": "#ffd0c8"}},
+		{"id": "dinner", "name": "White Dinner", "chips": ["#ece8dd", "#1c1d22", "#c01f33"], "eyes": {"iris": "#8a5a20"}, "paint": {
+			"FUR": "#8a6a4e", "DARK": "#46321f", "PALE": "#ead9c0",
+			"SUIT": "#ece8dd", "SUIT_D": "#aca590", "SATIN": "#2a2b33", "LAPEL": "#1f2027", "THREAD": "#a79f8e", "LINING": "#8f1d2c",
+			"TROUSERS": "#1f2026", "TROUSERS_D": "#0d0e11",
+			"SHIRT": "#fdfdfd", "TIE": "#26272e", "TIE_D": "#121216", "STRIPE": "#50525f", "SQUARE": "#c01f33",
+			"SHOE": "#141418", "GRIP": "#1b1719", "GEM": "#c01f33", "GLINT": "#ffd0c8"}},
+		{"id": "crimson", "name": "Crimson", "chips": ["#6b1320", "#1b1a20", "#d8a83e"], "eyes": {"iris": "#e0b030"}, "paint": {
+			"FUR": "#45434d", "DARK": "#1d1c23", "PALE": "#9896a2",
+			"SUIT": "#6b1320", "SUIT_D": "#34070f", "SATIN": "#201418", "THREAD": "#b04f5a", "LINING": "#c9972e",
+			"SHIRT": "#25242b", "SHIRT_D": "#0e0d12", "TIE": "#d8a83e", "TIE_D": "#8a641c", "STRIPE": "#fbe6ac", "SQUARE": "#d8a83e",
+			"SHOE": "#17131a", "RIM": "#1a1216", "GRIP": "#17131a", "GEM": "#e0283c", "GLINT": "#ffd0c8"}},
+		{"id": "desert", "name": "Desert Agent", "chips": ["#c7b08a", "#b8693a", "#1f7a63"], "eyes": {"iris": "#5f8f3a"}, "paint": {
+			"FUR": "#b8693a", "DARK": "#5f3018", "PALE": "#f3dcc0",
+			"SUIT": "#c7b08a", "SUIT_D": "#87704c", "SATIN": "#6f5632", "LAPEL": "#b39a72", "THREAD": "#75603c", "LINING": "#1f7a63",
+			"SHIRT": "#cfe3ee", "SHIRT_D": "#8fb0c2", "TIE": "#1f7a63", "TIE_D": "#0f4637", "STRIPE": "#a5e6cf", "SQUARE": "#1f7a63",
+			"SHOE": "#43240f", "SHOE_L": "#80552f", "SHOE_RUB": "#a87a4c", "WELT": "#d8b98a", "RIM": "#5a3418", "RIM_L": "#d8b98a",
+			"GRIP": "#5a3418", "GEM": "#1fa37f", "GLINT": "#d0ffee"}}
+	],
+	"talon": [
+		{"id": "classic", "name": "Classic", "chips": ["#22366b", "#f4f1ea", "#e0ae3d"]},
+		{"id": "racer", "name": "Bounty Racer", "chips": ["#35409c", "#c5202b", "#f2b632"], "paint": {
+			"NAVY": "#3a45a6", "NAVY_D": "#1e2465", "THREAD": "#9aa4f0", "GOLD": "#f2b632",
+			"CROWN": "#cc202c", "CROWN_D": "#7f1219", "CROWN_T": "#ff8f86", "BAND": "#7f1219",
+			"SASH": "#f2c230", "BRAID": "#c5202b", "LINING": "#d0242f",
+			"CREAM": "#3a45a6", "STRIPE": "#cc202c", "GLOVE": "#eab53a",
+			"BOOT": "#c08a1c", "BOOT_T": "#7a4f0c", "SOLE_T": "#7a4f0c", "RUB": "#ffe08a"}},
+		{"id": "winter", "name": "Winter Guard", "chips": ["#dfe4ea", "#2f6fb5", "#8c97a6"], "eyes": {"iris": "#f0a81d"}, "paint": {
+			"WHITE": "#eef1f4", "SHADE": "#96a1b0", "STREAK": "#4d586a", "BROW": "#5c6878", "LID": "#aeb7c3",
+			"NAVY": "#dde3ea", "NAVY_D": "#97a4b8", "THREAD": "#7a89a4", "GOLD": "#d9ab45", "RED": "#2f6fb5",
+			"CROWN": "#f6f8fa", "CROWN_D": "#aab4c2", "BAND": "#234a80",
+			"CREAM": "#3a4560", "GLOVE": "#2c3850", "BLACK": "#20242e", "RUB": "#66718a",
+			"PLUME": "#8c97a6", "PLUME_D": "#465062", "PLUME_L": "#dfe6ee"}},
+		{"id": "raven", "name": "Storm Raven", "chips": ["#4d2c74", "#2fb5a8", "#2a2c38"], "eyes": {"iris": "#ffb52e"}, "paint": {
+			"WHITE": "#3b3d49", "SHADE": "#1c1d25", "STREAK": "#101117", "BROW": "#777b8e", "LID": "#50525f",
+			"NAVY": "#4d2c74", "NAVY_D": "#28153f", "THREAD": "#b99ae0", "GOLD": "#e3b04a", "RED": "#1f9c90",
+			"CROWN": "#5a3488", "CROWN_D": "#2c1746", "CROWN_T": "#b99ae0", "BAND": "#17655e",
+			"CREAM": "#b9a9d0", "GLOVE": "#e9e2f4", "BLACK": "#1e1a26", "RUB": "#6d6380",
+			"PLUME": "#292b38", "PLUME_D": "#12131a", "PLUME_L": "#5a6184"}},
+		{"id": "highland", "name": "Highland Marshal", "chips": ["#2e6040", "#b5793c", "#d9822a"], "eyes": {"iris": "#ffcf3a"}, "paint": {
+			"WHITE": "#b5793c", "SHADE": "#70421c", "STREAK": "#4e2c13", "BROW": "#5c381a", "LID": "#9a6a38",
+			"NAVY": "#2e6040", "NAVY_D": "#17372a", "THREAD": "#8fc49a", "RED": "#d9822a",
+			"CROWN": "#28543a", "CROWN_D": "#143022", "CROWN_T": "#8fc49a", "BAND": "#5f3318",
+			"CREAM": "#bfa377", "GLOVE": "#ecdcb8", "BLACK": "#2a1a12", "BOOT": "#5a3420", "BOOT_T": "#c79a66", "SOLE_T": "#d8b98a", "RUB": "#a87a50",
+			"PLUME": "#5a3418", "PLUME_D": "#2e1a0c", "PLUME_L": "#b58246", "TAIL": "#d8c09a", "TAIL_D": "#8a6238"}}
+	],
+	"yuzu": [
+		{"id": "classic", "name": "Classic", "chips": ["#353c52", "#ddd0b6", "#bb7a41"]},
+		{"id": "moon", "name": "Moon Shadow", "chips": ["#26448c", "#f2f2f0", "#d8ad62"], "eyes": {"iris": "#c4202a"}, "paint": {
+			"FUR": "#dcb268", "DARK": "#97692a", "PALE": "#f5dda8", "NOSE": "#7a5a50", "PAW": "#a87a44",
+			"WRAP": "#f2f2f0", "WRAP_D": "#a3aec2", "DIRT": "#8f9fc0",
+			"NAVY": "#26448c", "NAVY_D": "#132450", "SLATE": "#5268a8", "STITCH": "#a9c0f2",
+			"PLATE": "#7f8ba3", "PLATE_E": "#dbe1eb", "CORD": "#c9202e", "RUB": "#c3cbd8",
+			"STRAP": "#26345e", "BELT_T": "#a9c0f2", "BRASS": "#c3cad4", "WOOD": "#3a4a7a"}},
+		{"id": "leaf", "name": "Red Leaf", "chips": ["#871a22", "#2b2a2e", "#c49a4a"], "eyes": {"iris": "#d8821e"}, "paint": {
+			"FUR": "#6b4632", "DARK": "#362015", "PALE": "#a07552", "NOSE": "#3a2e2b", "PAW": "#3f2a20",
+			"WRAP": "#34333a", "WRAP_D": "#16151a", "DIRT": "#1a1417",
+			"NAVY": "#871a22", "NAVY_D": "#430a0f", "SLATE": "#d07a2a", "STITCH": "#f0a860",
+			"PLATE": "#25222a", "PLATE_E": "#c49a4a", "CORD": "#e8b23c", "RUB": "#6a5a4a",
+			"STRAP": "#1f1512", "BELT_T": "#c49a4a", "WOOD": "#5a1a1c"}},
+		{"id": "bamboo", "name": "Bamboo", "chips": ["#3f7a45", "#d9c48a", "#8a5a2e"], "paint": {
+			"FUR": "#a8845a", "DARK": "#6b4e30", "PALE": "#dcc49a",
+			"WRAP": "#dcc88e", "WRAP_D": "#97803f", "DIRT": "#7a6a30",
+			"NAVY": "#3f7a45", "NAVY_D": "#1f4527", "SLATE": "#8aa84f", "STITCH": "#c5e6a6",
+			"PLATE": "#8a5a2e", "PLATE_E": "#dcb274", "CORD": "#1f4527", "RUB": "#d2a868",
+			"STRAP": "#4f3418", "WOOD": "#6f7f35"}},
+		{"id": "snow", "name": "First Snow", "chips": ["#e3e8ee", "#7fb4d6", "#2b2e38"], "eyes": {"iris": "#3a8fd0"}, "paint": {
+			"FUR": "#d3cec6", "DARK": "#8a8580", "PALE": "#f6f2ec", "NOSE": "#7a6468", "PAW": "#94868a",
+			"WRAP": "#86b8d8", "WRAP_D": "#467a9f", "DIRT": "#5f93b8",
+			"NAVY": "#e3e8ee", "NAVY_D": "#9dabbd", "SLATE": "#a9bdd2", "STITCH": "#6b8fb5",
+			"PLATE": "#2b2e38", "PLATE_E": "#8f9ab0", "CORD": "#4aa3dd", "RUB": "#6d778c",
+			"STRAP": "#2b2e38", "BELT_T": "#8f9ab0", "BRASS": "#c3cad4", "WOOD": "#3a4356"}}
+	]
+}

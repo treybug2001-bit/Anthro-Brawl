@@ -21,6 +21,7 @@ const Cpu := preload("res://sim/cpu.gd")
 const Menus := preload("res://view/menus.gd")
 const MatchHud := preload("res://view/match_hud.gd")
 const Portraits := preload("res://view/portraits.gd")
+const Colors := preload("res://view/colors.gd")
 const Sounds := preload("res://view/sounds.gd")
 const Music := preload("res://view/music.gd")
 const Controls := preload("res://view/controls.gd")
@@ -116,6 +117,8 @@ var camera_rig
 ## Keeps every model loaded, so switching character does not stall.
 var _models: Array = []
 var fighter_views: Array = []
+## What each side wears: numbers for view/colors.gd.
+var colors := [0, 0]
 var debug_draw = DebugDraw.new()
 var hud = Hud.new()
 var editor = Editor.new()
@@ -247,25 +250,26 @@ func show_fight() -> void:
 	_new_field(data.settings.stages.pick_random())
 	var roster: Array = data.settings.roster.duplicate()
 	roster.shuffle()
-	_start_match([{"id": roster[0], "level": SHOW_LEVEL}, {"id": roster[1], "level": SHOW_LEVEL}], {"stocks": 0, "minutes": 0, "tie": "percent", "start_percent": 0, "launch_rate": 1.0})
+	# In anything they own.
+	_start_match([{"id": roster[0], "level": SHOW_LEVEL, "color": randi() % Colors.count(roster[0])}, {"id": roster[1], "level": SHOW_LEVEL, "color": randi() % Colors.count(roster[1])}], {"stocks": 0, "minutes": 0, "tie": "percent", "start_percent": 0, "launch_rate": 1.0})
 	world.versus.phase = "play"
 	_show_panels()
 	editor.visible = false
 
 
-func begin_training(one := "", two := "") -> void:
+func begin_training(one := "", two := "", worn := [0, 0]) -> void:
 	mode = "training"
 	menus.screen = ""
 	menus.visible = false
 	_new_field(next_stage())
 	character = GameData.load_character(one if one != "" else data.settings.character)
-	_add_player(character)
+	_add_player(character, worn[0])
 	_show_panels()
 	editor.rebuild()
 	if data.settings.training_dummy:
 		_toggle_dummy()
-		if two != "" and two != world.fighters[1].character.id:
-			_recast(1, GameData.load_character(two))
+		if two != "" and (two != world.fighters[1].character.id or worn[1] != colors[1]):
+			_recast(1, GameData.load_character(two), worn[1])
 			_place_dummy()
 
 
@@ -273,11 +277,10 @@ func begin_lesson(which: String) -> void:
 	mode = "lesson"
 	_new_field(Lesson.stage_of(book, which))
 	character = GameData.load_character(menus.lesson_fighter)
-	_add_player(character)
+	# In the colours he last fought in.
+	_add_player(character, menus.picks[0].color if menus.picks[0].id == character.id else 0)
 	if book.lessons[which].get("dummy", true):
 		_add_player(GameData.load_character(book.partner))
-		if book.partner == character.id:
-			fighter_views[1].wear_other_colors()
 	player_names = ["YOU", "CPU 1"]
 	# Everything plugged in works for the one who learns.
 	devices.set("seats", [[Menus.KEYS] + Input.get_connected_joypads(), []])
@@ -296,7 +299,7 @@ func show_step() -> void:
 	lesson_hud.clear()
 
 
-## picks: for each side {id, source, level}. See view/menus.gd.
+## picks: for each side {id, color, source, level}. See view/menus.gd.
 func begin_versus(picks: Array) -> void:
 	wins = [0, 0]
 	_picks = picks.duplicate(true)
@@ -325,12 +328,12 @@ func rematch() -> void:
 
 ## A match against somebody at another computer. habits are the options each player brings along, me is our side.
 ## From here on view/online.gd moves the world.
-func begin_online(stage: String, fighters: Array, habits: Array, me: int) -> void:
+func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn := [0, 0]) -> void:
 	mode = "versus"
 	# Both have to play by the numbers in the files, whatever was tried out in the value editor.
 	data.load_play()
 	_new_field(stage)
-	_start_match([{"id": fighters[0], "source": Menus.AWAY}, {"id": fighters[1], "source": Menus.AWAY}], rules)
+	_start_match([{"id": fighters[0], "source": Menus.AWAY, "color": worn[0]}, {"id": fighters[1], "source": Menus.AWAY, "color": worn[1]}], rules)
 	for i in 2:
 		world.fighters[i].habits = habits[i]
 		player_names[i] = "YOU" if i == me else "FRIEND"
@@ -343,14 +346,12 @@ func begin_online(stage: String, fighters: Array, habits: Array, me: int) -> voi
 
 func _start_match(picks: Array, how: Dictionary) -> void:
 	for i in 2:
-		_add_player(GameData.load_character(picks[i].id))
+		_add_player(GameData.load_character(picks[i].id), picks[i].get("color", 0))
 		if picks[i].get("source", Menus.CPU) == Menus.CPU:
 			Cpu.learn(data, world.fighters[i].character)
 			cpus[i] = Cpu.new(i, picks[i].level, randi())
 	character = world.fighters[0].character
 	world.versus = Versus.new(world, how)
-	if picks[0].id == picks[1].id:
-		fighter_views[1].wear_other_colors()
 
 
 func wins_needed() -> int:
@@ -402,7 +403,7 @@ func keep_choices() -> void:
 		options[key] = data.settings[key]
 	# As a guest online we play by somebody else's rules. They are not ours to keep.
 	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.me == 0 else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
-		"fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level, "lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
+		"fighters": menus.picks.map(func(p): return p.id), "colors": menus.picks.map(func(p): return p.color), "level": menus.picks[1].level, "lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
 
 
 func _recall_choices() -> void:
@@ -429,6 +430,9 @@ func _recall_choices() -> void:
 	for i in mini(kept.get("fighters", []).size(), 2):
 		if kept.fighters[i] in data.settings.roster:
 			menus.picks[i].id = kept.fighters[i]
+			var worn = kept.get("colors")
+			if worn is Array and i < worn.size() and worn[i] is float:
+				menus.picks[i].color = Colors.clean(kept.fighters[i], int(worn[i]))
 	menus.picks[1].level = clampi(int(kept.get("level", 5)), 1, Cpu.BEST)
 	var taught = kept.get("lessons")
 	if taught is Dictionary:
@@ -461,17 +465,29 @@ func to_screen(x: float, y: float) -> Vector2:
 	return camera.unproject_position(to_world(x, y))
 
 
-func _add_player(char_data: Dictionary) -> void:
+func _add_player(char_data: Dictionary, color := 0) -> void:
 	var f = world.add_fighter(char_data)
 	pads.append(devices.Pad.new())
 	cpus.append(null)
+	_dress(f, color)
 	fighter_views.append(_make_view(f))
+
+
+## He wears this set, or the next one if somebody of his kind has it on already.
+func _dress(f, color: int) -> void:
+	var id: String = f.character.id
+	color = Colors.clean(id, color)
+	for other in world.fighters:
+		if other != f and other.character.id == id and colors[other.index] == color:
+			color = Colors.next(id, color, 1)
+	colors[f.index] = color
 
 
 func _make_view(f):
 	var v = FighterView.new()
 	v.main = self
 	v.fighter = f
+	v.color = colors[f.index]
 	add_child(v)
 	return v
 
@@ -504,7 +520,7 @@ func give_dummy_attacks(attack := "jab") -> void:
 				return
 
 
-func _recast(i: int, char_data: Dictionary) -> void:
+func _recast(i: int, char_data: Dictionary, color := 0) -> void:
 	var f = world.fighters[i]
 	world.projectiles.list.clear()
 	f.character = char_data
@@ -512,6 +528,7 @@ func _recast(i: int, char_data: Dictionary) -> void:
 	f.respawn()
 	f.update_shapes()
 	fighter_views[i].queue_free()
+	_dress(f, color)
 	fighter_views[i] = _make_view(f)
 
 

@@ -20,6 +20,7 @@ const Finder := preload("res://net/finder.gd")
 const Router := preload("res://net/router.gd")
 const Rollback := preload("res://net/rollback.gd")
 const Replay := preload("res://view/replay.gd")
+const Colors := preload("res://view/colors.gd")
 
 const NO_INTERNET := "The internet cannot be reached. The code works for games in the same house"
 const WANTS := ["rematch", "fighters"]
@@ -299,9 +300,11 @@ func _hear(m: Dictionary) -> void:
 		"pick":
 			if state in ["lobby", "results"] and m.get("id") in main.data.settings.roster:
 				var p: Dictionary = main.menus.picks[1 - me]
-				if p.id != m.id or not p.ready and m.get("ready") == true:
+				var color := Colors.clean(m.id, _whole(m.get("color")))
+				if p.id != m.id or p.color != color or not p.ready and m.get("ready") == true:
 					main.sounds.play("menu_pick" if m.get("ready") == true else "menu_move")
 				p.id = m.id
+				p.color = color
 				p.ready = m.get("ready") == true
 				if not p.ready and main.menus.screen == "stage":
 					main.menus.open("select")
@@ -346,7 +349,7 @@ func _hear_hello(m: Dictionary) -> void:
 func tell_pick() -> void:
 	if is_together():
 		var p: Dictionary = main.menus.picks[me]
-		link.say({"t": "pick", "id": p.id, "ready": p.ready})
+		link.say({"t": "pick", "id": p.id, "color": p.color, "ready": p.ready})
 
 
 func tell_rules() -> void:
@@ -379,7 +382,7 @@ func start(fresh_set: bool) -> void:
 	if fresh_set or main.wins.max() >= main.wins_needed():
 		main.wins = [0, 0]
 	var ids: Array = main.menus.picks.map(func(p): return p.id)
-	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": ids, "wins": main.wins, "habits": [_habits(), _their_habits]}
+	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": ids, "colors": Colors.apart(main.menus.picks[0], main.menus.picks[1]), "wins": main.wins, "habits": [_habits(), _their_habits]}
 	link.say(m)
 	_begin(m)
 
@@ -396,9 +399,12 @@ func _begin(m: Dictionary) -> void:
 	main.menus.close()
 	main.rules = _clean_rules(m.get("rules"))
 	main.wins = m.wins.map(func(n): return _whole(n))
+	# The host settles what everybody wears, in case both reached for the same.
+	var worn: Array = m.colors if m.get("colors") is Array and m.colors.size() == 2 else [0, 0]
 	for i in 2:
 		main.menus.picks[i].id = m.fighters[i]
-	main.begin_online(m.stage, m.fighters, m.habits.map(_clean_habits), me)
+		main.menus.picks[i].color = Colors.clean(m.fighters[i], _whole(worn[i]))
+	main.begin_online(m.stage, m.fighters, m.habits.map(_clean_habits), me, main.menus.picks.map(func(p): return p.color))
 	roll = Rollback.new(main.world, how, me, _number, _delay(), func(b): link.cast(b))
 	_replay = Replay.new()
 	_sound_memory = {main.world.frame: main.sounds.memory()}

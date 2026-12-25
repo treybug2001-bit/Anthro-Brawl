@@ -34,13 +34,15 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 ## Matches
 
-- The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab, X or Y on the fighter select, changes them:
+- The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab or Y on the fighter select, changes them:
   stocks 1 to 10 or endless, timer 1 to 20 minutes or off, what happens when time runs out, single match, best of 3 or best of 5,
   starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
 - When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%.
   The rules can also send every tie on stocks to sudden death.
 - Fighter select: left and right choose, Enter or A picks. Then you pick the computer's fighter too, and up and down set its level, 1 to 9.
   A second person takes the right side by pressing A on another gamepad. Only one of you can play on the keyboard.
+- Colors: C, or X or the right shoulder button, on the fighter select puts the next of five sets on your fighter, and the left shoulder button goes
+  back. The discs under his name show all of them. Two of the same fighter never look alike. Your last colors are remembered.
 - Then comes the stage, or Random. Either of you can choose. Change stage is also in the pause menu and after a match,
   where a best of 3 or 5 goes on from where it was. Your last choice is remembered.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
@@ -144,7 +146,7 @@ counts and is sent over. For that to work, the simulation may only depend on its
 | `sim/` | The 60 Hz simulation. No nodes, no delta time, no engine physics |
 | `net/` | Codes, finding the other game, the connection between the two, and rollback |
 | `view/` | 3D drawing, camera, device input, menus, online lobby, debug tools. Reads the simulation, never drives it |
-| `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`) |
+| `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`). His other colors are the `.webp` files |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
@@ -156,7 +158,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -175,6 +177,7 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_feel_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
@@ -224,6 +227,15 @@ How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py` and `yuzu.py` m
 `grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
 model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
 In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
+
+Other colors: `data/colors.json` lists five sets for each fighter. `paint` names the colors of his Blender script that change, `chips` are the three
+on his disc in the menu, and `eyes` changes his irises. To paint one set, or `all` of a fighter, and then import them:
+
+    blender -b --factory-startup --python colors.py -- flak star
+    Godot_console.exe --headless --path . --import
+
+That takes about 50 seconds for each set. After a change to a fighter's shape all his sets have to be painted again. `view/colors.gd` decides who
+wears what. The simulation knows nothing of it.
 
 Faces: `face_bones` and `Mouth` in `parts.py` give a model its jaw, lids, brows, lips and ears. The model is made with an open mouth
 and shut eyes, and `view/face.gd` sets the expression on every frame. All moods, which state gets which, and what is special about each
@@ -619,11 +631,21 @@ Your table gives six values for each of the first three characters. Everything e
 **Matches**
 - My choices: the count of three before each match, 2 seconds of safety after coming back on a platform of light, sudden death at 300%, a knockout
   credited to whoever hit the victim within the last 5 seconds, and the winner's screen with knockouts, damage and longest combo.
-- With the same fighter on both sides, the right one wears other colors. P1 and P2 tags follow both.
+- P1 and P2 tags follow both fighters. With the same fighter on both sides, their colors differ, see below.
 - The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
   less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
 - All sounds are made by a script.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
+
+**Colors** (`data/colors.json`)
+- Your three wishes: Star Pilot for Flak after Fox McCloud (light jacket, green trousers, red scarf), Bounty Racer for Marshal Talon after Captain
+  Falcon (blue suit, red cap, gold gloves and boots), and Blue Prince for Halvard after Marth (blue fur, blue suit with gold, red lining). The
+  names in the game are my own, as the game is public.
+- My choices: Moon Shadow for Yuzu after Sheik, since his moves follow Sheik too, and the other twelve.
+- Trails, claws and other effects keep their colors in every set, so you can always tell whose they are. You asked for Halvard's purple.
+- If both want the same fighter in the same colors, whoever has not picked yet gets the next set, or else the right side does.
+- Behind the title the fighters wear any of their sets. In a lesson yours wears what he last fought in.
+- Online, both computers show the same colors.
 
 **Controls**
 - Escape, the arrows and Enter always work in menus, so no change can lock you out. In menus, attack also says yes and special goes back.
@@ -677,7 +699,7 @@ Your table gives six values for each of the first three characters. Everything e
   start with any of them.
 - No rule or number of the game is different in a lesson. The dummy uses the options of the training panel, and the last lesson is a real match with
   one stock each against level 1.
-- Marshal Talon is always the dummy, as he is the biggest. If you learn with him, the dummy wears his other colors.
+- Marshal Talon is always the dummy, as he is the biggest. If you learn with him, the dummy wears other colors than you.
 - Where you begin in the air, time stands still until you press something.
 - In Staying alive, the hit you have to steer comes in slow motion, also with slow motion switched off in the options.
 - The combos work at the damage the dummy has there. There are 11 to 17 frames for the second hit. At other damage they may not connect.
@@ -742,6 +764,13 @@ Not in yet: more than two fighters at once, watching a match online, and finding
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Colors**
+- [ ] Fighter select: go through all five sets of each fighter with C, or X on a controller. Which ones do you like, and which not?
+- [ ] Do you recognize Fox, Captain Falcon and Marth at once, and is it still Flak, Marshal Talon and Halvard?
+- [ ] Pick the same fighter twice. Can you always tell who is who in the middle of a fight?
+- [ ] Look at the light and the dark sets on all three stages. Does anybody disappear into the background?
+- [ ] Quit and start again. Are your colors still there?
 
 **Rumble**
 - [ ] Play a match with a controller. Does a strong hit feel strong, and a jab light?
