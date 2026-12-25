@@ -35,6 +35,7 @@ var _screen_age := 0.0
 const CPU := -2
 ## Somebody at another computer.
 const AWAY := -3
+const LEVEL_NAMES := {"low": "Low", "medium": "Medium", "high": "High", "own": "Your own"}
 var picks: Array = [{"id": "flak", "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "ready": false, "source": CPU, "level": 5}]
 ## "versus", "training" or "online".
 var picking_for := "versus"
@@ -200,7 +201,7 @@ func _repeat(source: int, way: String, delta: float) -> void:
 ## Somebody pressed something.
 func act(who: int, what: String) -> void:
 	match screen:
-		"title", "pause", "rules", "options", "results", "online", "lobby", "lessons", "learned":
+		"title", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned":
 			_act_in_list(who, what)
 		"join":
 			_act_in_entry(what)
@@ -240,7 +241,7 @@ func rows() -> Array:
 				{"text": "LESSONS", "go": go_to.bind("lessons"), "hint": "New here? Learn it step by step, and see how each thing is done"},
 				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
 				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
-				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, and your own controls"},
+				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, rumble, and your own controls"},
 				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
 				{"text": "QUIT", "go": func(): main.get_tree().quit(), "hint": "Back to the desktop"},
 			]
@@ -352,6 +353,9 @@ func rows() -> Array:
 				{"text": "CONTROLLER ICONS", "value": {"auto": "Automatic", "xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo", "gamecube": "GameCube"}.get(s.icons, "Automatic"), "turn": func(by):
 					var kinds := ["auto"] + Icons.STYLES
 					s.icons = kinds[posmod(kinds.find(s.icons) + by, kinds.size())], "hint": "What the buttons look like: {=a} {=b} {=x} {=y}. Automatic goes by the name of the controller"},
+				{"text": "RUMBLE", "value": "Off" if s.rumble == 0 else str(int(s.rumble)), "turn": func(by):
+					s.rumble = clampi(int(s.rumble) + by, 0, 10)
+					main.rumble.sample(main.devices.last_source), "hint": _rumble_hint()},
 				{"text": "SOUND", "value": "Off" if s.volume == 0 else str(int(s.volume)), "turn": func(by):
 					s.volume = clampi(int(s.volume) + by, 0, 10)
 					main.sounds.set_volume(s.volume), "hint": "Hits, steps and menus, 0 to 10"},
@@ -362,8 +366,30 @@ func rows() -> Array:
 					"hint": "A press this much too early still counts"},
 				{"text": "TAP JUMP", "value": "On" if s.tap_jump else "Off", "turn": func(_by): s.tap_jump = not s.tap_jump, "hint": "Flick the stick up to jump"},
 				{"text": "SLOW MOTION", "value": "On" if s.ko_slow_motion else "Off", "turn": func(_by): s.ko_slow_motion = not s.ko_slow_motion, "hint": "On the hit that wins the match, and on every KO hit in training"},
-				{"text": "SMOOTH DRAWING", "value": "On" if s.interpolate_rendering else "Off", "turn": func(_by): s.interpolate_rendering = not s.interpolate_rendering, "hint": "For screens faster than 60 Hz. Adds up to one frame of delay"},
+				{"text": "PICTURE", "go": go_to.bind("picture"), "hint": "Full screen, and how much work the picture is for this computer"},
+				{"text": "DONE", "go": _back},
+			]
+		"picture":
+			var s: Dictionary = main.data.settings
+			var p: Dictionary = main.picture.now()
+			var how: Dictionary = main.picture.how
+			return [
 				{"text": "FULL SCREEN", "value": "On" if main.is_full_screen() else "Off", "turn": func(_by): main.set_full_screen(not main.is_full_screen())},
+				{"text": "QUALITY", "value": "Automatic, %s" % LEVEL_NAMES[s.picture_found].to_lower() if s.picture == "auto" else LEVEL_NAMES[s.picture], "turn": func(by):
+					main.picture.choose(_after(main.picture.CHOICES, s.picture, by)), "hint": {"auto": "Goes down by itself if this computer cannot keep up", "own": "The four below, the way you had them"}.get(s.picture, "Sets the four below")},
+				{"text": "SHARPNESS", "value": "%d%%" % int(p.sharpness), "turn": func(by): main.picture.change("sharpness", clampi(int(p.sharpness) + by * 10, int(how.least_sharpness), 100)),
+					"hint": "Less is softer. Nothing makes the game faster on a weak computer"},
+				{"text": "EDGES", "value": {"off": "Rough", "quick": "Quick", "2x": "Smooth", "4x": "Very smooth"}[p.edges], "turn": func(by): main.picture.change("edges", _after(how.edges.keys(), p.edges, by)), "hint": "How clean the outlines are"},
+				{"text": "SHADOWS", "value": {"off": "Off", "plain": "Plain", "fine": "Fine"}[p.shadows], "turn": func(by): main.picture.change("shadows", _after(how.shadows.keys(), p.shadows, by)), "hint": "The shadows of fighters and stages"},
+				{"text": "LIGHT", "value": {"off": "Plain", "glow": "With glow", "full": "With glow and depth"}[p.light], "turn": func(by): main.picture.change("light", _after(how.light.keys(), p.light, by)), "hint": "Glow around bright things, and darker corners"},
+				{"text": "FRAME LIMIT", "value": "None" if s.frame_limit == 0 else "%d a second" % int(s.frame_limit), "turn": func(by):
+					s.frame_limit = _after(how.frame_limits, float(s.frame_limit), by)
+					main.picture.apply(), "hint": "Keeps a laptop cool and quiet. The game itself always runs at 60"},
+				{"text": "WAIT FOR THE SCREEN", "value": "On" if s.vsync else "Off", "turn": func(_by):
+					s.vsync = not s.vsync
+					main.picture.apply(), "hint": "Off answers a little sooner, but the picture can tear"},
+				{"text": "SMOOTH DRAWING", "value": "On" if s.interpolate_rendering else "Off", "turn": func(_by): s.interpolate_rendering = not s.interpolate_rendering, "hint": "For screens faster than 60 Hz. Adds up to one frame of delay"},
+				{"text": "SHOW THE FRAME RATE", "value": "On" if s.show_frame_rate else "Off", "turn": func(_by): s.show_frame_rate = not s.show_frame_rate, "hint": "At the top right, also while playing. Under 60 the game may stutter"},
 				{"text": "DONE", "go": _back},
 			]
 	return []
@@ -395,7 +421,7 @@ func _act_in_list(_who: int, what: String) -> void:
 				_sound("move")
 		"back":
 			match screen:
-				"rules", "options", "online", "lessons":
+				"rules", "options", "picture", "online", "lessons":
 					_back()
 				"learned":
 					_sound("back")
@@ -421,6 +447,18 @@ func _back() -> void:
 func resume() -> void:
 	close()
 	main.paused = false
+
+
+## The one after this in a list that goes round.
+static func _after(all: Array, one: Variant, by: int) -> Variant:
+	return all[posmod(all.find(one) + by, all.size())]
+
+
+func _rumble_hint() -> String:
+	var who: int = main.devices.last_source
+	if who == KEYS:
+		return "How strongly a controller shakes, 0 to 10"
+	return "How strongly your controller shakes, 0 to 10" if Input.has_joy_vibration(who) else "This controller has nothing in it that could shake"
 
 
 func _turn_stocks(by: int) -> void:
@@ -1147,6 +1185,11 @@ func _draw() -> void:
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
 			_foot("{choose}  Choose     {turn}  Change     {back}  Back")
+		"picture":
+			# On the left, so that the rest shows what every row does.
+			_shade_left()
+			_draw_list("PICTURE", Vector2(64, 104), 520.0)
+			_foot("{choose}  Choose     {turn}  Change     {back}  Back")
 		"controls":
 			_shade(0.88)
 			_foot("{turn}  Page     {ok}  Change the controls     {back}  Back")
@@ -1170,10 +1213,14 @@ func _foot(text: String) -> void:
 	main.prompts.write(self, Vector2(size.x * 0.5, size.y - 13), text, 15, Style.DIM, 0.5)
 
 
-func _draw_title() -> void:
-	# Dark on the left, where the words are. The fight behind goes on.
+## Dark on the left, where the words are. What is behind goes on.
+func _shade_left() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.66, 0), Vector2(size.x * 0.46, size.y), Vector2(0, size.y)]),
 		PackedColorArray([Color(0.03, 0.03, 0.08, 0.96), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.96)]))
+
+
+func _draw_title() -> void:
+	_shade_left()
 	Style.write(self, Vector2(64, 118), "ANTHRO", 84, Color.WHITE, 0.0, 10)
 	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
 	# To play online, both need the same one.

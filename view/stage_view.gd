@@ -104,7 +104,14 @@ func show_stage(stage: Dictionary) -> void:
 	_env = b.env
 	_look = b.look
 	_beacons = b.beacons
+	light_up()
 	add_child(b.root)
+
+
+## As much light and shadow as view/picture.gd allows.
+func light_up() -> void:
+	if _env:
+		main.picture.dress(_env, _key)
 
 
 func _build(stage: Dictionary) -> Dictionary:
@@ -127,7 +134,6 @@ func _build(stage: Dictionary) -> Dictionary:
 				mesh.set_surface_override_material(i, mat)
 	var env := _add_sky(root, look)
 	var key := _add_light(root, look.key)
-	key.shadow_enabled = true
 	key.shadow_blur = 1.2
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	# Light from behind, to lift outlines off the background.
@@ -190,8 +196,10 @@ func _add_sky(root: Node3D, look: Dictionary) -> Environment:
 		mat.set_shader_parameter(key, value)
 	var sky := Sky.new()
 	sky.sky_material = mat
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	# The clouds never stand still, so the light that comes from the sky is worked out over and over. Bit by bit and
+	# small it looks the same, and saves a weak graphics card most of a frame.
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -199,10 +207,8 @@ func _add_sky(root: Node3D, look: Dictionary) -> Environment:
 	env.ambient_light_energy = look.ambient
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = look.exposure
-	env.ssao_enabled = true
 	env.ssao_radius = 0.5
 	env.ssao_intensity = 2.0
-	env.glow_enabled = true
 	env.glow_intensity = look.glow
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.7

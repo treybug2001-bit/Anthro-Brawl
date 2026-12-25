@@ -1,0 +1,28 @@
+{
+	"_note": "How a controller shakes. strong is the heavy, slow motor, weak the light, quick one, both 0 to 1. frames is how long, at 60 a second. The second number of each is added for every point of damage (for every frame held, with charge). See view/rumble.gd.",
+	"fade": 0.6,
+	"kinds": {
+		"hit_taken": {"strong": [0.30, 0.035], "weak": [0.25, 0.020], "frames": [9, 0.7]},
+		"hit_given": {"strong": [0.05, 0.016], "weak": [0.22, 0.022], "frames": [6, 0.35]},
+		"last_hit": {"strong": [1.0, 0], "weak": [1.0, 0], "frames": [34, 0]},
+		"blocked": {"strong": [0.10, 0.012], "weak": [0.25, 0.010], "frames": [6, 0.2]},
+		"shield_break": {"strong": [0.9, 0], "weak": [0.9, 0], "frames": [30, 0]},
+		"clash": {"strong": [0.25, 0], "weak": [0.40, 0], "frames": [7, 0]},
+		"counter": {"strong": [0.50, 0], "weak": [0.60, 0], "frames": [12, 0]},
+		"grab": {"strong": [0.10, 0], "weak": [0.30, 0], "frames": [6, 0]},
+		"grabbed": {"strong": [0.35, 0], "weak": [0.30, 0], "frames": [9, 0]},
+		"pummel": {"strong": [0.0, 0], "weak": [0.25, 0], "frames": [5, 0]},
+		"pummeled": {"strong": [0.30, 0], "weak": [0.20, 0], "frames": [6, 0]},
+		"knockdown": {"strong": [0.45, 0], "weak": [0.15, 0], "frames": [8, 0]},
+		"tech": {"strong": [0.10, 0], "weak": [0.40, 0], "frames": [6, 0]},
+		"ledge": {"strong": [0.0, 0], "weak": [0.25, 0], "frames": [5, 0]},
+		"charge": {"strong": [0.0, 0], "weak": [0.08, 0.004], "frames": [2, 0]},
+		"ko": {"strong": [1.0, 0], "weak": [1.0, 0], "frames": [42, 0]},
+		"ko_given": {"strong": [0.35, 0], "weak": [0.50, 0], "frames": [18, 0]},
+		"sample": {"strong": [0.70, 0], "weak": [0.60, 0], "frames": [16, 0]}
+	},
+	"states": {
+		"shield_break": "shield_break", "catch": "grab", "held": "grabbed", "pummel": "pummel", "held_hit": "pummeled", "knockdown": "knockdown", "ledge_catch": "ledge",
+		"tech": "tech", "tech_forward": "tech", "tech_back": "tech", "wall_tech": "tech", "wall_tech_jump": "tech", "ceiling_tech": "tech"
+	}
+}

@@ -119,8 +119,22 @@ counts and is sent over. For that to work, the simulation may only depend on its
   Pick a slot and press the new key or button within 5 seconds. Escape leaves it as it was. Tab, X or Y empties a slot.
 - Something already in use trades places, so nothing is lost by accident. The last button for Pause cannot be removed.
 - Back to the usual controls puts one page back. The usual ones are in `data/controls.json`. Yours are saved with your other choices.
+- Options, Rumble: controllers shake with hits, blocks, grabs, techs, charged smash attacks and knockouts, 0 to 10. Only the one you touched last
+  shakes. `data/rumble.json` says how much for what, and `view/rumble.gd` plays it.
 - `view/controls.gd` holds who does what, `view/device_input.gd` reads the devices, and `view/prompts.gd` writes text with icons,
   for example `"{attack} kicks sooner"`.
+
+## Picture
+
+- Options, Picture. The fight goes on next to the list, so you see at once what each row does, with the frame rate at the top right.
+- Quality: Low, Medium, High, Your own, or Automatic. Automatic starts high and goes down by itself within seconds if the graphics card cannot
+  keep up with 60 pictures a second. Changing a single row makes it Your own.
+- On our machine (RTX 4070, Hidden Springs, 1920 x 1080) one picture takes the graphics card 1.4 ms on High, 0.95 on Medium and 0.56 on Low.
+  In version 1.1.0 it was 2.2 ms, because the light of the sky was worked out anew for every picture.
+- Sharpness, edges, shadows and light can be set one by one. If the game is too slow, sharpness helps most.
+- Frame limit, waiting for the screen, smooth drawing, full screen and a frame rate counter are there too. All of it is remembered.
+- None of this changes the game itself, which always runs at 60 steps a second. Two people online can use different settings.
+- The levels are in `data/picture.json`, and `view/picture.gd` applies them.
 
 ## Layout
 
@@ -142,7 +156,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, lessons, controls, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, lessons, controls, rumble and picture settings, the computer player,
 online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -162,6 +176,7 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_feel_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_stage_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
@@ -645,6 +660,18 @@ Your table gives six values for each of the first three characters. Everything e
 - The first look at a stage takes about an eighth of a second. After that switching is instant.
 - Frames a second here, in a match: airstrip 450, springs 370, rooftop 430.
 
+**Rumble** (`data/rumble.json`)
+- I cannot feel it. All strengths and lengths are my first guess, and the usual setting is 7 of 10.
+- Taking a hit shakes far more than landing one, and both grow with the damage. The hit that wins the match and being knocked out are the strongest.
+- Running, jumping and ordinary landings do not shake, so that what does shake means something.
+- Nothing shakes for a player on the keyboard, in menus, during a pause, while a lesson shows a step, or while another window is in front.
+
+**Picture** (`data/picture.json`)
+- Automatic goes down a level when, for 1.2 seconds, there are fewer than 55 pictures a second and the graphics card needs more than 10 ms for each.
+  It never goes up during play. The next start tries one level better, in case something else kept the computer busy.
+- I could only measure on one fast graphics card. How well Low runs on a weak laptop is not tested.
+- The light from the sky is now worked out bit by bit. Standing still, the picture is the same as before.
+
 **Lessons** (`data/lessons.json`)
 - My choices: which nine things, their order and words, how often each has to be done (one to three times), and that nothing is locked. You can
   start with any of them.
@@ -715,6 +742,19 @@ Not in yet: more than two fighters at once, watching a match online, and finding
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Rumble**
+- [ ] Play a match with a controller. Does a strong hit feel strong, and a jab light?
+- [ ] Is 7 too much or too little? Change it in the options: the controller shows you each step.
+- [ ] Is the hum while you charge a smash attack good, or annoying?
+- [ ] Two controllers: does each one feel only its own fighter?
+- [ ] Put the controller down and play on the keyboard. Does it stay quiet?
+
+**Picture**
+- [ ] Options, Picture: go through Low, Medium and High. Is Low still good enough to look at?
+- [ ] If you have a laptop or an older computer, start the game there. Does it find a level that runs well?
+- [ ] Switch full screen on, quit, and start again. Is it still on?
+- [ ] Try it with Wait for the screen off. Does it feel quicker, and does the picture tear?
 
 **Lessons**
 - [ ] Do all nine once with the fighter you know least. Is every step clear without asking anybody?

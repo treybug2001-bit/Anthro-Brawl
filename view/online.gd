@@ -484,6 +484,7 @@ func _show() -> void:
 			v.replayed = true
 	main.show_frame()
 	main.sounds.hear_events()
+	main.rumble.tick()
 
 
 ## Nothing has come from the other side for a moment, and the match stands still.

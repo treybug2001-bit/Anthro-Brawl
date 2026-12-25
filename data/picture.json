@@ -1,0 +1,16 @@
+{
+	"_note": "How much work the picture is. See view/picture.gd. sharpness: drawn at this share of the window's size. heads_every: the small live heads are drawn again after so many frames.",
+	"order": ["low", "medium", "high"],
+	"levels": {
+		"low": {"sharpness": 70, "edges": "quick", "shadows": "plain", "light": "off", "heads_every": 4},
+		"medium": {"sharpness": 100, "edges": "2x", "shadows": "plain", "light": "glow", "heads_every": 2},
+		"high": {"sharpness": 100, "edges": "4x", "shadows": "fine", "light": "full", "heads_every": 1}
+	},
+	"own_heads_every": 2,
+	"least_sharpness": 50,
+	"edges": {"off": {"msaa": 0, "quick": false}, "quick": {"msaa": 0, "quick": true}, "2x": {"msaa": 1, "quick": false}, "4x": {"msaa": 2, "quick": false}},
+	"shadows": {"off": {}, "plain": {"size": 2048, "softness": 2}, "fine": {"size": 4096, "softness": 3}},
+	"light": {"off": {"glow": false, "corners": false}, "glow": {"glow": true, "corners": false}, "full": {"glow": true, "corners": true}},
+	"frame_limits": [0, 60, 120, 144, 240],
+	"automatic": {"settle_seconds": 1.2, "look_seconds": 1.2, "slow_below_fps": 55, "busy_above_ms": 10}
+}

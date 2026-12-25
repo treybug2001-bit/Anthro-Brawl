@@ -28,6 +28,9 @@ const Prompts := preload("res://view/prompts.gd")
 const Online := preload("res://view/online.gd")
 const Lesson := preload("res://sim/lesson.gd")
 const LessonHud := preload("res://view/lesson_hud.gd")
+const Rumble := preload("res://view/rumble.gd")
+const Picture := preload("res://view/picture.gd")
+const FrameCounter := preload("res://view/frame_counter.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -59,7 +62,8 @@ const SIGHT_DRIFT := 9.0
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
 const OLD_NAME := "Platform Fighter Prototype"
-const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons", "online_delay_frames"]
+const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons", "online_delay_frames", "rumble",
+	"picture", "picture_found", "sharpness", "edges", "shadows", "light", "frame_limit", "vsync", "show_frame_rate", "full_screen"]
 
 var data = GameData.new()
 var world
@@ -126,6 +130,9 @@ var lesson_hud = LessonHud.new()
 var portraits = Portraits.new()
 var sounds = Sounds.new()
 var music = Music.new()
+var rumble = Rumble.new()
+var picture = Picture.new()
+var frame_counter = FrameCounter.new()
 var online = Online.new()
 
 
@@ -149,10 +156,16 @@ func _ready() -> void:
 	add_child(camera)
 	portraits.main = self
 	add_child(portraits)
+	picture.main = self
+	add_child(picture)
+	if data.settings.full_screen:
+		set_full_screen(true)
 	sounds.main = self
 	add_child(sounds)
 	music.main = self
 	add_child(music)
+	rumble.main = self
+	add_child(rumble)
 	online.main = self
 	add_child(online)
 	_new_field(data.stage.id)
@@ -162,7 +175,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_add_player(character)
-	for panel in [ko_overlay, debug_draw, hud, match_hud, lesson_hud, training, editor, menus, help]:
+	for panel in [ko_overlay, debug_draw, hud, match_hud, lesson_hud, training, editor, menus, help, frame_counter]:
 		panel.main = self
 		layer.add_child(panel)
 	Input.joy_connection_changed.connect(_controller_changed)
@@ -430,6 +443,7 @@ func is_full_screen() -> bool:
 
 
 func set_full_screen(on: bool) -> void:
+	data.settings.full_screen = on
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
@@ -577,6 +591,7 @@ func _physics_process(_delta: float) -> void:
 	show_frame()
 	if mode != "title":
 		sounds.tick()
+		rumble.tick()
 	_set_pace()
 	if is_match_done() and not menus.is_open():
 		finish_match()
@@ -597,13 +612,13 @@ func show_frame() -> void:
 
 
 ## Does this knockout deserve the slow motion? In training all of them do, in a match only the one that ends it.
-func _is_decisive(victim: int) -> bool:
+func is_decisive(victim: int) -> bool:
 	return mode != "title" and (world.versus == null or world.versus.on_last_stock(victim))
 
 
 func _set_pace() -> void:
 	for e in world.events:
-		if e.type == "hit" and (e.doomed and data.settings.ko_slow_motion and _is_decisive(e.victim) or lesson and lesson.is_slow(e)):
+		if e.type == "hit" and (e.doomed and data.settings.ko_slow_motion and is_decisive(e.victim) or lesson and lesson.is_slow(e)):
 			_ko_victim = world.fighters[e.victim]
 			_ko_frames_left = KO_FLIGHT_FRAMES
 			ko_spot = Vector2(e.x, e.y)

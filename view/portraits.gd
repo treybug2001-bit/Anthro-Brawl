@@ -17,6 +17,9 @@ var heads := {}
 var _live: Array = []
 ## The same for the heads on the players' cards.
 var _cards: Array = []
+var _msaa := Viewport.MSAA_4X
+## The heads on the cards are drawn again after so many ticks.
+var _every := 1
 
 
 func _ready() -> void:
@@ -38,12 +41,19 @@ func _ready() -> void:
 		_live.append(set_)
 
 
+func set_quality(msaa: int, every: int) -> void:
+	_msaa = msaa as Viewport.MSAA
+	_every = every
+	for set_ in _live + _cards:
+		set_.view.msaa_3d = _msaa
+
+
 func _studio(size: Vector2i) -> Dictionary:
 	var view := SubViewport.new()
 	view.size = size
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_4X
+	view.msaa_3d = _msaa
 	add_child(view)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -68,7 +78,7 @@ func _studio(size: Vector2i) -> Dictionary:
 	view.add_child(camera)
 	var holder := Node3D.new()
 	view.add_child(holder)
-	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "face": null, "last_face": null, "mood": "focus"}
+	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "face": null, "last_face": null, "mood": "focus", "drawn": -1}
 
 
 func _put(set_: Dictionary, id: String) -> void:
@@ -104,9 +114,14 @@ func _physics_process(delta: float) -> void:
 ## The head on a player's card. It wears the face the fighter himself is making.
 func card(i: int, id: String, face: Face) -> Texture2D:
 	var set_: Dictionary = _cards[i]
+	var tick := Engine.get_physics_frames()
 	if set_.id != id:
 		_put(set_, id)
 		_frame_head(set_)
+	elif set_.drawn == tick or (tick + i) % _every != 0:
+		# Never more often than a face can change, and with a lighter picture not every time. The two take turns.
+		return set_.view.get_texture()
+	set_.drawn = tick
 	set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	set_.face.copy(face)
 	return set_.view.get_texture()

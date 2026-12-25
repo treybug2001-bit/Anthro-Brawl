@@ -12,6 +12,8 @@ const BITS := {
 	"grab": [Pad.GRAB, Pad.GRAB, Pad.GRAB],
 }
 const KEYS := -1
+## No device at all, for a player who has none.
+const NOBODY := -9
 ## Pushing a stick this far makes its controller the one that is in use.
 const STICK_IN_USE := 0.5
 ## With the smash button held, the stick picks a direction from here on.
@@ -22,6 +24,9 @@ var controls
 var last_source := KEYS
 ## What the event of this moment has just pressed: the name of a key or button, or "".
 var fresh := ""
+## When each keyboard or gamepad was touched last, as a running number: {source: number}
+var _touched := {}
+var _touches := 0
 
 ## Presses seen since the last frame, so a tap shorter than 1/60 s still counts: {source: bits}
 var _latched := {}
@@ -45,16 +50,16 @@ func take(event: InputEvent, trigger_press: float) -> void:
 	if event is InputEventKey:
 		if event.pressed and not event.echo:
 			fresh = Controls.key_name(event.physical_keycode)
-			last_source = KEYS
+			_touch(KEYS)
 	elif event is InputEventJoypadButton:
-		last_source = event.device
+		_touch(event.device)
 		if event.pressed:
 			for name in Controls.BUTTONS:
 				if Controls.BUTTONS[name] == event.button_index:
 					fresh = name
 	elif event is InputEventJoypadMotion:
 		if absf(event.axis_value) >= STICK_IN_USE:
-			last_source = event.device
+			_touch(event.device)
 		for name in Controls.TRIGGERS:
 			if Controls.TRIGGERS[name] == event.axis:
 				var spot := [event.device, name]
@@ -63,6 +68,12 @@ func take(event: InputEvent, trigger_press: float) -> void:
 				elif not _squeezed.has(spot):
 					_squeezed[spot] = true
 					fresh = name
+
+
+func _touch(source: int) -> void:
+	last_source = source
+	_touches += 1
+	_touched[source] = _touches
 
 
 ## The page of the controls this keyboard or gamepad follows.
@@ -116,17 +127,26 @@ func holds(source: int, action: String, set_ := "") -> bool:
 
 ## Unless the players have picked seats, player 0 uses the keyboard and the first gamepad, and player 1
 ## the second gamepad.
+func held_by(player: int) -> Array:
+	if player < seats.size():
+		return seats[player]
+	var pads := Input.get_connected_joypads()
+	return ([pads[player]] if player < pads.size() else []) + ([KEYS] if player == 0 else [])
+
+
+## The one of them this player has touched last, or NOBODY if he has not touched any.
+func in_use(player: int) -> int:
+	var out := NOBODY
+	for source in held_by(player):
+		if _touched.get(source, 0) > _touched.get(out, 0):
+			out = source
+	return out
+
+
 func read(player: int, settings: Dictionary, keyboard_free: bool):
 	var pad = Pad.new()
 	var pads := Input.get_connected_joypads()
-	var held: Array = []
-	if player < seats.size():
-		held = seats[player]
-	else:
-		held = [pads[player]] if player < pads.size() else []
-		if player == 0:
-			held.append(KEYS)
-	for source in held:
+	for source in held_by(player):
 		var before: int = pad.buttons
 		pad.buttons = 0
 		if source == KEYS and keyboard_free:
