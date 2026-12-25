@@ -47,8 +47,7 @@ func tick() -> void:
 		return
 	if not fighter.state in ["attack", "air_attack", "pummel", "throw", "air_throw"]:
 		# Landing or getting hit ends the swing at once.
-		_paths.clear()
-		_mesh.clear_surfaces()
+		forget()
 		return
 	var live := _swinging()
 	for limb in live:
@@ -70,6 +69,11 @@ func tick() -> void:
 	elif not fighter.move.is_empty():
 		_tint = Color(0.95, 0.90, 0.72)
 	_draw_ribbons()
+
+
+func forget() -> void:
+	_paths.clear()
+	_mesh.clear_surfaces()
 
 
 func _joint(limb: String) -> String:

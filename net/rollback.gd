@@ -40,6 +40,9 @@ var send: Callable
 var after := Callable()
 ## Called before frames are played again: (first of them)
 var before := Callable()
+## Called once for every frame, in order, as soon as nothing can change it any more: (frame, pads of all, fingerprint, or
+## 0 if none was taken there)
+var certain := Callable()
 ## How long news take to each player and back, for those we talk to.
 var pings: Array = []
 
@@ -82,6 +85,8 @@ var _pictures := {}
 var _prints := {}
 var _ticks := 0
 var _skipped_at := -999
+## The last frame that certain() has been told.
+var _settled := 0
 
 
 func _init(w, settings: Dictionary, player: int, match_number: int, frames_of_delay: int, sender: Callable) -> void:
@@ -94,6 +99,7 @@ func _init(w, settings: Dictionary, player: int, match_number: int, frames_of_de
 	send = sender
 	_keeper = Keeper.new(w)
 	_pictures[w.frame] = _keeper.save()
+	_settled = w.frame
 	for i in count:
 		_inputs.append({})
 		_guessed.append({})
@@ -148,6 +154,7 @@ func tick(read: Callable) -> bool:
 	_ticks += 1
 	_speak_for_the_gone()
 	_catch_up()
+	_settle()
 	_compare()
 	if is_waiting():
 		stalled += 1
@@ -178,12 +185,22 @@ func late_ones() -> Array:
 	return range(count).filter(func(i): return i != me and known_of[i] == least)
 
 
+## What this player did on this frame, as far as is known. Until then he holds what he held last.
+func _done_by(i: int, frame: int) -> int:
+	var v: int = _inputs[i].get(mini(frame, known_of[i]), 0)
+	return v if v != 0 else pack(Pad.new())
+
+
+func _settle() -> void:
+	while certain.is_valid() and _settled < mini(known, world.frame):
+		_settled += 1
+		certain.call(_settled, range(count).map(func(i): return unpack(_done_by(i, _settled))), _prints.get(_settled, 0))
+
+
 func _play(frame: int, again: bool) -> void:
 	var pads := []
 	for i in count:
-		var v: int = _inputs[i].get(mini(frame, known_of[i]), 0)
-		if v == 0:
-			v = pack(Pad.new())
+		var v := _done_by(i, frame)
 		if frame > known_of[i]:
 			_guessed[i][frame] = v
 		pads.append(unpack(v))

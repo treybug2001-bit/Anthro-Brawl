@@ -118,7 +118,7 @@ func wanted() -> String:
 func _process(delta: float) -> void:
 	var next := wanted()
 	# A new match begins with the beginning of its song.
-	var again: bool = main.mode == "versus" and _match != main.world and next == main.data.stage.get("music", "")
+	var again: bool = main.mode in ["versus", "replay"] and _match != main.world and next == main.data.stage.get("music", "")
 	if again:
 		_match = main.world
 	if next != current or again:

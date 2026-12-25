@@ -14,7 +14,7 @@ const Keeper := preload("res://sim/keeper.gd")
 const Versus := preload("res://sim/versus.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const FakeNet := preload("res://tests/fake_net.gd")
-const Replay := preload("res://view/replay.gd")
+const ShownOnce := preload("res://view/shown_once.gd")
 const TICK := 17
 
 var how: Dictionary = GameData.load_json("res://data/net.json")
@@ -434,8 +434,11 @@ func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], s
 		games.append({"world": world, "cpu": Cpu.new(i, 9, 40 + i), "real": {}, "prints": {},
 			"roll": Rollback.new(world, how, i, 1, delays[i], send)})
 		var g: Dictionary = games[i]
-		g.replay = Replay.new()
+		g.replay = ShownOnce.new()
 		g.shown = []
+		# What goes into this one's replay.
+		g.written = []
+		g.roll.certain = func(f_, pads, print_): g.written.append([f_, pads.map(Rollback.pack), print_])
 		g.roll.before = func(f_): g.replay.before(f_)
 		g.roll.after = func(f_, _again):
 			for e in world.events:
@@ -470,7 +473,7 @@ func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], s
 			if i == 1 and ticks <= late:
 				continue
 			if g.roll.tick(func(): return g.cpu.think(g.world)):
-				g.shown.append_array(g.replay.take(g.roll.known).map(func(e): return [g.world.frame, Replay.key_of(e)]))
+				g.shown.append_array(g.replay.take(g.roll.known).map(func(e): return [g.world.frame, ShownOnce.key_of(e)]))
 			if g.roll.is_split and i == 0:
 				var how_it_is: Dictionary = g.roll.mend_message()
 				for k in range(1, count):
@@ -486,19 +489,23 @@ func _play_online(weather: Dictionary, frames_: int, pair := ["flak", "yuzu"], s
 	var truth := []
 	var same := 0
 	var differ := 0
+	var written := 0
 	for f_ in range(1, until + 1):
-		plain.step(range(count).map(func(i):
+		var pads := range(count).map(func(i):
 			var p = Rollback.unpack(games[i].real[f_]) if f_ < gone_from.get(i, 1 << 30) else Pad.new()
 			p.buttons |= Pad.GONE if f_ >= gone_from.get(i, 1 << 30) else 0
-			return p))
-		truth.append_array(plain.events.map(func(e): return [f_, Replay.key_of(e)]))
+			return p)
+		plain.step(pads)
+		var line := [f_, pads.map(Rollback.pack), plain.state_hash() if f_ % int(how.hash_every_frames) == 0 else 0]
+		written += int(here.all(func(i): return games[i].written.size() >= f_ and games[i].written[f_ - 1] == line))
+		truth.append_array(plain.events.map(func(e): return [f_, ShownOnce.key_of(e)]))
 		if f_ % 15 == 0:
 			var p: int = plain.state_hash()
 			var ok: bool = here.all(func(i): return games[i].prints[f_] == p)
 			same += int(ok)
 			differ += int(not ok)
 	var staying := here.map(func(i): return games[i].roll)
-	return {"truth": truth, "until": until, "same": same, "differ": differ, "ticks": ticks, "apart": most_apart, "rolls": staying, "games": games, "net": net, "plain": plain, "largest": largest[0]}
+	return {"truth": truth, "until": until, "written": written, "same": same, "differ": differ, "ticks": ticks, "apart": most_apart, "rolls": staying, "games": games, "net": net, "plain": plain, "largest": largest[0]}
 
 
 func _tell(what: String, r: Dictionary) -> void:
@@ -509,7 +516,8 @@ func _tell(what: String, r: Dictionary) -> void:
 func _judge(what: String, r: Dictionary, frames_: int) -> void:
 	_tell(what, r)
 	check("%s: all games and another without a network are the same" % what, r.differ == 0 and r.same >= frames_ / 15 - 2, [r.same, r.differ])
-
+	# The last frame or two are told with the next tick.
+	check("...and all write down that same match", r.written >= r.until - 2, [r.written, r.until])
 
 
 func test_match_on_a_good_line() -> void:
@@ -553,7 +561,7 @@ func test_nothing_is_shown_twice() -> void:
 			var extra: Array = shown.filter(func(e): return e[0] < 1870)
 			check("%s, side %d: nothing that happened is left out, of %d things" % [line[1], i + 1, truth.size()], missing == 0 and truth.size() > 20, missing)
 			check("...few things are seen that never were", extra.size() <= truth.size() / 8, [extra.size(), truth.size(), extra.slice(0, 5)])
-			check("...and no false knockout or end", not extra.any(func(e): return e[1].get_slice(" ", 0) in Replay.CERTAIN), extra)
+			check("...and no false knockout or end", not extra.any(func(e): return e[1].get_slice(" ", 0) in ShownOnce.CERTAIN), extra)
 
 
 func test_different_delays_and_a_late_start() -> void:

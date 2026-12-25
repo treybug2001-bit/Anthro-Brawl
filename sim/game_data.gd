@@ -90,6 +90,19 @@ static func fingerprints() -> Dictionary:
 	return out
 
 
+## The same for the numbers one match depends on: what all share, its stage, and those who fight. known holds files that
+## have been read already, for asking about many matches in a row.
+static func print_of(stage_id: String, ids: Array, known := {}) -> int:
+	var paths := ["res://data/common.json", "res://data/states.json", "res://data/animations.json", "res://data/stages/%s.json" % stage_id]
+	for id in ids:
+		for folder in ["characters", "moves", "poses"]:
+			paths.append("res://data/%s/%s.json" % [folder, id])
+	return hash(paths.map(func(path):
+		if not known.has(path):
+			known[path] = hash(_text(path))
+		return known[path]))
+
+
 static func _text(path: String) -> String:
 	return FileAccess.get_file_as_string(path).replace("\r", "")
 

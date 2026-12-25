@@ -23,7 +23,7 @@ const Meeting := preload("res://net/meeting.gd")
 const Finder := preload("res://net/finder.gd")
 const Router := preload("res://net/router.gd")
 const Rollback := preload("res://net/rollback.gd")
-const Replay := preload("res://view/replay.gd")
+const ShownOnce := preload("res://view/shown_once.gd")
 const Colors := preload("res://view/colors.gd")
 
 const NO_INTERNET := "The internet cannot be reached. The code works for games in the same house"
@@ -65,7 +65,7 @@ var _number := 0
 ## How long news take from the host to each side and back, as he saw it when the match began.
 var _reach: Array = []
 var _looked := ""
-var _replay
+var _shown_once
 var _sound_memory := {}
 var _again := false
 var _mended_at := -99999
@@ -188,7 +188,7 @@ func leave() -> void:
 	router = null
 	roll = null
 	friends = []
-	_replay = null
+	_shown_once = null
 	main.still = false
 	if not was_host:
 		main.rules = _own.rules
@@ -464,6 +464,8 @@ func _hear_host(m: Dictionary) -> void:
 		"mend":
 			if state == "playing" and m.get("match") == roll.number and m.get("picture") is Array and m.picture.size() == main.world.fighters.size() + 5 and m.get("frame") is int and m.get("epoch") is int:
 				roll.mend(m)
+				# Our presses alone do not make the host's match, and some of his may be missing.
+				main.replays.give_up()
 
 
 # --- In the lobby ---
@@ -667,10 +669,11 @@ func _begin(m: Dictionary) -> void:
 	roll = Rollback.new(main.world, how, me, _number, _delay(), _cast)
 	# With several others, one who is gone must not stop them for long.
 	link.patience = int(how.silent_ms if count == 2 or not link.is_host else how.silent_among_many_ms)
-	_replay = Replay.new()
+	_shown_once = ShownOnce.new()
 	_sound_memory = {main.world.frame: main.sounds.memory()}
 	roll.before = _before_again
 	roll.after = _after_frame
+	roll.certain = main.replays.hear
 	if link.is_host:
 		_start_when_ready()
 	else:
@@ -729,29 +732,30 @@ func _read():
 
 func _before_again(frame: int) -> void:
 	_again = true
-	_replay.before(frame)
+	_shown_once.before(frame)
 	if _sound_memory.has(frame - 1):
 		main.sounds.remember(_sound_memory[frame - 1])
 
 
 func _after_frame(frame: int, _is_again: bool) -> void:
 	for e in main.world.events:
-		_replay.note(frame, e)
+		_shown_once.note(frame, e)
 	for s in main.sounds.overhear():
-		_replay.note(frame, s)
+		_shown_once.note(frame, s)
 	_sound_memory[frame] = main.sounds.memory()
-	_sound_memory.erase(frame - Replay.KEPT)
+	_sound_memory.erase(frame - ShownOnce.KEPT)
 
 
 ## All views see one frame, however many were played.
 func _show() -> void:
 	var events := []
-	for what in _replay.take(roll.known):
+	for what in _shown_once.take(roll.known):
 		if what is Dictionary:
 			events.append(what)
 		else:
 			main.sounds.play(what[0], what[1], what[2])
 	main.world.events = events
+	main.replays.note(events, roll.known)
 	if _again:
 		_again = false
 		for v in main.fighter_views:

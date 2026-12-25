@@ -1,0 +1,9 @@
+{
+	"keep_last": 100,
+	"least_seconds": 20,
+	"check_every_frames": 60,
+	"jump_seconds": 5,
+	"before_knockout_seconds": 4,
+	"speeds": [0.25, 0.5, 1, 2, 4],
+	"hide_after_seconds": 2.5
+}

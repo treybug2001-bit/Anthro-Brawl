@@ -1,6 +1,6 @@
 extends Control
-## Every menu: title, fighter select, stage select, rules, options, controls, pause and results. Works with the keyboard and
-## with any gamepad. Each press reaches act() as who pressed (KEYS or a gamepad's number) and what they meant.
+## Every menu: title, fighter select, stage select, rules, options, controls, replays, pause and results. Works with the
+## keyboard and with any gamepad. Each press reaches act() as who pressed (KEYS or a gamepad's number) and what they meant.
 
 const Style := preload("res://view/style.gd")
 const Icons := preload("res://view/icons.gd")
@@ -8,6 +8,7 @@ const Controls := preload("res://view/controls.gd")
 const Help := preload("res://view/help.gd")
 const Code := preload("res://net/code.gd")
 const Colors := preload("res://view/colors.gd")
+const Replays := preload("res://view/replays.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -19,6 +20,8 @@ const SPARE_KEYS := {"Space": "ok", "R": "more"}
 const COLOR_BUTTONS := {"C": "color", "x": "color", "rb": "color", "lb": "color_back"}
 ## And these how many fight.
 const COUNT_BUTTONS := {"E": "add", "Q": "remove", "rt": "add", "lt": "remove"}
+## And these work in the list of replays.
+const TAPE_BUTTONS := {"Delete": "delete", "x": "delete", "E": "folder", "rt": "folder"}
 const WAYS := ["left", "right", "up", "down"]
 const REPEAT_FIRST := 0.36
 const REPEAT := 0.09
@@ -112,6 +115,10 @@ func open(which: String) -> void:
 		_row.lessons = 1 + maxi(main.book.order.find(_next_lesson()), 0)
 	if which == "learned":
 		_row.learned = 0
+	if which == "replays":
+		_tapes = main.replays.all()
+		_doomed = ""
+		_tape_note = ""
 	if which == "title" and main.is_first_time:
 		main.is_first_time = false
 		stand_on("LESSONS")
@@ -166,6 +173,8 @@ func _meaning(who: int, name: String) -> String:
 		return COLOR_BUTTONS[name]
 	if screen == "select" and COUNT_BUTTONS.has(name) and picking_for != "training":
 		return COUNT_BUTTONS[name]
+	if screen == "replays" and TAPE_BUTTONS.has(name):
+		return TAPE_BUTTONS[name]
 	if who != KEYS:
 		return {main.prompts.ok_button(who): "ok", "start": "ok", main.prompts.back_button(who): "back", "x": "more", "y": "more"}.get(name, "")
 	if FIXED_KEYS.has(name):
@@ -173,6 +182,8 @@ func _meaning(who: int, name: String) -> String:
 	var action: String = main.controls.action("keyboard", name)
 	if action in WAYS:
 		return ""
+	if action == "pause" and screen == "watch":
+		return "ok"
 	return {"attack": "ok", "special": "back"}.get(action, SPARE_KEYS.get(name, ""))
 
 
@@ -183,6 +194,8 @@ func _process(delta: float) -> void:
 		return
 	if screen == "select":
 		_prepare_colors()
+	if screen == "watch":
+		main.playback.age(delta)
 	if screen == "stage" and _stages()[_stage_at] == "":
 		# It could be any of them.
 		_glance -= delta
@@ -256,6 +269,10 @@ func act(who: int, what: String) -> void:
 			_act_in_stage(who, what)
 		"bind":
 			_act_in_bind(who, what)
+		"replays":
+			_act_in_replays(what)
+		"watch":
+			main.playback.act(what)
 		"controls":
 			match what:
 				"left", "right":
@@ -285,6 +302,7 @@ func rows() -> Array:
 					go_to("online"), "hint": "With up to three friends at their own computers, by a code"},
 				{"text": "LESSONS", "go": go_to.bind("lessons"), "hint": "New here? Learn it step by step, and see how each thing is done"},
 				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
+				{"text": "REPLAYS", "go": go_to.bind("replays"), "hint": "Your last matches, also those online. Every one is saved by itself"},
 				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
 				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, rumble, and your own controls"},
 				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
@@ -467,6 +485,10 @@ func _act_in_list(_who: int, what: String) -> void:
 				all[at].turn.call(1)
 				main.keep_choices()
 				_sound("move")
+		"more":
+			if screen == "results" and _can_watch():
+				_sound("ok")
+				main.watch(main.replays.last, true)
 		"back":
 			match screen:
 				"rules", "options", "picture", "online", "lessons":
@@ -585,6 +607,69 @@ func finish_lesson() -> void:
 	_sound("pick")
 	open("learned")
 	main.keep_choices()
+
+
+# --- Replays ---
+
+const TAPES_SHOWN := 8
+const TAPE_HIGH := 59.0
+## As in Replays.all().
+var _tapes: Array = []
+## The first one in sight.
+var _tapes_from := 0
+## The file that goes away with the next press.
+var _doomed := ""
+var _tape_note := ""
+
+
+func _act_in_replays(what: String) -> void:
+	var doomed := _doomed
+	_doomed = ""
+	if what == "back":
+		_back()
+		return
+	if what == "folder":
+		_sound("ok")
+		main.replays.show_folder()
+		return
+	if _tapes.is_empty():
+		return
+	var at: int = clampi(_row.get("replays", 0), 0, _tapes.size() - 1)
+	var tape: Dictionary = _tapes[at]
+	_tape_note = ""
+	match what:
+		"up", "down":
+			_row.replays = posmod(at + (1 if what == "down" else -1), _tapes.size())
+			_sound("move")
+		"left", "right":
+			# A page at a time.
+			_row.replays = clampi(at + (TAPES_SHOWN if what == "right" else -TAPES_SHOWN), 0, _tapes.size() - 1)
+			_sound("move")
+		"ok":
+			if tape.trouble == "" and main.watch(tape.path):
+				_sound("ok")
+			else:
+				_tape_note = tape.trouble if tape.trouble != "" else "This file cannot be read"
+				_sound("back")
+		"more":
+			if not tape.head.is_empty() and main.replays.keep(tape.path, not tape.head.kept):
+				tape.head.kept = not tape.head.kept
+				_sound("pick" if tape.head.kept else "back")
+		"delete":
+			if doomed != tape.path:
+				_doomed = tape.path
+				_sound("move")
+			else:
+				main.replays.erase(tape.path)
+				_tapes.remove_at(at)
+				_row.replays = clampi(at, 0, maxi(_tapes.size() - 1, 0))
+				_tape_note = "Deleted"
+				_sound("back")
+
+
+## Straight from the results. Online the others wait for our answer there, so that has to wait for the list.
+func _can_watch() -> bool:
+	return main.replays.last != "" and not main.online.is_on()
 
 
 # --- Online: the lobby and its code ---
@@ -1371,6 +1456,11 @@ func _draw() -> void:
 			Style.write(self, Vector2(size.x * 0.5 - 208, 168), lesson_name(main.lesson.id).to_upper() if main.lesson else "", 30, Color.WHITE, 0.0, 7)
 			_draw_list("LESSON OVER" if main.lesson and main.lesson.skipped else "LESSON DONE", Vector2(size.x * 0.5 - 210, 252), 420.0)
 			_foot("{choose}  Choose     {ok}  Pick     {back}  All lessons")
+		"replays":
+			_shade(0.86)
+			_draw_replays()
+		"watch":
+			main.playback.draw(self)
 		"rules", "options":
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
@@ -1415,7 +1505,7 @@ func _draw_title() -> void:
 	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
 	# To play online, both need the same one.
 	Style.write(self, Vector2(size.x - 24, 32), "Version " + main.online.game_version(), 14, Style.DIM, 1.0, 4, Style.plain())
-	_draw_rows(Vector2(64, 236), 400.0, 50.0, 27)
+	_draw_rows(Vector2(64, 230), 400.0, 49.0, 27)
 	var all := rows()
 	_foot("")
 	main.prompts.write(self, Vector2(64, size.y - 13), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 15, Style.DIM)
@@ -1455,6 +1545,69 @@ func _draw_rows(at: Vector2, wide: float, step: float, letters: int) -> void:
 ## Done.
 func _draw_tick(at: Vector2, half: float, col: Color) -> void:
 	draw_polyline(PackedVector2Array([at + Vector2(-half, 0), at + Vector2(-half * 0.25, half * 0.75), at + Vector2(half, -half * 0.8)]), col, half * 0.42, true)
+
+
+func _draw_replays() -> void:
+	var middle := size.x * 0.5
+	Style.write(self, Vector2(middle - 540, 84), "REPLAYS", 52, Style.GOLD, 0.0, 8)
+	Style.write(self, Vector2(middle + 552, 80), "The last %d matches stay here. Those with a star stay for good" % int(main.replays.how.keep_last), 15, Style.DIM, 1.0, 4, Style.plain())
+	if _tapes.is_empty():
+		Style.write(self, Vector2(middle, size.y * 0.5 - 20), "NO REPLAYS YET", 40, Color.WHITE, 0.5, 6)
+		Style.write(self, Vector2(middle, size.y * 0.5 + 16), "Play a match, here or online, and you find it in this list", 19, Style.DIM, 0.5, 4, Style.plain())
+		_foot("{extra}  Open the folder     {back}  Back")
+		return
+	var at: int = clampi(_row.get("replays", 0), 0, _tapes.size() - 1)
+	_tapes_from = clampi(_tapes_from, maxi(at - TAPES_SHOWN + 1, 0), at)
+	_tapes_from = mini(_tapes_from, maxi(_tapes.size() - TAPES_SHOWN, 0))
+	for i in mini(TAPES_SHOWN, _tapes.size()):
+		_draw_tape(Rect2(middle - 546 + (12.0 if _tapes_from + i == at else 0.0), 104.0 + i * TAPE_HIGH, 1080, TAPE_HIGH - 7.0), _tapes[_tapes_from + i], _tapes_from + i == at)
+	if _tapes.size() > TAPES_SHOWN:
+		var track := Rect2(middle + 574, 104, 6, TAPES_SHOWN * TAPE_HIGH - 7.0)
+		draw_rect(track, Color(0.10, 0.11, 0.19, 0.9))
+		draw_rect(Rect2(track.position.x, track.position.y + track.size.y * _tapes_from / _tapes.size(), 6, track.size.y * TAPES_SHOWN / _tapes.size()), Style.GOLD)
+	var chosen: Dictionary = _tapes[at]
+	var line := "%d of %d" % [at + 1, _tapes.size()]
+	if _doomed != "":
+		main.prompts.write(self, Vector2(middle, size.y - 82), "Press  {delete}  again to delete this replay", 19, Style.HOT.lightened(0.25), 0.5)
+	elif _tape_note != "" or chosen.trouble != "":
+		Style.write(self, Vector2(middle, size.y - 82), _tape_note if _tape_note != "" else chosen.trouble, 19, Style.GOLD, 0.5, 5, Style.plain())
+	Style.write(self, Vector2(middle, size.y - 54), line, 15, Style.DIM, 0.5, 4, Style.plain())
+	_foot("{choose}  Choose     {ok}  Watch     {more}  %s     {delete}  Delete     {extra}  Open the folder     {back}  Back" % ("Take the star off" if chosen.head.get("kept", false) else "Give it a star"))
+
+
+## Who fought whom, how it went, and when.
+func _draw_tape(r: Rect2, tape: Dictionary, on: bool) -> void:
+	var h: Dictionary = tape.head
+	var ink := Color(0.07, 0.06, 0.10) if on else Color.WHITE
+	var soft := Color(0.07, 0.06, 0.10, 0.78) if on else Style.DIM
+	Style.bar(self, r, Color(Style.GOLD, 0.95) if on else Color(0.10, 0.11, 0.19, 0.82))
+	if h.is_empty():
+		Style.write(self, r.position + Vector2(30, 33), tape.file, 18, soft, 0.0, 0, Style.plain())
+		return
+	var x := r.position.x + 44.0
+	var fine := 1.0 if tape.trouble == "" else 0.45
+	for i in h.fighters.size():
+		var spot := Vector2(x + i * 48.0, r.get_center().y)
+		draw_circle(spot, 23.0, Color(Style.PLAYER[i], fine), true, -1.0, true)
+		draw_circle(spot, 20.5, Color(0.10, 0.11, 0.19), true, -1.0, true)
+		if main.portraits.heads.has(h.fighters[i]):
+			draw_texture_rect(main.portraits.heads[h.fighters[i]], Rect2(spot - Vector2(21, 23), Vector2(43, 43)), false, Color(1, 1, 1, fine))
+	x += 4 * 48.0 + 2.0
+	var names: Array = h.fighters.map(func(id): return main.fighter_name(id) if id in main.data.settings.roster else id.capitalize())
+	Style.write(self, Vector2(x, r.position.y + 24), (" vs " if names.size() == 2 else ", ").join(names).to_upper(), 21, Color(ink, fine))
+	var stage: String = _card_of(h.stage).name if h.stage in main.data.settings.stages else h.stage.capitalize()
+	Style.write(self, Vector2(x, r.position.y + 43), "%s,  %s,  %s" % [stage, Replays.length_text(h.played), Replays.result_text(h)], 14, Color(soft, soft.a * fine), 0.0, 0, Style.plain())
+	Style.write(self, Vector2(r.end.x - 18, r.position.y + 24), Replays.when_text(h.when), 17, Color(ink, fine), 1.0)
+	Style.write(self, Vector2(r.end.x - 18, r.position.y + 43), "Online" if h.me >= 0 else "At this computer", 14, Color(soft, soft.a * fine), 1.0, 0, Style.plain())
+	if h.kept:
+		_draw_star(Vector2(r.end.x - 196, r.get_center().y), 13.0, ink if on else Style.GOLD)
+
+
+func _draw_star(at: Vector2, radius: float, col: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(TAU * i / 10.0 - PI * 0.5) * radius * (1.0 if i % 2 == 0 else 0.42))
+	draw_colored_polygon(points, col)
 
 
 func _draw_select() -> void:
@@ -1663,7 +1816,12 @@ func _draw_results() -> void:
 		Style.write(self, Vector2(left + 4, y), _others_want(), 18, Style.GOLD, 0.0, 4, Style.plain())
 		if main.online.is_host() and main.online.waiting > 0:
 			Style.write(self, Vector2(left + 4, y + 26.0), "Somebody is waiting to join. Change fighters lets them in", 18, Style.GOOD, 0.0, 4, Style.plain())
-	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)
+	var foot := "{choose}  Choose     {ok}  Pick"
+	if _can_watch():
+		foot = "{more}  Watch the replay     " + foot
+	elif main.replays.last != "":
+		foot = "Saved under Replays     " + foot
+	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), foot, 15, Style.DIM, 1.0)
 
 
 ## Online, after a match: what the others are waiting for, or whom we wait for.

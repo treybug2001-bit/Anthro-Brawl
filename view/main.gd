@@ -32,6 +32,9 @@ const LessonHud := preload("res://view/lesson_hud.gd")
 const Rumble := preload("res://view/rumble.gd")
 const Picture := preload("res://view/picture.gd")
 const FrameCounter := preload("res://view/frame_counter.gd")
+const Replays := preload("res://view/replays.gd")
+const Playback := preload("res://view/playback.gd")
+const Keeper := preload("res://sim/keeper.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -76,7 +79,7 @@ var character: Dictionary
 var pads: Array = []
 ## For each player the computer that plays him, or null.
 var cpus: Array = []
-## "title", "training", "versus" or "lesson".
+## "title", "training", "versus", "lesson" or "replay".
 var mode := "title"
 ## The lesson being taught, or null. book has all of them, from data/lessons.json.
 var lesson = null
@@ -94,6 +97,8 @@ var wins: Array = [0, 0]
 var player_names: Array = ["P1", "P2"]
 ## Those who play the match, as they were picked.
 var _picks: Array = []
+## The shared numbers as they were, while a replay is played with its own.
+var _own_numbers := {}
 
 var paused := false
 var show_boxes := true
@@ -106,6 +111,8 @@ var ko_focus := 0.0
 var _ko_victim = null
 var _ko_frames_left := 0
 var _pace := 1
+## A replay can be slower still, this many times.
+var _slowly := 1
 var _ticks_to_wait := 0
 ## From the second slow frame on, movement is drawn smoothly between frames.
 var _smooth := false
@@ -138,6 +145,8 @@ var rumble = Rumble.new()
 var picture = Picture.new()
 var frame_counter = FrameCounter.new()
 var online = Online.new()
+var replays
+var playback
 
 
 func _ready() -> void:
@@ -172,6 +181,10 @@ func _ready() -> void:
 	add_child(rumble)
 	online.main = self
 	add_child(online)
+	replays = Replays.new(self)
+	if get_tree().get_script() != null:
+		replays.folder = ""
+	playback = Playback.new(self)
 	_new_field(data.stage.id)
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()
@@ -186,13 +199,22 @@ func _ready() -> void:
 	to_title()
 
 
+## Whoever closes the game in the middle of a match still finds it among the replays.
+func _exit_tree() -> void:
+	replays.end(false)
+
+
 # --- Title, training and matches ---
 
 ## An empty stage: a new world, and nothing left over from the last one.
 func _new_field(stage: String) -> void:
-	for old in fighter_views + [effects, gear]:
-		if old:
-			old.queue_free()
+	replays.end(false)
+	playback.end()
+	if not _own_numbers.is_empty():
+		data.common = _own_numbers
+		_own_numbers = {}
+	for old in fighter_views:
+		old.queue_free()
 	fighter_views.clear()
 	colors.clear()
 	pads.clear()
@@ -203,6 +225,18 @@ func _new_field(stage: String) -> void:
 	world = World.new(data)
 	stage_view.show_stage(data.stage)
 	camera_rig = CameraRig.new(data.common, world.blast)
+	_clear_effects()
+	devices.set("seats", [])
+	sightseeing = false
+	paused = false
+	ko_focus = 0.0
+
+
+## Nothing flies, burns or glows any more, and time runs as usual.
+func _clear_effects() -> void:
+	for old in [effects, gear]:
+		if old:
+			old.queue_free()
 	effects = Effects.new()
 	effects.main = self
 	add_child(effects)
@@ -211,14 +245,20 @@ func _new_field(stage: String) -> void:
 	# After the fighters have been placed for the picture, as needles and chain hang on their hands.
 	gear.process_priority = 1
 	add_child(gear)
-	devices.set("seats", [])
-	sightseeing = false
-	paused = false
 	_ko_victim = null
 	_pace = 1
+	_slowly = 1
 	_ticks_to_wait = 0
 	_smooth = false
-	ko_focus = 0.0
+
+
+## The match has jumped to another moment.
+func clear_views() -> void:
+	_clear_effects()
+	for v in fighter_views:
+		v.jump()
+	camera_rig.knockouts.clear()
+	match_hud.clear()
 
 
 ## The stage to play on next. By chance it is never the same one twice in a row.
@@ -314,10 +354,15 @@ func _new_set() -> void:
 
 ## Plays the next match of the set, or starts a new set once this one is decided.
 func rematch() -> void:
-	mode = "versus"
 	if wins.max() >= wins_needed():
 		_new_set()
-	_new_field(next_stage())
+	_set_up(next_stage())
+	replays.begin()
+
+
+func _set_up(stage: String) -> void:
+	mode = "versus"
+	_new_field(stage)
 	_start_match(_picks, rules)
 	var seats := []
 	player_names = []
@@ -350,6 +395,44 @@ func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn: 
 	devices.set("seats", seats)
 	match_hud.clear()
 	_show_panels()
+	replays.begin(me)
+
+
+## Shows this replay. From the results it leads back to them, otherwise to the list. False if it cannot be shown.
+func watch(path: String, from_results := false) -> bool:
+	var tape = replays.read(path)
+	if tape == null:
+		return false
+	var back_to := {"stage": data.stage.id, "picture": Keeper.new(world).save()} if from_results else {}
+	var h: Dictionary = tape.head
+	mode = "replay"
+	_new_field(h.stage)
+	_own_numbers = data.common
+	data.common = GameData.flatten(GameData.load_json("res://data/common.json"))
+	for key in h.numbers:
+		if data.common.has(key):
+			data.common[key] = h.numbers[key]
+	_start_match(range(h.fighters.size()).map(func(i): return {"id": h.fighters[i], "source": Menus.AWAY, "color": h.colors[i]}), h.rules)
+	player_names = h.names.duplicate()
+	devices.set("seats", player_names.map(func(_n): return []))
+	match_hud.clear()
+	_show_panels()
+	editor.visible = false
+	playback.begin(tape, back_to)
+	menus.open("watch")
+	return true
+
+
+func leave_replay() -> void:
+	var back_to: Dictionary = playback.back_to
+	if back_to.is_empty():
+		to_title()
+		menus.go_to("replays")
+		return
+	# Everything as it was when the match had just ended.
+	_set_up(back_to.stage)
+	Keeper.new(world).restore(back_to.picture)
+	menus.open("results")
 
 
 func _start_match(picks: Array, how: Dictionary) -> void:
@@ -389,6 +472,7 @@ func is_match_done() -> bool:
 func finish_match() -> void:
 	if world.versus.winner >= 0:
 		wins[world.versus.winner] += 1
+	replays.end(true)
 	menus.open("results")
 
 
@@ -610,14 +694,16 @@ func _place_dummy() -> void:
 func _physics_process(_delta: float) -> void:
 	if online.tick():
 		return
+	if mode == "replay":
+		playback.tick()
+		return
 	if paused:
 		_update_advance_repeat()
 	if paused and not _step_requested:
 		devices.clear_latched()
 		return
-	if _ticks_to_wait > 0 and not paused:
-		# Presses made while waiting stay latched for the next frame.
-		_ticks_to_wait -= 1
+	# Presses made while waiting stay latched for the next frame.
+	if not paused and wait_a_tick():
 		return
 	if sightseeing:
 		devices.clear_latched()
@@ -632,14 +718,16 @@ func _physics_process(_delta: float) -> void:
 		if lesson.is_waiting(pads[0]):
 			return
 		pads = lesson.begin_frame(pads[0])
+	replays.before_step(pads)
 	world.step(pads)
+	replays.after_step()
 	if lesson:
 		lesson.end_frame()
 	show_frame()
 	if mode != "title":
 		sounds.tick()
 		rumble.tick()
-	_set_pace()
+	set_pace()
 	if is_match_done() and not menus.is_open():
 		finish_match()
 	if lesson and lesson.phase == "over" and not menus.is_open():
@@ -663,7 +751,16 @@ func is_decisive(victim: int) -> bool:
 	return mode != "title" and (world.versus == null or world.versus.on_last_stock(victim))
 
 
-func _set_pace() -> void:
+## True while a frame is shown for longer than one tick.
+func wait_a_tick() -> bool:
+	if _ticks_to_wait <= 0:
+		return false
+	_ticks_to_wait -= 1
+	return true
+
+
+## speed is for replays only. When they go faster than usual, nothing slows them down.
+func set_pace(speed := 1.0) -> void:
 	for e in world.events:
 		if e.type == "hit" and (e.doomed and data.settings.ko_slow_motion and is_decisive(e.victim) or lesson and lesson.is_slow(e)):
 			_ko_victim = world.fighters[e.victim]
@@ -685,8 +782,11 @@ func _set_pace() -> void:
 		_pace = END_PACE
 	if lesson and lesson.phase == "show":
 		_pace = maxi(_pace, SHOW_PACE)
-	_smooth = _pace > 1 and before > 1
-	_ticks_to_wait = _pace - 1
+	if speed > 1.0:
+		_pace = 1
+	_slowly = maxi(roundi(1.0 / speed), 1)
+	_smooth = _pace > 1 and before > 1 or _slowly > 1
+	_ticks_to_wait = _pace * _slowly - 1
 
 
 func _is_typing() -> bool:
@@ -737,7 +837,7 @@ func _aim_camera() -> void:
 ## How far the picture has come from the last simulation frame to this one, 0 to 1.
 func frame_share() -> float:
 	if (data.settings.interpolate_rendering or _smooth) and not paused and not still:
-		return (_pace - 1 - _ticks_to_wait + Engine.get_physics_interpolation_fraction()) / _pace
+		return (_pace * _slowly - 1 - _ticks_to_wait + Engine.get_physics_interpolation_fraction()) / (_pace * _slowly)
 	return 1.0
 
 

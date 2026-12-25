@@ -86,6 +86,8 @@ func _be_host() -> void:
 	await walk_off()
 	await until("the results come up", func(): return m.screen == "results")
 	ends.append(how_it_ended())
+	var end := the_end()
+	var saved: String = main.replays.last
 	check("...for all who began", m._result.sides.size() == 4)
 	await frames(50)
 	await choose("NEXT MATCH")
@@ -113,6 +115,8 @@ func _be_host() -> void:
 			check("friend %d saw the same ends" % (i + 1), said.ends.size() == (0 if said.left else 2) and said.ends.all(func(e): return e in mine), [said.ends, mine])
 			print("        friend %d: %s" % [i + 1, said.line])
 			DirAccess.remove_absolute(files[i])
+	await watch_again(saved, end, ["YOU", "P2", "P3", "P4"], 0)
+	check("the one who left is gone in it as well", end[4] == [false, false, false, true] or end[4].count(true) == 1, end[4])
 
 
 func _lose_them(files: Array) -> void:
@@ -134,6 +138,8 @@ func _lose_them(files: Array) -> void:
 	await walk_off()
 	await until("the results come up", func(): return m.screen == "results")
 	check("with him on the last place", main.world.versus.places[2] == 3 and main.world.versus.phase == "over", main.world.versus.places)
+	var end := the_end()
+	var saved: String = main.replays.last
 	await frames(50)
 	await choose("REMATCH")
 	await until("the last one leaves, and we wait in the lobby again", func(): return o.state == "hosting" and m.screen == "lobby", 10.0)
@@ -147,6 +153,7 @@ func _lose_them(files: Array) -> void:
 		for what in said.told:
 			check("a friend: " + what, said.told[what])
 		DirAccess.remove_absolute(file)
+	await watch_again(saved, end, ["YOU", "P2", "P3"], 0)
 
 
 # --- The friends ---
@@ -197,6 +204,8 @@ func _be_guest(code: String, file: String) -> void:
 	check("our seat is ours", m.who_is(o.me) == "YOU" and m.picks[o.me].source == KEYS, [o.me, m.picks])
 	var is_leaver: bool = o.me == 3
 	var side: int = o.me
+	var end := []
+	var saved := ""
 	if side == 2:
 		# Wants to be the same as the host, who has been quicker by the time it takes to hear of it.
 		await until("the host is ready", func(): return m.picks[0].ready)
@@ -226,6 +235,8 @@ func _be_guest(code: String, file: String) -> void:
 			await walk_off(20.0)
 		await until("the results come up", func(): return m.screen == "results", 25.0)
 		ends.append(how_it_ended())
+		end = the_end()
+		saved = main.replays.last
 		await frames(60)
 		await choose("NEXT MATCH")
 		await until("three play on", func(): return o.state == "playing" and main.world.fighters.size() == 3, 10.0)
@@ -239,6 +250,8 @@ func _be_guest(code: String, file: String) -> void:
 	await key(KEY_ENTER)
 	await until("the host closes the lobby, and we are told", func(): return o.state == "off" and m.screen == "online" and o.note == "The host has closed the lobby", 15.0)
 	check("our own rules are back", main.rules.stocks == 3 and m.picks.size() == 2 and m.picks[1].source == m.CPU, main.rules)
+	if not is_leaver:
+		await watch_again(saved, end, ["P1", "YOU" if side == 1 else "P2", "YOU" if side == 2 else "P3", "P4"], side)
 	var f := FileAccess.open(file, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"ends": ends, "told": told, "line": line, "left": is_leaver}))
 	f.close()

@@ -2,7 +2,7 @@
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
 for two to four against friends next to you or the computer, or against up to three friends far away, nine short lessons for
-beginners, a training mode with a dummy and every number on screen, and music for every stage.
+beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -81,10 +81,36 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 How it works, for changing it: `net/code.gd` makes the codes, `net/finder.gd` brings the games together at a meeting place (`net/meeting.gd`),
 `net/link.gd` lets friends in and `net/peer.gd` keeps the line to each of them, `net/rollback.gd` guesses and plays again, `sim/keeper.gd` keeps and
-restores the whole simulation, `view/replay.gd` makes sure every hit is seen and heard once, and `view/online.gd` runs lobby and matches. The host is in
+restores the whole simulation, `view/shown_once.gd` makes sure every hit is seen and heard once, and `view/online.gd` runs lobby and matches. The host is in
 the middle: he passes everybody's inputs on to the others, and presses "gone" (`Pad.GONE`) for whoever has left, so that he goes out on the same frame
 in every game. Twice a second the games compare a fingerprint of the match. Should they ever differ, the host's version counts and is sent over. For
 that to work, the simulation may only depend on its own state and the pads: no `randf()`, no clock, no views.
+
+## Replays
+
+- Every match is saved by itself, here and online. Replays on the title lists them, the newest first. After a match, Tab or Y in the results
+  shows it at once. After an online match your friends are waiting there, so you find it in the list instead.
+- While you watch, up to four times as fast or as slow as a quarter:
+
+  | | Keyboard | Gamepad |
+  |---|---|---|
+  | Pause, go on | Enter, Space or P | A or Start |
+  | 5 seconds back or ahead. While paused, one frame | Left, right | Left, right |
+  | Faster, slower | Up, down | Up, down |
+  | Shortly before the next knockout | Tab | Y |
+  | Leave | Escape | B |
+
+- The line at the top has a mark for every lost stock, in the color of whoever lost it. It hides after a moment. Going frame by frame does not bring it back.
+- The last 100 matches are kept. Tab or Y in the list gives one a star, and those with a star are never cleared away. Delete or X, twice, puts one
+  into the recycle bin.
+- Matches that you break off are saved from 20 seconds on, also when you close the game or a friend leaves. Lessons and training are not saved.
+- **Online everybody saves his own copy,** and all copies show the same match. Nothing is sent for it, and there is no address in the file.
+- **To give one to a friend,** press E or the right trigger in the list. That opens the folder. A file is a few thousand bytes, and he puts it into his.
+- **After an update, older replays may stop working.** A replay is not a video. It holds the presses, and the game plays the match again from them. When a
+  fighter in it, his moves, the stage or the shared numbers have changed since, it would become another match. Such replays stay in the list, dimmed.
+- How many are kept, the speeds and the jumps are in `data/replays.json`. `sim/recording.gd` is what is written down and how it goes into a file,
+  `view/replays.gd` keeps the files, and `view/playback.gd` shows them. About once a second the replay is compared with a fingerprint of the real match. If the
+  game itself has been changed so that it goes another way, it stops there and says so.
 
 ## Stages
 
@@ -171,7 +197,7 @@ Opening the project in the Godot editor once imports the models. From the comman
     Godot_console.exe --headless --path . --import
 
 Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, three and four players, menus, colors, lessons, controls, rumble and picture settings, the computer player,
-online play, random play):
+replays, online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combat_tests.gd
@@ -200,6 +226,8 @@ online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_music_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combo_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_recording_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_replay_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_net_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd
@@ -210,7 +238,7 @@ online play, random play):
 and plays a match against it, `run_online_crowd_tests.gd` starts three. All bring their own small meeting place, so no test needs the internet.
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the online and random ones to run a third of the tests, so the thirds can run side by side. The combo tests take
-two names instead, attacker first: `-- flak halvard`. All sixteen pairs in a row take several minutes.
+two names instead, attacker first: `-- flak halvard`. All sixteen pairs in a row take several minutes. The replay tests have four parts, `-- 1/4` to `-- 4/4`.
 
 After changing a move, let the computer play itself (level, seconds, and any number for other matches) and see who wins:
 
@@ -364,7 +392,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The collision diamond keeps a fixed shape. Melee's changes with the animation.
 - Spot dodge and ground rolls were not in the spec, so they are absent. The stick tilts the shield instead, so adding
   them will need a decision about which push does what.
-- Replays are exact on the same build and platform. Across different CPUs is untested.
+- The simulation gives the same match for the same presses on the same build and platform. Across different CPUs is untested.
 - Animation and cloth advance once per simulation frame, so pause and frame advance freeze them too.
 
 **Combat (stage 2, step 1)**
@@ -838,6 +866,15 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Replays**
+- [ ] Play a match to the end and press Tab in the results. Is it the match you played, with sound, sparks and trails?
+- [ ] Press Tab while you watch, then pause and go frame by frame. Can you see why you lost that stock?
+- [ ] Is 5 seconds a good jump, and are the speeds the right ones?
+- [ ] Break a match off after half a minute, and close the game in the middle of another one. Are both in the list?
+- [ ] Give one a star and delete one. Is the list easy to read?
+- [ ] Do all of it once with a controller.
+- [ ] Play online, then compare: does your friend's replay show the same match as yours?
 
 **Three and four players**
 - [ ] Versus, then E or the right trigger twice: four fighters. Is it clear whose turn it is to pick, and what each button does?

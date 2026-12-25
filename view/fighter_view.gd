@@ -218,6 +218,22 @@ func _opponent():
 	return out
 
 
+## He is somewhere else all of a sudden, in the middle of something else.
+func jump() -> void:
+	replayed = true
+	_player.stop()
+	_playing = ""
+	_state_seen = -1
+	_squash = 1.0
+	_shield_flash = 0.0
+	_pose_was_held = false
+	_face_was_held = false
+	_yaw = _goal_yaw()
+	_trail.forget()
+	if _cloth:
+		_cloth.reset()
+
+
 ## The clip has just put every bone in its place, so the face comes after it. He keeps an eye on the closest one.
 func _make_a_face() -> void:
 	var feeling: Array = face.feel(fighter)

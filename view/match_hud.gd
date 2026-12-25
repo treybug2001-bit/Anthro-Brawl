@@ -32,7 +32,7 @@ func _ready() -> void:
 func clear() -> void:
 	_word = {}
 	_hurt = _cards.map(func(_n): return 99)
-	_was = _cards.map(func(_n): return 0.0)
+	_was = range(_cards.size()).map(func(i): return main.world.fighters[i].percent if i < main.world.fighters.size() else 0.0)
 
 
 ## How many cards there are to show.

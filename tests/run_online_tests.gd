@@ -1,7 +1,8 @@
 extends SceneTree
 ## Two real games on this computer play each other over the network, by pressing keys: a lobby, its code, fighters,
-## a stage, a match over a bad line, a rematch, and goodbye. This one is the host and starts the other one itself. They
-## have to find each other through a small meeting place, as over the internet: the friend does not look in the house. Run:
+## a stage, a match over a bad line, a rematch, goodbye, and then each watches the replay that his own game has saved.
+## This one is the host and starts the other one itself. They have to find each other through a small meeting place, as
+## over the internet: the friend does not look in the house. Run:
 ##   Godot --headless --path . --script res://tests/run_online_tests.gd
 
 const SlowWire := preload("res://tests/slow_wire.gd")
@@ -55,11 +56,15 @@ func _run(args: Array) -> void:
 	# Each brings other options along.
 	main.data.settings.tap_jump = guest
 	main.data.settings.input_buffer_frames = 6 if guest else 2
+	main.replays.folder = "user://online_replay_test_%d" % OS.get_process_id()
 	await frames(10)
 	if guest:
 		await _be_guest(args[1], args[2])
 	else:
 		await _be_host()
+	for f in DirAccess.get_files_at(main.replays.folder) if DirAccess.dir_exists_absolute(main.replays.folder) else []:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(main.replays.folder.path_join(f)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.replays.folder))
 	print("\n%d passed, %d failed" % [passed, failed])
 	if there:
 		physics_frame.disconnect(there.tick)
@@ -140,6 +145,30 @@ func sound_is_fine() -> bool:
 	return main.sounds.played.size() > 8
 
 
+## How a match has ended, as it stands in the world.
+func the_end() -> Array:
+	var v = main.world.versus
+	return [v.winner, v.places.duplicate(), v.tally.duplicate(true), v.played, v.quit.duplicate(), main.world.fighters.map(func(f): return [f.character.id, f.percent])]
+
+
+## Once we are home again: the replay this game has saved, to its end.
+func watch_again(path: String, end: Array, called: Array, side: int) -> void:
+	check("the match online was saved", FileAccess.file_exists(path), path)
+	check("and can be watched", main.watch(path) and main.mode == "replay" and m.screen == "watch")
+	if main.playback.tape == null:
+		return
+	var h: Dictionary = main.playback.tape.head
+	check("with everybody's name, and it knows which side was ours", main.player_names == called and h.me == side, [main.player_names, h.me])
+	check("and everybody's own options", main.world.fighters.map(func(f): return f.habit("tap_jump")) == h.habits.map(func(q): return q.tap_jump))
+	main.playback.go_to(h.frames)
+	await until("it plays to the end", func(): return main.playback._goal < 0, 12.0)
+	check("and is the match that was played", not main.playback.is_lost and the_end() == end and main.world.frame == h.frames, [main.playback.is_lost, main.world.frame, h.frames, the_end(), end])
+	check("somebody was knocked out in it, or left", h.kos.size() + main.world.versus.quit.count(true) > 0, h.kos)
+	main.leave_replay()
+	check("then we are in the list of replays", m.screen == "replays" and m._tapes.any(func(t): return t.path == path), m.screen)
+	main.to_title()
+
+
 # --- The host ---
 
 func _be_host() -> void:
@@ -210,7 +239,11 @@ func _be_host() -> void:
 	press(left, false)
 	await until("the results come up", func(): return m.screen == "results")
 	var result := [main.world.versus.winner, main.world.versus.tally, main.wins, main.world.versus.played]
+	var end := the_end()
+	var saved: String = main.replays.last
 	await frames(50)
+	await key(KEY_TAB)
+	check("the replay has to wait until we are home again", m.screen == "results" and main.mode == "versus", m.screen)
 	await choose("NEXT MATCH")
 	check("the host waits for the friend", o.wants[0] == "rematch" or o.state != "results")
 	await until("the next match begins when both want it", func(): return o.state == "playing", 10.0)
@@ -229,6 +262,8 @@ func _be_host() -> void:
 			check("friend: " + what, said.told[what])
 		print("        friend: ", said.line)
 		DirAccess.remove_absolute(file)
+	await watch_again(saved, end, ["YOU", "FRIEND"], 0)
+	check("a match of a few seconds was not saved", main.replays._files().size() == 1, main.replays._files())
 
 
 # --- The friend ---
@@ -289,6 +324,8 @@ func _be_guest(code: String, file: String) -> void:
 	var line := "rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.ping_ms()]
 	await until("the results come up", func(): return m.screen == "results", 20.0)
 	var result := [main.world.versus.winner, main.world.versus.tally, main.wins, main.world.versus.played]
+	var end := the_end()
+	var saved: String = main.replays.last
 	await frames(100)
 	await choose("NEXT MATCH")
 	await until("the next match begins", func(): return o.state == "playing" and main.world.versus.phase == "count", 10.0)
@@ -297,6 +334,8 @@ func _be_guest(code: String, file: String) -> void:
 	await choose("LEAVE THE MATCH")
 	check("back on the title", m.screen == "title" and o.state == "off", [m.screen, o.state])
 	check("with our own rules", main.rules.stocks == 3 and main.rules.launch_rate == 1.0, main.rules)
+	await watch_again(saved, end, ["FRIEND", "YOU"], 1)
+	check("our own rules are still there", main.rules.stocks == 3 and main.rules.launch_rate == 1.0, main.rules)
 	var f := FileAccess.open(file, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"result": result, "told": told, "line": line}))
 	f.close()
