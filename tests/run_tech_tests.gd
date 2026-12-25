@@ -2,7 +2,7 @@ extends "res://tests/combat_base.gd"
 ## Techs, bounces and getting up. Run:
 ##   Godot --headless --path . --script res://tests/run_tech_tests.gd
 
-const CAST := ["flak", "halvard", "talon", "yuzu"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
 ## High above the end of the stage, where no platform is in the way.
 const CLEAR := Vector2(65, 160)
 

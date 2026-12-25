@@ -1,6 +1,6 @@
 extends "res://tests/base.gd"
 ## Random play: replays exactly, breaks no rules, reaches every state. Run:
-##   Godot --headless --path . --script res://tests/run_random_tests.gd [-- flak|halvard|talon|yuzu]
+##   Godot --headless --path . --script res://tests/run_random_tests.gd [-- flak|halvard|talon|yuzu|bruno]
 
 
 ## Moments random play hardly ever finds: [state, place, launch, stick and buttons to hold].
@@ -19,7 +19,7 @@ const SCENES := {
 func test_determinism_and_fuzz() -> void:
 	var rivals := OS.get_cmdline_user_args()
 	if rivals.is_empty():
-		rivals = ["flak", "halvard", "talon", "yuzu"]
+		rivals = ["flak", "halvard", "talon", "yuzu", "bruno"]
 	for rival in rivals:
 		_fuzz_against(rival)
 
@@ -107,6 +107,9 @@ func _fuzz_against(rival: String) -> void:
 				g._leave_ground()
 				g._set_state("launched", 0)
 				g.hitstun = 10
+			if i % 1000 >= 210 and i % 1000 < 298 and not g.lift().is_empty():
+				# Somebody is taken hold of and lifted, and each time something else is done with him.
+				pads = _carry_scene(g, i % 1000 - 210, i / 1000 % 4)
 			for at in SCENES:
 				if i % 1000 == at:
 					_set_scene(g, SCENES[at])
@@ -141,18 +144,42 @@ func _fuzz_against(rival: String) -> void:
 		check("...and something is thrown, if he has anything to throw", (most_needles > 0) == throws and most_needles < 20, most_needles)
 	if rival == "talon":
 		check("random play reaches the throw in the air", seen.has("air_throw"))
+	if rival == "bruno":
+		var unseen: Array = w.data.states.keys().filter(func(s): return (s.begins_with("carr")) and not seen.has(s))
+		check("random play reaches all of the carry", unseen.is_empty(), unseen)
 	if rival != "flak":
 		return
 	check("random play reaches every state", _missing(seen).is_empty(), _missing(seen))
+
+
+## Walk and stop, jump and throw up there, jump and land again, or walk off the edge.
+func _carry_scene(g, t: int, which: int) -> Array:
+	if t == 0:
+		for q in [f, g]:
+			q.respawn()
+			q.x = (52.0 if which == 3 else 0.0) + (8.0 if q == f else 0.0)
+			q.facing = -1 if q == f else 1
+			q._stand_on(0)
+			q._set_state("wait", 0)
+	var pad = Pad.new()
+	if t == 0:
+		pad = Pad.make(0, 0, Pad.GRAB)
+	elif t >= 14 and t < 20 or t >= 44 and (t < 60 and which == 0 or t < 80 and which == 3):
+		pad = Pad.make(1, 0)
+	elif t == 44:
+		pad = Pad.make(0, 0, J)
+	elif t == 58 and which == 1:
+		pad = Pad.make(1, 0, Pad.ATTACK)
+	return [Pad.new(), pad]
 
 
 func g_moves(id: String) -> Dictionary:
 	return GameData.load_character(id).moves
 
 
-## The two states between stocks only come up in matches, which run_match_tests.gd looks after, and only Talon throws in the air.
+## The two states between stocks only come up in matches, which run_match_tests.gd looks after, only Talon throws in the air, and only Bruno carries people about.
 func _missing(seen: Dictionary) -> Array:
-	return w.data.states.keys().filter(func(s): return not seen.has(s) and s != "air_throw" and not w.data.states[s].get("out_of_play", false))
+	return w.data.states.keys().filter(func(s): return not seen.has(s) and s != "air_throw" and not s.begins_with("carr") and not w.data.states[s].get("out_of_play", false))
 
 
 func _set_scene(g, scene: Array) -> void:

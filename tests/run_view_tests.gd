@@ -2,7 +2,7 @@ extends "res://tests/base.gd"
 ## How fighters are drawn: parts that swing, and Flak's mirror image. Run:
 ##   Godot --headless --path . --script res://tests/run_view_tests.gd
 
-const CAST := ["flak", "halvard", "talon", "yuzu"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
 const FighterView := preload("res://view/fighter_view.gd")
 
 
@@ -74,7 +74,7 @@ func test_mirrored() -> void:
 	check("his meshes are flipped only while he faces left", (dance.view._meshes[0].global_transform.basis.determinant() < 0.0) == (f.facing < 0), f.facing)
 	for r in [right, left, dance]:
 		r.view.free()
-	for id in ["halvard", "talon", "yuzu"]:
+	for id in ["halvard", "talon", "yuzu", "bruno"]:
 		var other := draw(id, -1, 40, plan)
 		check("%s still turns around instead" % id, other.view._side > 0.0 and other.view._meshes[0].global_transform.basis.determinant() > 0.0)
 		other.view.free()

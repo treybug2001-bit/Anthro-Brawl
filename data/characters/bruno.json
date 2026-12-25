@@ -1,0 +1,98 @@
+{
+	"name": "Bruno",
+	"description": "Heavy grappler. Masked bull, champion of the ring.",
+	"attributes": {
+		"Body": {
+			"weight": 117.0,
+			"ecb_half_width": 4.0,
+			"ecb_height": 17.5
+		},
+		"Air": {
+			"gravity": 0.12,
+			"fall_speed": 2.35,
+			"fast_fall_speed": 2.95,
+			"air_speed": 0.95,
+			"air_accel_stick": 0.035,
+			"air_accel_base": 0.02,
+			"air_friction": 0.012
+		},
+		"Jump": {
+			"jumpsquat_frames": 6,
+			"short_hop_window_frames": 10,
+			"full_hop_speed": 2.95,
+			"short_hop_speed": 1.8,
+			"jump_stick_speed": 0.9,
+			"jump_momentum_mult": 0.85,
+			"jump_max_x_speed": 1.5,
+			"air_jump_speed": 2.9,
+			"air_jump_stick_speed": 0.85,
+			"max_jumps": 2
+		},
+		"Walk": {
+			"walk_speed": 0.9,
+			"walk_accel": 0.12,
+			"traction": 0.075,
+			"turn_frames": 11,
+			"turn_flip_frame": 6
+		},
+		"Dash and run": {
+			"dash_speed": 1.6,
+			"dash_frames": 30,
+			"dash_to_run_frame": 16,
+			"dash_redash_frame": 16,
+			"dash_back_accel": 0.2,
+			"dash_back_speed": 1.6,
+			"run_speed": 1.7,
+			"run_accel_stick": 0.09,
+			"run_accel_base": 0.02,
+			"skid_frames": 22,
+			"skid_turn_frames": 26,
+			"skid_turn_flip_frame": 13,
+			"skid_turn_accel": 0.12
+		},
+		"Crouch, land, shield": {
+			"squat_frames": 8,
+			"squat_rise_frames": 10,
+			"landing_frames": 5,
+			"shield_on_frames": 8,
+			"shield_off_frames": 15,
+			"shield_radius": 11.6
+		},
+		"Techs": {
+			"tech_roll_x": 32.0,
+			"getup_roll_x": 28.0
+		},
+		"Held": {
+			"collar_depth": 2.6
+		},
+		"Ledge": {
+			"ledge_grab_reach": 10.5,
+			"ledge_grab_low": 8.0,
+			"ledge_grab_high": 22.5,
+			"ledge_hang_x": 3.6,
+			"ledge_hang_y": 18.0,
+			"ledge_catch_frames": 7,
+			"ledge_climb_frames": 36,
+			"ledge_climb_intangible_frames": 32,
+			"ledge_climb_x": 7.0,
+			"ledge_roll_frames": 50,
+			"ledge_roll_intangible_frames": 36,
+			"ledge_roll_x": 27.0,
+			"ledge_jump_frames": 13,
+			"ledge_jump_speed": 2.7,
+			"ledge_jump_x_speed": 0.9
+		}
+	},
+	"hurtboxes": [
+		{"part": "head", "from": "skull", "to": "snout", "radius": 2.6},
+		{"part": "body", "from": "neck", "to": "hips", "radius": 3.3},
+		{"part": "arm", "from": "shoulder.L", "to": "elbow.L", "radius": 1.6},
+		{"part": "arm", "from": "elbow.L", "to": "hand.L", "radius": 0.9},
+		{"part": "leg", "from": "hip.L", "to": "knee.L", "radius": 1.7},
+		{"part": "leg", "from": "knee.L", "to": "toe.L", "radius": 1.4},
+		{"part": "arm", "from": "shoulder.R", "to": "elbow.R", "radius": 1.6},
+		{"part": "arm", "from": "elbow.R", "to": "hand.R", "radius": 0.9},
+		{"part": "leg", "from": "hip.R", "to": "knee.R", "radius": 1.7},
+		{"part": "leg", "from": "knee.R", "to": "toe.R", "radius": 1.4}
+	]
+}

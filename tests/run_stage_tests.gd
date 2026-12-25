@@ -4,7 +4,7 @@ extends "res://tests/combat_base.gd"
 
 const Versus := preload("res://sim/versus.gd")
 const Cpu := preload("res://sim/cpu.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
 const STAGES := ["airstrip", "springs", "rooftop"]
 
 
@@ -224,7 +224,8 @@ func test_held_along() -> void:
 				both(throw)
 				var n := 0
 				while w.report.get("kind", "") != "hit" and n < 80:
-					both()
+					# Bruno's forward throw only lifts. He throws from there.
+					both(Pad.make(throw.sx / 80.0, throw.sy / 80.0, Pad.ATTACK) if f.state == "carry" and f.state_frame == 20 else null)
 					n += 1
 				if n >= 80:
 					wrong.append([i, "throw", f.state, g.state])

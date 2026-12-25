@@ -179,6 +179,8 @@ func _init(w, i: int, char_data: Dictionary) -> void:
 
 
 func respawn() -> void:
+	if holding >= 0:
+		_let_go()
 	let_go_of_ledge()
 	var spawns: Array = world.data.stage.spawns
 	var s: Array = spawns[index % spawns.size()]
@@ -226,11 +228,16 @@ func respawn() -> void:
 
 ## Who gets the credit if he is knocked out now, or -1 if it is his own doing.
 func owed_to() -> int:
+	if held_by >= 0:
+		return held_by
 	return hit_by if hit_age <= int(c.match_credit_frames) else -1
 
 
 ## Knocked out in a match: out of sight and out of reach, until the match brings him back over this spot.
 func leave_play(spot: Vector2) -> void:
+	if holding >= 0:
+		# Down there, not where he comes back.
+		_let_go()
 	_revive_at = spot
 	x = spot.x
 	y = spot.y + c.revive_drop
@@ -316,6 +323,14 @@ func value(v) -> float:
 				return special.helpless_lag if special.helpless_lag > 0 else c.airdodge_landing_frames
 			"jump_cancel_frame":
 				return move.get("jump_cancel_frame", move.iasa)
+			"carry_ready":
+				return lift().ready_frame
+			"carry_squat":
+				return lift().squat_frames
+			"carry_land":
+				return lift().land_frames
+			"carry_speed":
+				return lift().walk_speed
 		return a[v] if a.has(v) else c[v]
 	return v
 
@@ -353,7 +368,7 @@ func _set_state(next: String, start_frame: int) -> void:
 		held_by = -1
 		# Taken out of their hands. A throw goes on to its end by itself.
 		if holder.info().get("hold", false) and not holder.info().get("throw", false):
-			holder.change_state("grab_release", 0)
+			holder.change_state("grab_release" if holder.grounded else "fall", 0)
 	if next != "jumpsquat" and next != "jump":
 		hop_attack = false
 		rush_speed = 0.0
@@ -437,6 +452,16 @@ func _check(rule: String) -> String:
 		"pummel":
 			var pressed: bool = mini(pad.attack_age, pad.grab_age) <= _buffer()
 			return "pummel" if pressed and _choose("pummel") else ""
+		"carry_throw":
+			return "throw" if _choose_carry_throw() else ""
+		"air_carry_throw":
+			return "carry_throw" if _choose_carry_throw() else ""
+		"carry_jump":
+			return "carry_squat" if _take_jump() else ""
+		"carry_walk":
+			return "carry_walk" if pad.x != 0.0 else ""
+		"carry_stop":
+			return "carry" if pad.x == 0.0 else ""
 		"special":
 			return "attack" if _choose_special() else ""
 		"air_special":
@@ -638,8 +663,13 @@ func _enter(next: String, from: String) -> void:
 		invincible = int(c.revive_safe_frames)
 		jumps_used = 0 if next == "air_jump" else 1
 	match next:
-		"attack", "air_attack", "pummel", "throw", "air_throw", "getup_attack":
+		"attack", "air_attack", "pummel", "throw", "air_throw", "carry_throw", "getup_attack":
 			_start_move()
+		"carry_jump":
+			_taking_off = true
+			_leave_ground()
+			vy = lift().jump_speed
+			vx = clampf(vx + pad.x * lift().jump_stick_speed, -a.air_speed, a.air_speed)
 		"dash":
 			facing = signi(pad.raw.sx)
 			_speed_before_turn = vx if from == "dash" and vx * facing < 0.0 else 0.0
@@ -721,6 +751,8 @@ func _run_physics() -> void:
 			_apply_traction()
 		"walk":
 			_ground_accel(pad.x * a.walk_speed, a.walk_accel)
+		"carry_walk":
+			_walk_with_load()
 		"dash":
 			_dash_physics()
 		"run":
@@ -921,6 +953,9 @@ func _move_in_air() -> void:
 			_stand_on(hit)
 			if special.lands_running():
 				_set_state("attack", state_frame)
+			elif info().has("lands_on"):
+				# A throw begun in the air goes on over the floor.
+				_set_state(info().lands_on, state_frame)
 			elif state == "air_attack":
 				_land_aerial()
 			elif info().get("tech", false):
@@ -1387,7 +1422,7 @@ func _place_shapes() -> void:
 func hang_from_grip() -> void:
 	pose.update()
 	var holder = world.fighters[held_by]
-	var at := _collar()
+	var at := _hung_by(holder)
 	var to: Vector2 = holder.grip() - Vector2(at.x * facing, at.y)
 	to.y = maxf(to.y, (holder.y if holder.grounded else world.floor_under(to.x, holder.y)) + FOOT_REST - pose.lowest())
 	var pull: int = holder.duration() if holder.state == "catch" else holder.move.get("throw", {}).get("pull_frames", 0)
@@ -1397,6 +1432,20 @@ func hang_from_grip() -> void:
 	x = to.x
 	y = to.y
 	_place_shapes()
+
+
+## The part of the body that the holder's hand has, relative to the feet, for a character facing right: the collar,
+## or the middle of the back once he is lifted overhead. A throw may take him from one to the other: {"on_back": [from, to]}.
+func _hung_by(holder) -> Vector2:
+	var frames: Array = holder.move.get("throw", {}).get("on_back", [])
+	if state == "carried":
+		frames = [0, 0]
+	elif frames.is_empty():
+		return _collar()
+	var chest: Vector2 = pose.point("chest")
+	var up: Vector2 = chest - pose.point("hips")
+	var back: Vector2 = chest - up * c.back_middle - Vector2(up.y, -up.x).normalized() * c.back_depth
+	return back if holder.state_frame >= frames[1] else _collar().lerp(back, smoothstep(frames[0], frames[1], holder.state_frame))
 
 
 ## The front of the collar, relative to the feet, for a character facing right. Turns with the body.
@@ -1514,6 +1563,43 @@ func _choose_throw() -> bool:
 	return _choose("fthrow" if way.x * facing > 0.0 else "bthrow")
 
 
+## While carrying somebody the stick walks, so a throw takes a button as well: attack or grab, and the way to throw.
+## Without one it goes forward. The right stick throws by itself.
+func _choose_carry_throw() -> bool:
+	var way := Vector2(facing, 0)
+	if pad.c_age <= _buffer():
+		way = Vector2(pad.c_x, pad.c_y)
+	elif mini(pad.attack_age, pad.grab_age) > _buffer():
+		return false
+	elif pad.x != 0.0 or pad.y != 0.0:
+		way = Vector2(pad.x, pad.y)
+	var by: String = ("uthrow" if way.y > 0.0 else "dthrow") if absf(way.y) > absf(way.x) else ("fthrow" if way.x * facing > 0.0 else "bthrow")
+	return _choose(lift().throws[by])
+
+
+## How this fighter carries somebody about: the numbers in the throw that lifts them. Empty for whoever has none.
+func lift() -> Dictionary:
+	return character.moves.get("fthrow", {}).get("lift", {})
+
+
+## Over the head they go. Being hurt already makes this last longer too.
+func lift_up(victim) -> void:
+	change_state("carry", 0)
+	victim.change_state("carried", 0)
+	victim.hold_left = int(lift().hold_frames + lift().hold_per_percent * victim.percent)
+
+
+## Walks with somebody overhead. The stick has to point back for a moment before he turns, or there would be no time to throw that way.
+func _walk_with_load() -> void:
+	if pad.x * facing > 0.0:
+		_ground_accel(pad.x * lift().walk_speed, lift().walk_accel)
+		return
+	_apply_traction()
+	if pad.x != 0.0 and pad.x_timer >= int(lift().turn_frames):
+		facing = -facing
+		world.fighters[holding].facing = -facing
+
+
 ## Caught by another fighter. Being hurt already makes the hold last longer.
 func be_held(holder) -> void:
 	special.hurt()
@@ -1553,7 +1639,14 @@ func _let_go() -> void:
 	victim.held_by = -1
 	victim.kx = 0.0
 	victim.ky = 0.0
-	if surface >= 0 and victim.x >= world.surfaces[surface].left and victim.x <= world.surfaces[surface].right:
+	if not lift().is_empty() and victim.y > y + c.drop_height:
+		# From up there he drops, and if that is off the stage, it is this one's doing.
+		victim.hit_by = index
+		victim.hit_age = 0
+		victim.change_state("fall", 0)
+		victim.vx = facing * lift().escape_speed[0]
+		victim.vy = lift().escape_speed[1]
+	elif surface >= 0 and victim.x >= world.surfaces[surface].left and victim.x <= world.surfaces[surface].right:
 		victim._stand_on(surface)
 		victim.change_state("grab_release", 0)
 		victim.vx = facing * c.grab_release_speed
@@ -1565,8 +1658,16 @@ func _let_go() -> void:
 
 ## A held fighter broke free, or two grabs met. Pushes this one back.
 func release_grab() -> void:
-	change_state("grab_release", 0)
+	change_state("grab_release" if grounded else "fall", 0)
 	vx = -facing * c.grab_release_speed
+
+
+## Armor: the most knockback he shrugs off right now. 0 without any. {"armor": [{"active": [from, to], "holds": knockback}]} in a move.
+func armor() -> float:
+	for r in move.get("armor", []):
+		if state_frame >= r.active[0] and state_frame <= r.active[1]:
+			return r.holds
+	return 0.0
 
 
 ## The throw lets go here. The chest stays in place as the flying pose takes over.

@@ -496,6 +496,7 @@ const ROSTER := {
 	"halvard": {"weight": 87.0, "gravity": 0.085, "fall_speed": 2.2, "fast_fall_speed": 2.5, "run_speed": 1.8, "air_speed": 0.90},
 	"talon": {"weight": 104.0, "gravity": 0.13, "fall_speed": 2.9, "fast_fall_speed": 3.5, "run_speed": 2.3, "air_speed": 1.12},
 	"yuzu": {"weight": 90.0, "gravity": 0.12, "fall_speed": 2.13, "fast_fall_speed": 3.0, "run_speed": 1.8, "air_speed": 0.8},
+	"bruno": {"weight": 117.0, "gravity": 0.12, "fall_speed": 2.35, "fast_fall_speed": 2.95, "run_speed": 1.7, "air_speed": 0.95},
 }
 
 
@@ -508,7 +509,7 @@ func play_as(id: String) -> void:
 
 func test_roster() -> void:
 	var flak: Dictionary = GameData.load_character("flak")
-	check("the roster lists the four characters", w.data.settings.roster == ROSTER.keys(), w.data.settings.roster)
+	check("the roster lists the five characters", w.data.settings.roster == ROSTER.keys(), w.data.settings.roster)
 	for id in ROSTER:
 		play_as(id)
 		var missing := []
@@ -588,6 +589,8 @@ func test_animation_table() -> void:
 			var rule: Dictionary = w.data.animations[s]
 			# Only a fighter who can grab ever catches or holds anyone.
 			if w.data.states[s].get("hold", false) and not GameData.load_character(id).moves.has("grab"):
+				continue
+			if rule.clip.begins_with("carry") and not GameData.load_character(id).moves.fthrow.has("lift"):
 				continue
 			var clips := [rule.get("then", rule.clip), "fast_fall", "teeter"]
 			if rule.clip == "thrown":

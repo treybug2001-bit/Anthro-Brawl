@@ -507,7 +507,7 @@ def pose_points(rig, pose):
             b = bone + "." + s
             out[name + "." + s] = at(b, rig.head[b] + 0.7 * (rig.tail[b] - rig.head[b]), size[limb + s])
     for n, (bone, rest) in getattr(rig, "extra", {}).items():
-        out[n] = at(bone, rest, size["arm" + bone[-2:]])
+        out[n] = at(bone, rest, size.get("arm" + bone[-2:], 1.0))
     return [round(float(c), 2) for n in point_names(rig) for c in (out[n][0] * 10 * TOWARD_CAMERA, out[n][2] * 10)]
 
 

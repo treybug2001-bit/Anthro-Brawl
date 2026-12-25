@@ -65,7 +65,7 @@ func test_reach() -> void:
 		for target in CAST:
 			var hits := reach_of("yuzu", id, target)
 			check("%s on %s: no holes in its reach" % [id, target], hits.size() > 0 and hits[-1] - hits[0] + 1 == hits.size() and hits[0] <= 4, hits)
-			check("...reaches as far as a long leg should", hits[-1] >= 13 and hits[-1] <= 25, hits[-1])
+			check("...reaches as far as a long leg should", hits[-1] >= 13 and hits[-1] <= (28 if target == "bruno" else 25), hits[-1])
 
 
 func test_less_reach_than_the_sword() -> void:

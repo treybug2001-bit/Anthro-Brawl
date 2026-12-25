@@ -35,7 +35,7 @@ func _run() -> void:
 	book = GameData.load_json("res://data/lessons.json")
 	var parts := Array(OS.get_cmdline_user_args())
 	if parts.is_empty():
-		parts = ["flak", "halvard", "talon", "yuzu", "words", "game"]
+		parts = ["flak", "halvard", "talon", "yuzu", "bruno", "words", "game"]
 	for part in parts:
 		match part:
 			"words":
@@ -143,6 +143,10 @@ func _shows(who: String) -> void:
 ## Steps that ask for the same thing several times, done by the player, again and again.
 func _whole(who: String) -> void:
 	for spot in [["moving", 0], ["moving", 3], ["hops", 0], ["hops", 1], ["back", 0], ["back", 1], ["back", 2], ["guard", 1], ["guard", 2], ["alive", 0], ["alive", 1], ["combo", 0], ["combo", 1]]:
+		start(spot[0], who)
+		if spot[1] >= l.steps().size() or l.steps()[spot[1]].goal.get("different", false):
+			# Left out for whoever lacks the move it needs.
+			continue
 		start(spot[0], who, spot[1])
 		var need: int = l.times()
 		for i in need + 1:

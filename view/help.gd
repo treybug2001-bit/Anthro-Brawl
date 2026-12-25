@@ -65,6 +65,12 @@ const PAGES := [
 		["{up} + {special}", "Vanish", "{move} picks the way just as he disappears"],
 		["{down} + {special}", "Bouncing Fish", "{attack} kicks sooner. After a hit, {attack} again"],
 	]},
+	{"name": "BRUNO", "id": "bruno", "rows": [
+		["{grab},   {side}", "Lift", "Forward lifts them over his head. Walk, jump and turn around with them"],
+		["{move} + {attack}", "Throw from there", "The way you push. {attack} alone throws forward"],
+		["{jump},   {down} + {attack}", "Boot slam", "Drives them down. So does the end of his chop, {side} + {attack} in the air"],
+		["", "Armor", "His smashes and his dash attack go right through weaker hits"],
+	]},
 	{"name": "TRAINING", "wide": 330.0, "step": 31.0, "rows": [
 		["{menu}", "{=Escape}", "Menu", "Pause, options, and back to the fighters"],
 		["{pause+}", "Freeze", "Stops time"],

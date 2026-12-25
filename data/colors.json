@@ -115,5 +115,40 @@
 			"NAVY": "#e3e8ee", "NAVY_D": "#9dabbd", "SLATE": "#a9bdd2", "STITCH": "#6b8fb5",
 			"PLATE": "#2b2e38", "PLATE_E": "#8f9ab0", "CORD": "#4aa3dd", "RUB": "#6d778c",
 			"STRAP": "#2b2e38", "BELT_T": "#8f9ab0", "BRASS": "#c3cad4", "WOOD": "#3a4356"}}
+	],
+	"bruno": [
+		{"id": "classic", "name": "Classic", "chips": ["#128a93", "#f2b52e", "#96542f"]},
+		{"id": "jungle", "name": "Jungle King", "chips": ["#c3261d", "#f6cb34", "#5b2f19"], "eyes": {"iris": "#5a3518"}, "paint": {
+			"FUR": "#5b2f19", "DARK": "#2c160d", "PALE": "#d3965c", "HIDE": "#3a2a26", "MANE": "#3a1c0f",
+			"HORN": "#e9d3a4", "HORN_D": "#5a3a22",
+			"MASK": "#c3261d", "MASK_D": "#6d110d", "FLAME": "#f6cb34", "TRIM": "#fbe9b0",
+			"TRUNK": "#c3261d", "TRUNK_D": "#6d110d", "STAR": "#f6cb34", "THREAD": "#f3a08a",
+			"BOOT": "#a8713f", "BOOT_D": "#64401f", "LACE": "#f6cb34", "BOOT_T": "#5c3a1c", "RUB": "#d2a06a",
+			"PAD": "#4a2b19", "PAD_E": "#a87848", "STRAP": "#3a2213", "GEM": "#c3261d",
+			"TAPE": "#e3cf9f", "TAPE_D": "#96794a", "DIRT": "#6b4a26"}},
+		{"id": "fire", "name": "Fire King", "chips": ["#2f7f3f", "#e2511f", "#dba23a"], "eyes": {"iris": "#c3281c"}, "paint": {
+			"FUR": "#d39a35", "DARK": "#7f5418", "PALE": "#f5e2ae", "HIDE": "#5b4a30", "NAIL": "#efe6cf", "MANE": "#d8431a",
+			"HORN": "#f7f1e0", "HORN_D": "#a58d63",
+			"MASK": "#2f7f3f", "MASK_D": "#164222", "FLAME": "#e2511f", "TRIM": "#f3e7bd",
+			"TRUNK": "#2f7f3f", "TRUNK_D": "#164222", "STAR": "#f3e7bd", "THREAD": "#a5d99a",
+			"BOOT": "#e9d38e", "BOOT_D": "#a07f3a", "LACE": "#e2511f", "BOOT_T": "#9c7a35", "RUB": "#f6ebc4",
+			"PAD": "#1d1d20", "PAD_E": "#d9d4c6", "STRAP": "#1d1d20", "STRAP_T": "#d9d4c6", "GOLD": "#d8d2c0", "GEM": "#e2511f",
+			"TAPE": "#33333a", "TAPE_D": "#141418", "DIRT": "#5b5b66"}},
+		{"id": "villain", "name": "Midnight Villain", "chips": ["#1c1b24", "#8d2fd0", "#c9ced8"], "eyes": {"iris": "#c22ae0"}, "paint": {
+			"FUR": "#4b4754", "DARK": "#1f1c26", "PALE": "#9a93a6", "HIDE": "#2c2932", "MANE": "#15131a",
+			"HORN": "#5d5866", "HORN_D": "#17151c",
+			"MASK": "#1c1b24", "MASK_D": "#08080c", "FLAME": "#8d2fd0", "TRIM": "#c9ced8",
+			"TRUNK": "#1c1b24", "TRUNK_D": "#08080c", "STAR": "#a94df0", "THREAD": "#8d6fb8",
+			"BOOT": "#25242e", "BOOT_D": "#0f0e14", "SOLE": "#8d2fd0", "LACE": "#c9ced8", "BOOT_T": "#7d59a8", "RUB": "#5e5a6e",
+			"PAD": "#8d2fd0", "PAD_E": "#d9b0ff", "STRAP": "#121118", "STRAP_T": "#8d2fd0", "GOLD": "#c4cad6", "GEM": "#a02af0",
+			"TAPE": "#5f2a8c", "TAPE_D": "#33124f", "DIRT": "#2a1540"}},
+		{"id": "rose", "name": "Crowd Favorite", "chips": ["#de3a7c", "#fbf6ee", "#e3cfb8"], "eyes": {"iris": "#3f8ad0"}, "paint": {
+			"FUR": "#e3cfb8", "DARK": "#a88468", "PALE": "#fbf3e6", "HIDE": "#d99a94", "NAIL": "#7a5a50", "MANE": "#c99a5a",
+			"HORN": "#f8f0dc", "HORN_D": "#b99a72",
+			"MASK": "#de3a7c", "MASK_D": "#8a1748", "FLAME": "#fbf6ee", "TRIM": "#ffd34d",
+			"TRUNK": "#de3a7c", "TRUNK_D": "#8a1748", "STAR": "#fbf6ee", "THREAD": "#ffb0d0",
+			"BOOT": "#fbf6ee", "BOOT_D": "#c9a9b6", "SOLE": "#de3a7c", "LACE": "#de3a7c", "BOOT_T": "#e79abb", "RUB": "#ecd6de",
+			"PAD": "#fbf6ee", "PAD_E": "#de3a7c", "STRAP": "#7a2348", "STRAP_T": "#ffb0d0", "GEM": "#3f8ad0",
+			"TAPE": "#fbd3e2", "TAPE_D": "#cf7f9f", "DIRT": "#d38fae"}}
 	]
 }

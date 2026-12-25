@@ -91,8 +91,10 @@ func _init(w, everything: Dictionary, which: String) -> void:
 
 # --- Reading the file ---
 
+## A step that needs a move he does not have is left out: {"needs": "uspecial"}.
 func steps() -> Array:
-	return _mine(book.lessons[id].steps)
+	var moves: Dictionary = world.fighters[0].character.moves
+	return _mine(book.lessons[id].steps).filter(func(s): return not s.has("needs") or moves.has(s.needs))
 
 
 func step() -> Dictionary:

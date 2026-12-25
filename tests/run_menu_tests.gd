@@ -101,7 +101,7 @@ func _portraits() -> void:
 		widest = minf(widest, _turned(p._live[0], "jaw"))
 	check("...until he shows off", widest < 14.0, widest)
 	p.rest()
-	for id in ["flak", "halvard", "yuzu", "talon"]:
+	for id in ["flak", "halvard", "yuzu", "talon", "bruno"]:
 		p.card(1, id, p._live[0].face)
 		var set_: Dictionary = p._cards[1]
 		var s: Skeleton3D = set_.holder.get_child(0).find_children("*", "Skeleton3D", true, false)[0]
@@ -291,11 +291,11 @@ func _quick_taps() -> void:
 	check("two of them count twice", m.picks[0].id == roster[(at + 3) % roster.size()], [roster[at], m.picks[0].id])
 	tap.call(KEY_RIGHT, [true])
 	m._process(0.8)
-	check("a press that is still held counts once, however long the picture takes", m.picks[0].id == roster[at], [roster[at], m.picks[0].id])
+	check("a press that is still held counts once, however long the picture takes", m.picks[0].id == roster[(at + 4) % roster.size()], [roster[at], m.picks[0].id])
 	await frames(20)
 	tap.call(KEY_RIGHT, [false])
 	await frames(2)
-	check("...and then again and again", m.picks[0].id != roster[at], [roster[at], m.picks[0].id])
+	check("...and then again and again", m.picks[0].id != roster[(at + 4) % roster.size()], [roster[at], m.picks[0].id])
 
 
 func _training() -> void:

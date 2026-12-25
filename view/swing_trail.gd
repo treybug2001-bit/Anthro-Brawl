@@ -6,7 +6,7 @@ extends MeshInstance3D
 const KEEP := 7
 const SMOOTH := 4
 ## The inner edge of the ribbon follows the next joint up the limb, or the middle of a blade.
-const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand"}
+const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand", "horns": "skull"}
 ## A sword cuts a dark purple swath that gets lighter toward the point. Across the ribbon, from hilt to point: [place, colour].
 const SWORD := [[0.0, Color(0.10, 0.0, 0.26, 0.0)], [0.22, Color(0.12, 0.0, 0.32, 0.90)], [0.66, Color(0.20, 0.0, 0.48, 0.96)], [0.90, Color(0.50, 0.20, 0.88, 0.97)], [1.0, Color(0.88, 0.72, 1.0, 1.0)]]
 ## Three claws leave three bright scratches with a haze between them, in a pinker violet than the sword.
@@ -45,7 +45,7 @@ func _material(blend: BaseMaterial3D.BlendMode, srgb: bool) -> StandardMaterial3
 func tick() -> void:
 	if fighter.hitlag > 0 and fighter.pose.updated != fighter.world.frame:
 		return
-	if not fighter.state in ["attack", "air_attack", "pummel", "throw", "air_throw"]:
+	if not fighter.state in ["attack", "air_attack", "pummel", "throw", "air_throw", "carry_throw"]:
 		# Landing or getting hit ends the swing at once.
 		forget()
 		return

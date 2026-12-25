@@ -22,7 +22,7 @@
 		"sample": {"strong": [0.70, 0], "weak": [0.60, 0], "frames": [16, 0]}
 	},
 	"states": {
-		"shield_break": "shield_break", "catch": "grab", "held": "grabbed", "pummel": "pummel", "held_hit": "pummeled", "knockdown": "knockdown", "ledge_catch": "ledge",
+		"shield_break": "shield_break", "catch": "grab", "held": "grabbed", "carried": "grabbed", "carry_land": "knockdown", "pummel": "pummel", "held_hit": "pummeled", "knockdown": "knockdown", "ledge_catch": "ledge",
 		"tech": "tech", "tech_forward": "tech", "tech_back": "tech", "wall_tech": "tech", "wall_tech_jump": "tech", "ceiling_tech": "tech"
 	}
 }

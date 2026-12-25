@@ -12,7 +12,7 @@ const Face := preload("res://view/face.gd")
 const FRAME := 1.0 / 60.0
 ## The model turns this far toward the camera, so faces stay visible.
 const TOWARD_CAMERA := 27.0
-const LOOPS := ["idle", "walk", "run", "crouch", "fall", "fast_fall", "helpless", "shield", "teeter", "ledge_hang", "tumble", "down", "dizzy", "hold", "held"]
+const LOOPS := ["idle", "walk", "run", "crouch", "fall", "fast_fall", "helpless", "shield", "teeter", "ledge_hang", "tumble", "down", "dizzy", "hold", "held", "carry_stand", "carry_walk", "carry_fall", "carried"]
 ## The shield goes from the first colour to the second as it wears down.
 const SHIELD_FULL := Color(0.35, 0.68, 1.0)
 const SHIELD_WORN := Color(1.0, 0.24, 0.16)

@@ -5,7 +5,7 @@ extends "res://tests/combat_base.gd"
 const FighterView := preload("res://view/fighter_view.gd")
 const Face := preload("res://view/face.gd")
 const Wear := preload("res://view/skin.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
 const G := Pad.GRAB
 const FACE_BONES := ["jaw", "lid_up.L", "lid_up.R", "lid_low.L", "lid_low.R", "brow.L", "brow.R"]
 const HURTS := ["wince", "pain", "dread"]

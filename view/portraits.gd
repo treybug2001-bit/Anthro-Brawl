@@ -10,7 +10,7 @@ const MOST := 4
 const HEAD_SIZE := Vector2i(160, 160)
 const BODY_SIZE := Vector2i(560, 620)
 ## Played once when a fighter is picked, and when he has won.
-const SHOW := {"flak": "uspecial", "halvard": "nspecial_cut", "talon": "usmash", "yuzu": "fsmash"}
+const SHOW := {"flak": "uspecial", "halvard": "nspecial_cut", "talon": "usmash", "yuzu": "fsmash", "bruno": "flex"}
 
 var main
 ## {fighter id: texture}, each in his own colours.

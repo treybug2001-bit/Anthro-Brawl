@@ -85,7 +85,7 @@ func _speed(play: String, rule: Dictionary) -> float:
 		"stun":
 			return length(clip) / maxf(fighter.hitstun_total, 1.0)
 		"pace":
-			return clampf(absf(fighter.vx) / maxf(fighter.a[rule.speed], 0.01), 0.35, 1.6)
+			return clampf(absf(fighter.vx) / maxf(fighter.value(rule.speed), 0.01), 0.35, 1.6)
 	return 1.0
 
 

@@ -32,8 +32,10 @@ func test_reach() -> void:
 			check("...reaches as far as a sword should", hits[-1] >= 17 and hits[-1] <= 30, hits[-1])
 			# Yuzu stands low with both arms spread, so the rising up tilt meets a hand of his a little sooner.
 			# Flak's open palm, held out ahead of him, does the same.
-			var most := 16 if target == "yuzu" and id == "utilt" else (14 if target == "yuzu" or (target == "flak" and id == "utilt") else 12)
-			check("...the tip of %s on %s is at the far end only" % [id, target], tips.size() >= 2 and tips[-1] == hits[-1] and tips[0] >= 9 and tips.size() <= most, tips)
+			# Bruno is tall, and holds both hands far out in front of him, where the blade of the forward smash comes down first.
+			var least := 1 if target == "bruno" and id == "fsmash" else 2
+			var most := 16 if target in ["yuzu", "bruno"] and id == "utilt" else (14 if target == "yuzu" or (target == "flak" and id == "utilt") else 12)
+			check("...the tip of %s on %s is at the far end only" % [id, target], tips.size() >= least and tips[-1] == hits[-1] and tips[0] >= 9 and tips.size() <= most, tips)
 
 
 func test_reaches_further_than_flak() -> void:

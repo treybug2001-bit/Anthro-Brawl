@@ -77,6 +77,8 @@ func _feel_event(e: Dictionary) -> void:
 			_feel(e.victim, "blocked", e.damage)
 		"counter":
 			_feel(e.fighter, "counter")
+		"armor":
+			_feel(e.victim, "blocked", e.damage)
 		"clash":
 			if not e.get("small", false):
 				for i in e.fighters:

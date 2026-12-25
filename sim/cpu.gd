@@ -246,6 +246,8 @@ func _choose(w, f, q, seen: Dictionary):
 		return Pad.make(_way(-f.x) if f.state_frame > 50 + _rng.randi() % 60 else 0.0, 0)
 	if f.ledge >= 0:
 		return _on_ledge(f, seen)
+	if f.info().get("carry", false):
+		return _carrying(f, w.fighters[f.holding] if f.holding >= 0 else q)
 	if f.state in ["hold", "catch", "pummel"]:
 		return _holding(f, w.fighters[f.holding] if f.holding >= 0 else q)
 	if not f.grounded and (absf(f.x) > _edge + 0.5 or f.y < -1.0):
@@ -298,10 +300,26 @@ func _holding(f, q):
 		return Pad.new()
 	if q.percent > 35.0 and _judge("pummel %d" % f.state_count, 0.35):
 		return Pad.make(0, 0, Pad.GRAB)
+	if not f.lift().is_empty() and _judge("lift %d" % f.state_count, 0.55):
+		return Pad.make(f.facing, 0)
 	# Out over the nearer edge once it might not come back, up or down before that.
 	if q.percent > 70.0 or _judge("out %d" % f.state_count, 0.35):
 		return Pad.make(_way(f.x), 0)
 	return Pad.make(0, 1.0 if _rng.randf() < 0.5 else -1.0)
+
+
+## With somebody over his head: takes them toward the nearer edge and throws them off it, or throws at once what is
+## still too light to stay out there. Never lets them struggle free if he can help it.
+func _carrying(f, q):
+	if f.state_frame < 5 and f.state == "carry":
+		return Pad.new()
+	var out: int = 1 if f.x >= 0.0 else -1
+	var press: int = Pad.ATTACK if _last.buttons & Pad.ATTACK == 0 else 0
+	if q.percent < 60.0 and _judge("carry %d" % q.state_count, 0.5):
+		return Pad.make(0, 1.0 if q.percent > 20.0 else -1.0, press)
+	if absf(f.x) > _edge - 14.0 or q.hold_left < 24:
+		return Pad.make(out, 0, press if f.facing == out else 0)
+	return Pad.make(out, 0)
 
 
 # --- Coming back ---

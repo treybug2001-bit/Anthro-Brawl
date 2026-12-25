@@ -1779,7 +1779,7 @@ func _draw_results() -> void:
 	var col: Color = Style.PLAYER[r.winner]
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.46, 0), Vector2(size.x * 0.34, size.y), Vector2(0, size.y)]), Color(col.darkened(0.62), 0.85))
 	var tall := size.y * 0.98
-	draw_texture_rect(main.portraits.live(0, side.id, main.colors[r.winner]), Rect2(size.x * 0.20 - tall * 0.45, size.y * 0.05, tall * 0.9, tall), false)
+	draw_texture_rect(main.portraits.live(0, side.id, main.colors[r.winner]), Rect2(size.x * 0.215 - tall * 0.45, size.y * 0.05, tall * 0.9, tall), false)
 	var left := size.x * 0.44
 	var set_over: bool = _needed() > 1 and main.wins.max() >= _needed()
 	Style.write(self, Vector2(left, 96), side.name.to_upper(), 56, Color.WHITE, 0.0, 10)

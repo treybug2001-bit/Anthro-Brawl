@@ -9,9 +9,9 @@ const Keeper := preload("res://sim/keeper.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const A := Pad.ATTACK; const J := Pad.JUMP_X; const G := Pad.GRAB; const B := Pad.SPECIAL
 const TILTS := {"jab": [0.0, 0.0, 0, 0, A], "ftilt": [0.55, 0.0, 0, 0, A], "utilt": [0.0, 0.58, 0, 0, A], "dtilt": [0.0, -0.58, 0, 0, A], "usmash": [0.0, 0.0, 0, 1, 0], "dsmash": [0.0, 0.0, 0, -1, 0], "fsmash": [0.0, 0.0, 1, 0, 0]}
-const THROWS := {"uthrow": [0, 1], "dthrow": [0, -1], "fthrow": [1, 0], "bthrow": [-1, 0]}
+const THROWS := {"uthrow": [0, 1], "dthrow": [0, -1], "fthrow": [1, 0], "bthrow": [-1, 0], "cuthrow": [0, 1], "cdthrow": [0, -1], "cfthrow": [1, 0], "cbthrow": [-1, 0]}
 const AERIALS := {"nair": [0.0, 0.0, 0, 0, A], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0]}
-const SPECIALS := {"flak": ["shine", "sspecial"], "halvard": ["sspecial"], "talon": ["sspecial", "dspecial"], "yuzu": ["sspecial", "dspecial"]}
+const SPECIALS := {"flak": ["shine", "sspecial"], "halvard": ["sspecial"], "talon": ["sspecial", "dspecial"], "yuzu": ["sspecial", "dspecial"]}  # Bruno has none yet
 const AIR_B := {"nspecial": [0.0, 0.0, 0, 0, B], "sspecial": [1.0, 0.0, 0, 0, B], "dspecial": [0.0, -1.0, 0, 0, B], "uspecial": [0.0, 1.0, 0, 0, B]}
 const PLANS := ["stay", "dash", "walk", "short", "full", "turn_short", "double"]
 
@@ -153,7 +153,8 @@ func open(s: String, spot: Array, pc: float, di: int) -> Dictionary:
 		if s == "dash_attack": p = Pad.make(1, 0, A if t == lead else 0) if t <= lead else Pad.new()
 		elif t == 0: p = press
 		elif s in AERIALS and s != "uair" and t > 1: p = Pad.make(0, -1)
-		elif s in THROWS and f.state == "hold" and f.state_frame > 2: p = Pad.make(THROWS[s][0], THROWS[s][1])
+		elif s in THROWS and f.state == "hold" and f.state_frame > 2: p = Pad.make(1, 0) if s.begins_with("c") else Pad.make(THROWS[s][0], THROWS[s][1])
+		elif s in THROWS and f.state == "carry" and f.state_frame > 5: p = Pad.make(THROWS[s][0], THROWS[s][1], A)
 		elif s == "sspecial" and who == "yuzu" and f.move_id == "sspecial": p = Pad.make(0, 0, B)
 		var q = Pad.make(di, 0) if g.hitlag == 1 and di != 0 else Pad.new()
 		if not hit.is_empty(): before = kept.save()
@@ -253,7 +254,9 @@ func reachable(path: Array, k: int) -> Array:
 	var on: bool = f.grounded
 	var known: Dictionary = ground if on else air
 	if on and f.state in ["dash", "run"]:
-		known = {"dash_attack": {"first": 5, "last": 12, "reach": Rect2(-5, -2, 40, 30)}, "usmash": ground.usmash, "fsmash": ground.fsmash, "grab": ground.grab, "sspecial": ground.sspecial, "uspecial": ground.get("uspecial", ground.sspecial)}
+		known = {"dash_attack": {"first": 5, "last": 12, "reach": Rect2(-5, -2, 40, 30)}, "usmash": ground.usmash, "fsmash": ground.fsmash, "grab": ground.grab, "sspecial": ground.get("sspecial", {}), "uspecial": ground.get("uspecial", ground.get("sspecial", {}))}
+		for id in ["sspecial", "uspecial"]:
+			if not chars[who].moves.has(id): known.erase(id)
 		if ground.has("dspecial"): known.dspecial = ground.dspecial
 	for id in known:
 		var m: Dictionary = known[id]

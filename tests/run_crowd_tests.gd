@@ -293,6 +293,59 @@ func test_hitting_the_one_who_is_held() -> void:
 	check("...and the hands are empty again", all[0].state == "wait", all[0].state)
 
 
+## Bruno has the second one over his head, and the third gets at one of them.
+func carry() -> bool:
+	start(["bruno", "halvard", "talon"])
+	stand(all[2], -60.0)
+	stand(all[0], 0.0)
+	stand(all[1], 8.0, -1)
+	run()
+	run(1, [Pad.make(0, 0, Pad.GRAB)])
+	wait_for(func(): return all[0].state == "hold", 40)
+	run(1, [Pad.make(1, 0)])
+	return wait_for(func(): return all[0].state == "carry" and all[0].state_frame > 6, 40)
+
+
+func test_hitting_the_one_who_carries() -> void:
+	check("one carries another", carry() and all[1].state == "carried", [all[0].state, all[1].state])
+	stand(all[2], all[0].x - 13.0)
+	run(1, [null, null, Pad.make(0, 0, HIT)])
+	check("a third one hits him from behind", wait_for(func(): return all[0].hit_by == 2, 12), all[0].state)
+	check("...and the other falls out of his hands", all[1].held_by < 0 and all[0].holding < 0 and all[1].state == "fall" and all[1].y > 5.0, [all[1].state, all[1].y])
+	run(70)
+	check("...and can go on", all[1].state == "wait", all[1].state)
+
+
+func test_hitting_the_one_who_is_carried() -> void:
+	carry()
+	stand(all[2], all[0].x - 12.0)
+	run(1, [null, null, Pad.make(0, 1, HIT)])
+	check("a third one reaches up to the one overhead", wait_for(func(): return all[1].hit_by == 2 or all[0].hit_by == 2, 30), [all[1].state, all[1].hit_by])
+	check("...and nobody is left holding nobody", all[1].held_by < 0 and all[0].holding < 0, [all[0].state, all[1].state])
+	run(120)
+	check("...and all can go on", all.all(func(q): return q.held_by < 0 and q.holding < 0 and q.state in ["wait", "down", "getup"]), all.map(func(q): return q.state))
+
+
+## He walks off with him, and never lets go.
+func test_going_down_together() -> void:
+	carry()
+	all[1].percent = 300.0
+	all[1].hold_left = 900
+	all[0].x = w.surfaces[0].right - 4.0
+	var gone := {}
+	for i in 400:
+		run(1, [Pad.make(1, 0)])
+		for e in w.events:
+			if e.type == "ko":
+				gone[e.victim] = e.by
+		if gone.size() == 2:
+			break
+	check("both are out", gone.size() == 2, gone)
+	check("...and the one who was carried owes it to him", gone.get(1) == 0, gone)
+	run(200)
+	check("...and both come back", all[0].held_by < 0 and all[0].holding < 0 and all[1].held_by < 0 and not all[0].state in ["gone", "carry_air"] and not all[1].state in ["gone", "carried"], [all[0].state, all[1].state])
+
+
 func test_a_throw_goes_on() -> void:
 	for victim in [0, 1]:
 		hold()
@@ -351,6 +404,8 @@ func test_random_inputs() -> void:
 	for n in 6:
 		var stage: String = ["airstrip", "springs", "rooftop"][n % 3]
 		var ids := IDS if n % 2 == 0 else [IDS[n % 4], IDS[(n + 1) % 4], IDS[n % 4]]
+		if n in [2, 5]:
+			ids = [["bruno", "talon", "flak", "bruno"], ["halvard", "bruno", "yuzu"]][n % 2]
 		var ends := []
 		for turn in 2:
 			start(ids, {"stocks": 2, "minutes": 1}, stage)

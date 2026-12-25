@@ -124,7 +124,7 @@ func feel(f) -> Array:
 		return ["wince", 1.25 if hard else 0.8]
 	if state in ["hurt_ground", "hurt_air"] and f.hitstun <= 0 and _hurt_left <= 0:
 		state = "fall"
-	if f.move_id != "" and state in ["attack", "air_attack", "throw", "air_throw", "pummel", "getup_attack"]:
+	if f.move_id != "" and state in ["attack", "air_attack", "throw", "air_throw", "carry_throw", "pummel", "getup_attack"]:
 		return _while_attacking(f)
 	if _hurt_left > 0:
 		_hurt_left -= 1

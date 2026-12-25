@@ -1,7 +1,7 @@
 extends "res://tests/combat_base.gd"
 ## What every full moveset must pass, whoever it belongs to, and helpers for testing one.
 
-const CAST := ["flak", "halvard", "talon", "yuzu"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
 const G := Pad.GRAB
 const AERIALS := ["nair", "fair", "bair", "uair", "dair"]
 const THROWS := [["fthrow", 1, 0], ["bthrow", -1, 0], ["uthrow", 0, 1], ["dthrow", 0, -1]]
@@ -171,9 +171,12 @@ func test_grab() -> void:
 			least = minf(least, g.y + g.pose.lowest())
 			check_quiet("%s hangs from his left hand" % target, f.grip().distance_to(g.collar()) < 6.0, f.grip().distance_to(g.collar()))
 		check("...above the floor", least > 0.5, least)
+		var blow: Dictionary = f.character.moves.pummel.pummel
 		both(Pad.make(0, 0, A))
-		both(null, null, 5)
-		check("...and the pummel does 3 damage on frame 6", near(g.percent, 3.0) and g.state == "held_hit", [g.percent, g.state])
+		both(null, null, int(blow.frame) - 2)
+		var before: float = g.percent
+		both()
+		check("...and the pummel hurts on its frame", before == 0.0 and near(g.percent, blow.damage) and g.state == "held_hit", [before, g.percent, g.state])
 	versus(8.0)
 	g._set_state("shield", 0)
 	g.shield_lasts = true
@@ -184,6 +187,9 @@ func test_grab() -> void:
 func test_throws() -> void:
 	for side in [1, -1]:
 		for t in THROWS:
+			if f.character.moves[t[0]].has("lift"):
+				# Nobody is thrown by this one: they are carried.
+				continue
 			for target in CAST:
 				hold(target, 0.0, side)
 				both(Pad.make(t[1] * side, t[2]))

@@ -112,7 +112,10 @@
 		"grab_release_frames": 30,
 		"grab_release_speed": 1.1,
 		"throw_stick": 0.5,
-		"collar_height": 0.75
+		"collar_height": 0.75,
+		"back_middle": 0.35,
+		"back_depth": 2.2,
+		"drop_height": 5.0
 	},
 	"Techs": {
 		"tech_window_frames": 20,

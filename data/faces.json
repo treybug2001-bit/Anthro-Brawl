@@ -26,7 +26,7 @@
 		"jumpsquat": "windup", "jump": "leap", "air_jump": "leap", "fall": "focus", "landing": "focus", "landing_special": "guard", "landing_attack": "focus", "platform_drop": "focus", "air_dodge": "guard", "helpless": "worry",
 		"ledge_catch": "strain", "ledge_hang": "strain", "ledge_climb": "windup", "ledge_roll": "guard", "ledge_jump": "leap",
 		"shield_on": "guard", "shield": "guard", "shield_off": "guard", "shield_stun": "strain", "shield_break": "dread", "dizzy": "dizzy",
-		"catch": "windup", "hold": "grip", "held": "dread", "held_hit": "wince", "thrown": "pain", "grab_release": "worry", "clash": "strain",
+		"catch": "windup", "hold": "grip", "carry": "strain", "carry_walk": "strain", "carry_squat": "strain", "carry_jump": "strain", "carry_air": "strain", "carry_land": "strain", "carry_throw": "strike", "carried": "dread", "held": "dread", "held_hit": "wince", "thrown": "pain", "grab_release": "worry", "clash": "strain",
 		"hurt_ground": "wince", "hurt_air": "wince", "launched": "pain", "tumble": "pain", "tech": "guard", "tech_forward": "guard", "tech_back": "guard", "wall_tech": "guard", "wall_tech_jump": "leap", "ceiling_tech": "guard",
 		"knockdown": "wince", "down": "out", "getup": "weary", "getup_forward": "guard", "getup_back": "guard", "getup_attack": "strike", "revive": "calm"
 	},
@@ -56,6 +56,13 @@
 			"moods": {
 				"_about": "A ninja fights in silence. His mouth stays under the bandage until something really hurts.",
 				"calm": {"open": 30}, "focus": {"open": 25, "low": 20}, "rush": {"jaw": 0}, "strike": {"jaw": 7, "open": 24, "low": 14}, "roar": {"jaw": 20, "open": 28}, "grin": {"jaw": 3, "open": 16, "low": 8}
+			}
+		},
+		"bruno": {
+			"portrait": "grin", "iris": "#a5561c", "iris_size": 0.66, "brow_step": 0.013,
+			"moods": {
+				"_about": "He plays to the crowd: everything is louder, and he grins while he holds on.",
+				"grip": {"smile": 0.8, "wide": 0.9}, "grin": {"jaw": 8}, "strike": {"jaw": 20}, "roar": {"jaw": 28}
 			}
 		}
 	}

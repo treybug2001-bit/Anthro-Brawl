@@ -189,6 +189,9 @@ func _hit_lines(r: Dictionary) -> Array:
 		["tech", _tech_words(r)],
 		["advantage", _advantage()],
 	]
+	if r.has("armor"):
+		rows[1] = ["knockback", "%.1f, shrugged off" % r.armor]
+		return [rows, "ARMOR", HOT]
 	if r.combo:
 		return [rows, "TRUE COMBO  %d hits, %.1f%%" % [r.hits, r.total], GOOD]
 	if r.chased:

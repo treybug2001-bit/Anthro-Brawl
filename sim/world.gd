@@ -396,6 +396,13 @@ func _land_hit(hit: Dictionary) -> void:
 		var way: Vector2 = pull.to - Vector2(victim.x, victim.y)
 		side = -side if way.x * side < 0.0 else side
 		angle = rad_to_deg(Vector2(absf(way.x), way.y).angle())
+	if pull.is_empty() and kb < victim.armor():
+		# It hurts, and both freeze, but he goes on with what he was doing.
+		victim.hitlag = maxi(victim.hitlag, freeze)
+		events.append({"type": "armor", "x": hit.spot.x, "y": hit.spot.y, "damage": hit.damage, "victim": victim.index})
+		_start_report(hit, 0.0, angle, freeze, victim.open_frames, false)
+		report.armor = kb
+		return
 	var late: int = victim.open_frames
 	var chased: bool = victim.info().get("floored", false)
 	if (far or victim.hit_by != attacker.index) and not victim.pending_launch.is_empty() and victim.pending_launch.knockback > kb:
@@ -540,7 +547,10 @@ func _run_holds(frozen: Array) -> void:
 		var victim = fighters[f.holding]
 		if f.info().get("throw", false):
 			if f.state_frame >= f.move.throw.frame:
-				_release_throw(f, victim)
+				if f.move.has("lift"):
+					f.lift_up(victim)
+				else:
+					_release_throw(f, victim)
 		elif victim.hold_left <= 0:
 			f.release_grab()
 			f.update_shapes()
@@ -714,6 +724,8 @@ func _dummy_pad(p):
 		if dummy.state == "hold" and dummy.state_frame >= DUMMY_HOLD:
 			var way: Vector2 = DUMMY_THROWS.get(training.attack, Vector2.ZERO)
 			return Pad.make(way.x * dummy.facing, way.y, Pad.GRAB if way == Vector2.ZERO else 0)
+		if dummy.state == "carry" and dummy.state_frame >= DUMMY_HOLD:
+			return Pad.make(0, 0, Pad.ATTACK)
 		var toward: int = 1 if fighters[0].x >= dummy.x else -1
 		if dummy.state == "turn" or (dummy.facing != toward and dummy.state in ["wait", "squat", "crouch", "squat_rise"]):
 			return Pad.make(0.4 * toward, 0)

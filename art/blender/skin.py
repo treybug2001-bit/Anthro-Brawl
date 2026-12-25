@@ -17,7 +17,7 @@ GAP = 3.0           # pixels between islands
 SHADOW = 0.20       # how far away a neighbour still darkens a place, in tens of game units
 DARK = np.array([0.30, 0.25, 0.33])
 # Shapes that swap places. None of them may darken another.
-SWAPS = ("Glovefist", "Glovepalm", "Pistol")
+SWAPS = ("Glovefist", "Glovepalm", "Pistol", "Handfist", "Handpalm")
 
 PARTS = []
 # The stage keeps its colours on the mesh. Only fighters are painted.

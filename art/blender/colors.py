@@ -1,6 +1,6 @@
 """Paints a fighter's other colours. data/colors.json says which colours of <fighter>.py change in each set.
 
-  blender -b --factory-startup --python colors.py -- <flak|halvard|talon|yuzu> <id of the set, or "all">
+  blender -b --factory-startup --python colors.py -- <flak|halvard|talon|yuzu|bruno> <id of the set, or "all">
 
 Writes models/<fighter>_<id>.webp and nothing else. The model is built and laid out in the same way as by export.py,
 so the picture fits the .glb that is already there. After any change to a fighter's shape, his skins are all painted

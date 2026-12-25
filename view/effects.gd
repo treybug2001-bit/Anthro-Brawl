@@ -58,6 +58,8 @@ func _ready() -> void:
 	_meshes.ring = _star(20, 0.97, Color(0.65, 0.88, 1.0), 0.86)
 	_meshes.shard = _star(4, 0.32, Color(0.55, 0.82, 1.0))
 	_meshes.grab = _star(8, 0.55, Color(1.0, 1.0, 1.0), 0.62)
+	_meshes.steel = _star(8, 0.60, Color(0.92, 0.94, 1.0))
+	_meshes.armor = _star(6, 0.88, Color(1.0, 0.78, 0.36), 0.78)
 	_meshes.dizzy = _star(5, 0.45, Color(1.0, 0.86, 0.25))
 	var node := MeshInstance3D.new()
 	node.mesh = _bolts
@@ -155,6 +157,10 @@ func tick() -> void:
 			"shield":
 				_spawn("ring", at, 2.4 + e.damage * 0.16)
 				_spawn("shard", at, 1.8 + e.damage * 0.10)
+			"armor":
+				# It bounces off: a hard plate instead of a star.
+				_spawn("armor", at, 4.4 + e.damage * 0.20, 14)
+				_spawn("steel", at, 2.0 + e.damage * 0.10, 8)
 			"shield_break":
 				_spawn("ring", at, 15.0, 22)
 				_spawn("ring", at, 9.0, 16)

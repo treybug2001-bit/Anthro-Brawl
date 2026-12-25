@@ -9,7 +9,7 @@ const VOICES := 24
 const WANDER := 0.06
 const STEADY := ["count", "go", "game", "revive", "menu_move", "menu_ok", "menu_back", "menu_pick"]
 const STEP_LENGTH := 19.0
-const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash",
+const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
 	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash"}
 
 var main
@@ -127,6 +127,10 @@ func _hear_event(e: Dictionary) -> void:
 			_hear("wound_full" if e.full else "wound", 0.0, 1.0 if e.full else 0.9 + 0.09 * e.level)
 		"needle_ready":
 			_hear("needle_ready", 0.0, 1.3 if e.full else 1.0)
+		"armor":
+			# A dull thud: nothing gives.
+			_hear("shield_hit", clampf(e.damage * 0.3 - 4.0, -4.0, 0.0), 0.72)
+			_hear("hit_light", -3.0, 0.8)
 		"needle_stuck", "bullet_stuck":
 			_hear("tick", -6.0)
 		"graze":
@@ -166,7 +170,7 @@ func _listen_to(f) -> void:
 		if FEET.has(f.state):
 			var sound: String = FEET[f.state]
 			_hear("land_heavy" if sound == "land" and f.weight() > 100.0 else sound)
-	if f.state == "run" and f.grounded:
+	if f.state in ["run", "carry_walk"] and f.grounded:
 		_walked[f.index] = _walked.get(f.index, 0.0) + absf(f.vx)
 		if _walked[f.index] >= STEP_LENGTH:
 			_walked[f.index] -= STEP_LENGTH

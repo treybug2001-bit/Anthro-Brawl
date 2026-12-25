@@ -1,6 +1,6 @@
 # Anthro Brawl
 
-A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
+A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Five characters, three stages, real matches
 for two to four against friends next to you or the computer, or against up to three friends far away, nine short lessons for
 beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
@@ -10,8 +10,9 @@ beginners, a training mode with a dummy and every number on screen, a replay of 
 | Halvard | Swordfighter | Wolf, secret agent in a black suit and sunglasses |
 | Marshal Talon | Heavy rushdown | Eagle, high ranking officer |
 | Yuzu | Light, quick combo fighter, after Sheik in Melee | Capybara ninja |
+| Bruno | Heavy grappler, a mix of Bowser and Donkey Kong | Bull, masked champion of the ring |
 
-All four have full movesets and four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
+All five have full movesets, and all but Bruno, the newest, their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
 
 ## Play
 
@@ -206,6 +207,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_halvard_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_yuzu_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_bruno_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flak_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
@@ -238,7 +240,7 @@ replays, online play, random play):
 and plays a match against it, `run_online_crowd_tests.gd` starts three. All bring their own small meeting place, so no test needs the internet.
 
 Add `-- 1/3`, `-- 2/3` or `-- 3/3` to any but the online and random ones to run a third of the tests, so the thirds can run side by side. The combo tests take
-two names instead, attacker first: `-- flak halvard`. All sixteen pairs in a row take several minutes. The replay tests have four parts, `-- 1/4` to `-- 4/4`.
+two names instead, attacker first: `-- flak halvard`. All twenty-five pairs in a row take several minutes. The replay tests have four parts, `-- 1/4` to `-- 4/4`.
 
 After changing a move, let the computer play itself (level, seconds, and any number for other matches) and see who wins:
 
@@ -254,7 +256,7 @@ Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep 
 
     Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
 
-Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon` or `yuzu`), or a stage (`airstrip`, `springs` or `rooftop`):
+Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu` or `bruno`), or a stage (`airstrip`, `springs` or `rooftop`):
 
     blender -b --factory-startup --python export.py -- flak
     blender -b --factory-startup --python stage.py -- springs
@@ -273,7 +275,7 @@ After changing only animations in `anims.py` or an `anims_<character>.py`, this 
 This overwrites the `.glb`, the two `.png` files and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
 Set `FIGHTER_OUT` to another folder to try something without touching the game.
 
-How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py` and `yuzu.py` make the shapes and say what each part is made of.
+How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py`, `yuzu.py` and `bruno.py` make the shapes and say what each part is made of.
 `grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
 model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
 In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
@@ -290,7 +292,8 @@ wears what. The simulation knows nothing of it.
 Faces: `face_bones` and `Mouth` in `parts.py` give a model its jaw, lids, brows, lips and ears. The model is made with an open mouth
 and shut eyes, and `view/face.gd` sets the expression on every frame. All moods, which state gets which, and what is special about each
 fighter are in `data/faces.json`. The simulation never reads it.
-A new character's `.glb.import` needs `animation/fps=60`. Godot's default of 30 draws fast swings away from their hitboxes.
+A new character's `.glb.import` needs `animation/fps=60`. Godot's default of 30 draws fast swings away from their hitboxes. The `.webp.import` files
+of new colors need the same settings as the old ones, above all `mipmaps/generate=true`, or the skin flickers from afar.
 
 `data/states.json` holds each state's duration, interrupts (rule, first frame allowed, in priority
 order) and allowed transitions. An unlisted transition is refused and shown in red on screen.
@@ -311,12 +314,20 @@ The colours of his trail are in `SWORD` in `view/swing_trail.gd`. His clips are 
 speed through the poses of a swing and only slow down where they turn back, so a cut is one motion.
 
 `head` in a pose is an angle in the world, not against the chest: `(0, 0, 0)` looks straight at the target however the body turns.
-With `neck_limit` 1, as in all attacks of Halvard, Talon and Yuzu, the head gets as close to that as a neck can (`NECK` in `rig.py`: 72 degrees to
+With `neck_limit` 1, as in all attacks of Halvard, Talon, Yuzu and Bruno, the head gets as close to that as a neck can (`NECK` in `rig.py`: 72 degrees to
 a side, 58 up, 46 down, 26 tipped).
 
 A hitbox with `"grab": true` catches instead of hitting. `throw` in a move says when the victim is let go, with what
 damage, angle and knockback, which hand holds them (`grip`) and which half of the animation they play (`victim_clip`).
-`pummel` holds a pummel's frame and damage.
+`pummel` holds a pummel's frame and damage. `on_back` in a throw is the pair of frames between which the victim is moved from the hand onto both palms.
+
+`armor` in a move is a list of `active` frames and what it `holds`: hits with up to that much knockback do their damage and freeze him, but he goes on.
+`step` pushes him forward: from `step_frame` at `speed`, for `keep` frames.
+
+`lift` in a forward throw makes it a lift instead: how fast he walks and jumps with somebody overhead, how long he can keep them there
+(`hold_frames`, and `hold_per_percent` more for each percent they have), how they drop out (`escape_speed`), and which `throws` he has from there.
+The states `carry`, `carry_walk`, `carry_squat`, `carry_jump`, `carry_air`, `carry_land`, `carry_throw` and `carried` belong to it. A lesson step
+with `"needs": "uspecial"` is left out for a fighter without that move.
 
 Specials are moves too, named `nspecial`, `sspecial`, `uspecial` and `dspecial` (Flak's is `shine`). What they do beyond hitting is a
 record in the move: `stock`, `needles`, `chain`, `vanish`, `leap`, `follow`, `bounce`, `shots`, `rush`, `reflect`, `wind`, `wound`, `counter`, `answer`, `hop`, `step`,
@@ -687,7 +698,33 @@ Your table gives six values for each of the first three characters. Everything e
 - Dive Bomb: on the ground a sliding kick, 11 early and 8 late (14 and 10 before the balance pass). In the air he dives at 50 degrees, and
   landing shakes the floor on both sides for 10. A hit at 0% leaves him 8 to 14 frames behind, so it is a risk early on.
 
-**Balance pass** (all four)
+**Bruno's moves**
+- You chose a bull in a wrestling mask, and Bowser mixed with Donkey Kong. The name, all numbers and all animations are mine.
+- He has no special moves yet. They come after your test, so for now only his second jump and the ledge bring him back.
+- Weight 117, the heaviest here (Talon 104). Run 1.7, a little slower than Yuzu, but he takes 6 frames to leave the ground, and turns, lands and shields slowly.
+- Jab is a shove with an open palm, forward tilt a backhand with the longest arm in the game, up tilt a swat over his head from floor to floor,
+  down tilt a sweep on one knee. Dash attack is a running lariat.
+- Forward smash is a dropkick with both boots (22 damage), up smash tosses them on his horns, down smash is a belly flop that shakes the floor on both sides.
+- Neutral air is a double lariat, one whole turn. Forward air is a big chop that sends down if it hits late. Back air is a mule kick, up air a clap over his
+  horns, and down air a stomp with both boots. Forward and down air can be canceled like any meteor here.
+- Armor: during the start of forward smash, up smash and dash attack, weak and medium hits do their damage but do not stop him. Strong hits and grabs do.
+  He flashes like steel, and the readout says ARMOR.
+- Forward throw does not throw. He lifts them over his head and can walk, turn and jump with them. A direction or attack throws them from there, on the
+  ground or in the air. They get out by mashing, and the more damage they have, the longer he can hold them: 75 frames, and one more for each percent.
+- If he goes over the edge with somebody in his hands, both are out, and that knockout is his. If they get out up there, it still counts as his
+  doing for the usual 5 seconds.
+- Back throw is a suplex (13), up throw an airplane spin, down throw a chokeslam. Pummel is a headbutt.
+- KO percents from mid-stage without DI, on Flak: forward smash 65, down smash 90, up smash 95, back air and forward air 100, back throw 115, forward tilt, neutral air
+  and dash attack 125, thrown from overhead 155. On Talon they are 10 to 30 higher.
+- What leads into what: down throw into tilts and jab at around 30%, up throw into neutral air early and up air later, the throw up from overhead into up tilt, neutral
+  air or up air, down air from close above into nearly everything on the ground, and neutral air into a grab at around 30%.
+- What he pays for it: big, easy to hit and to combo, no projectile, and a missed smash leaves him open for more than half a second.
+- A few combos of the others do not reach him, as he flies less far: twelve follow-ups at certain percents, listed as `NOT_ON_BRUNO` in
+  `tests/run_combo_tests.gd`. All the rest work on him, and nothing about the other four changed.
+- Computer against computer at level 9 he won 69 of 164 (42%) without any special move. With them I will balance him again.
+- His other colors: Jungle King after Donkey Kong, Fire King after Bowser, and my own Midnight Villain and Crowd Favorite.
+
+**Balance pass** (the four before Bruno)
 - You asked for a fairer cast that keeps its combos and gains new ones. The numbers changed are all in `data/moves/`: no weights, no speeds, no jumps.
 - I let the computer play itself at level 9, over and over, and changed what decided those matches. Wins against the other three together:
 
@@ -866,6 +903,19 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Bruno**
+- [ ] Look at him from all sides in training and on the fighter select. Do you like the bull, the mask, the belt and the name?
+- [ ] Walk, run and jump with him. Heavy, but not a pain to play? Is he too slow, or not slow enough?
+- [ ] Go through all his attacks. Do they look like a wrestler who means it? Does any of them miss though it looks like a hit?
+- [ ] Grab and push forward: he lifts them. Walk, jump and throw in all four directions, on the ground and in the air.
+- [ ] Is it clear what to press while he carries somebody? Is the hold long enough for you, and fair for whoever is up there?
+- [ ] Walk off the edge with somebody at high damage. Funny, or too strong? He falls too, and has no way back yet.
+- [ ] Let somebody jab him while he winds up a forward smash. Can you see and hear that he shrugs it off?
+- [ ] Forward smash KOs at about 65%. Too early, or right for something that slow?
+- [ ] Let the computer lift you: can you mash yourself free?
+- [ ] Go through his five colors. Do you recognize Donkey Kong and Bowser?
+- [ ] Play his combo in the lessons.
 
 **Replays**
 - [ ] Play a match to the end and press Tab in the results. Is it the match you played, with sound, sparks and trails?

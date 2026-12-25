@@ -395,6 +395,26 @@ class Masher:
 		return pad
 
 
+## Bruno, who goes up to the other one, lifts them, walks a bit and throws.
+class Lifter:
+	static var carried := 0
+
+	func think(world):
+		var me = world.fighters[0]
+		var other = world.fighters[1]
+		var toward: float = 1.0 if other.x > me.x else -1.0
+		if me.info().get("carry", false):
+			carried += 1
+			return Pad.make(me.facing, 0, Pad.ATTACK if me.state_frame == 25 else 0)
+		if me.state == "hold":
+			return Pad.make(me.facing, 0)
+		if me.state in ["catch", "pummel"]:
+			return Pad.new()
+		if absf(other.x - me.x) < 14.0 and absf(other.y - me.y) < 8.0:
+			return Pad.make(0, 0, Pad.GRAB if world.frame % 3 == 0 else 0)
+		return Pad.make(toward, 0)
+
+
 const RULES := {"stocks": 0, "minutes": 0, "tie": "percent", "start_percent": 40, "launch_rate": 1.0}
 
 
@@ -532,6 +552,16 @@ func test_match_on_a_usual_line() -> void:
 	_judge("80 to 110 ms", r, 390)
 	check("frames were played again", r.rolls.all(func(x): return x.rollbacks > 5), r.rolls.map(func(x): return x.rollbacks))
 	check("it runs at nearly full speed", r.ticks < 390 * 1.04 + 10, r.ticks)
+
+
+## Lifting, walking and jumping about with somebody, and armor: all of it has to come out the same after a rollback.
+func test_match_with_the_grappler() -> void:
+	var r := _play_online({"delay": 55, "jitter": 20, "loss": 0.05}, 390, ["bruno", "flak"], "springs", [2, 2], 0, func(ticks: int, games: Array, _net):
+		if ticks == 1:
+			games[0].cpu = Lifter.new()
+			games[1].cpu = Masher.new(9))
+	_judge("130 ms, with Bruno", r, 390)
+	check("he carried somebody about in it", Lifter.carried > 20, Lifter.carried)
 
 
 func test_match_on_a_bad_line() -> void:
