@@ -1,0 +1,313 @@
+{
+	"stage": "airstrip",
+	"partner": "talon",
+	"well_frames": 75,
+	"again_frames": 60,
+	"praise": ["Good", "Yes", "Nice", "That is it"],
+	"your_turn": "Now you",
+	"misses": {
+		"fell": "Out. Once more",
+		"full": "That was a full jump. Let go of {jump} sooner",
+		"late": "Too late, the dummy could move again. Be quicker"
+	},
+	"order": ["moving", "attacks", "knockouts", "hops", "back", "guard", "alive", "combo", "fight"],
+	"lessons": {
+		"moving": {
+			"name": "Moving", "about": "Run, jump, and get down again", "dummy": false,
+			"steps": [
+				{
+					"say": "Flick {side} and keep holding to run to the light", "say_keys": "Hold {side} to run to the light",
+					"why": "A gentle push only walks", "why_keys": "With {half} held as well you only walk",
+					"start": {"x": 0, "face": 1},
+					"goal": {"type": "reach", "spots": [[46, 0], [-46, 0]], "run": true},
+					"misses": {"walk": "That was a walk. Flick {side} all the way"},
+					"show": {"flak": [[19, "right"], [62, "left"]], "halvard": [[23, "right"], [70, "left"]], "talon": [[18, "right"], [62, "left"]], "yuzu": [[23, "right"], [70, "left"]]}
+				},
+				{
+					"say": "Press {jump}, then {jump} again in the air. Get up to the light",
+					"why": "You have one more jump in the air, until you land",
+					"start": {"x": 0, "face": 1}, "carry": true,
+					"goal": {"type": "reach", "spots": [[40, 27], [0, 54]]},
+					"show": {
+						"flak": [[9], [13, "jump", "right"], [12, "right"], [10, "jump", "right"], [14, "right"], [8], [11, "left"], [13], [13, "jump", "left"], [12, "left"], [10, "jump", "left"], [20, "left"], [20]],
+						"halvard": [[9], [13, "jump", "right"], [33, "right"], [10, "jump"], [55], [13, "jump", "left"], [33, "left"], [10, "jump"], [42]],
+						"talon": [[9], [13, "jump", "right"], [29, "right"], [10, "jump"], [48], [13, "jump", "left"], [29, "left"], [10, "jump"], [35]],
+						"yuzu": [[9], [13, "jump", "right"], [24, "right"], [10, "jump", "right"], [3, "right"], [10], [14, "left"], [29], [13, "jump", "left"], [24, "left"], [10, "jump", "left"], [3, "left"], [40]]
+					}
+				},
+				{
+					"say": "Flick {down} to drop through the platform",
+					"why": "Only thin platforms let you through",
+					"start": {"x": 0, "y": 54, "face": 1}, "carry": true,
+					"goal": {"type": "enter", "states": ["platform_drop"]},
+					"show": {"all": [[10], [12, "down"]]}
+				},
+				{
+					"say": "Jump, and flick {down} on the way down to fall faster",
+					"why": "It works only after the highest point",
+					"start": {"x": 0, "face": 1}, "carry": true, "times": 2,
+					"goal": {"type": "fast_fall"},
+					"show": {"all": [[10], [14, "jump"], [16], [14, "down"]], "halvard": [[10], [14, "jump"], [26], [14, "down"]]}
+				}
+			]
+		},
+		"attacks": {
+			"name": "Attacks", "about": "Jab, tilts, smashes and specials",
+			"steps": [
+				{
+					"say": "Stand close and press {attack}",
+					"why": "A jab. Weak, but nothing is faster",
+					"start": {"x": -8, "face": 1}, "dummy": {"x": 4},
+					"times": 2,
+					"goal": {"type": "hit", "moves": ["jab"]},
+					"show": {"all": [[12], [4, "attack"]]}
+				},
+				{
+					"say": "Push {move} gently and press {attack}. Two different ways", "say_keys": "Hold {half} and a direction, and press {attack}. Two different ways",
+					"why": "Tilts: to the side, up and down",
+					"start": {"x": -8, "face": 1}, "carry": true, "dummy": {"x": 4},
+					"times": 2,
+					"goal": {"type": "hit", "moves": ["ftilt", "utilt", "dtilt"], "different": true},
+					"misses": {"smash": "That was a smash attack. Push more gently", "jab": "That was a jab. It needs a direction"},
+					"show": {"all": [[12], [4, "right", "gently"], [4, "right", "gently", "attack"]]}
+				},
+				{
+					"say": "Push {rs}, or flick {move} together with {attack}", "say_keys": "Press {smash} and a direction, or a direction together with {attack}",
+					"why": "Smash attacks: slow and strong. Hold {attack} to charge one",
+					"start": {"x": -8, "face": 1}, "carry": true, "dummy": {"x": 4},
+					"times": 2,
+					"goal": {"type": "hit", "moves": ["fsmash", "usmash", "dsmash"]},
+					"misses": {"tilt": "That was a tilt. Press both at the same moment", "jab": "That was a jab. It needs a direction"},
+					"show": {"all": [[12], [4, "right", "attack"]]}
+				},
+				{
+					"say": "Press {special}, alone or with a direction. Try three different ones",
+					"why": "Specials: every fighter has four, all different",
+					"start": {"x": -30, "face": 1}, "carry": true, "dummy": {"x": 4},
+					"times": 3,
+					"goal": {"type": "use", "moves": ["nspecial", "sspecial", "uspecial", "dspecial", "shine"], "different": true},
+					"show": {"all": [[12], [4, "special"]]}
+				}
+			]
+		},
+		"knockouts": {
+			"name": "Knockouts", "about": "How to win: damage first, then one strong hit",
+			"steps": [
+				{
+					"say": "Hit the dummy until it has 60% damage",
+					"why": "The more damage somebody has, the further every hit sends them",
+					"start": {"x": -12, "face": 1}, "dummy": {"x": 4, "does": {"reset": false}},
+					"goal": {"type": "percent", "percent": 60},
+					"misses": {"fell": "You fell. Once more"}
+				},
+				{
+					"say": "Now a smash attack. Hold {attack} to charge it, then let go",
+					"why": "Whoever is sent past the edge of the picture is out",
+					"start": {"x": 18, "face": 1}, "dummy": {"x": 30, "percent": 130, "does": {"reset": false}},
+					"goal": {"type": "ko"},
+					"show": {"all": [[12], [40, "right", "attack"], [60]]}
+				},
+				{
+					"say": "And all of it alone, from 0% to the knockout",
+					"why": "Near the edge it takes less damage",
+					"start": {"x": -12, "face": 1}, "dummy": {"x": 4, "does": {"reset": false}},
+					"goal": {"type": "ko"}
+				}
+			]
+		},
+		"hops": {
+			"name": "Short hops", "about": "Small jumps, and the attacks that go with them",
+			"steps": [
+				{
+					"say": "Tap {jump} and let go at once",
+					"why": "A short hop. Most attacks in the air begin with one",
+					"start": {"x": -30, "face": 1}, "dummy": {"x": 10}, "times": 3,
+					"goal": {"type": "hop"},
+					"show": {"all": [[12], [3, "jump"]]}
+				},
+				{
+					"say": "Press {jump} and {attack} together",
+					"why": "A short hop with an attack. Hold a direction for another one",
+					"start": {"x": -30, "face": 1}, "carry": true, "dummy": {"x": 10}, "times": 3,
+					"goal": {"type": "hop", "aerial": true},
+					"show": {"all": [[12], [3, "jump", "attack"]]}
+				},
+				{
+					"say": "Hit the dummy with attacks out of a short hop",
+					"why": "Hold {side} toward it as you press both",
+					"start": {"x": -14, "face": 1}, "carry": true, "dummy": {"x": 10}, "times": 3,
+					"goal": {"type": "hit", "moves": ["nair", "fair", "bair", "uair", "dair"], "hop": true},
+					"show": {"all": [[12], [3, "right", "jump", "attack"], [20, "right"]]}
+				}
+			]
+		},
+		"back": {
+			"name": "Getting back", "about": "Off the stage is not out yet", "dummy": false,
+			"steps": [
+				{
+					"say": "Hold {side} toward the stage and press {jump}",
+					"why": "The jump in the air is still yours when you are knocked off",
+					"start": [{"x": 94, "y": 14, "face": -1, "air": true, "jumps": 1}, {"x": -94, "y": 14, "face": 1, "air": true, "jumps": 1}],
+					"times": 2, "reset": true,
+					"goal": {"type": "back"},
+					"show": {"all": [[4, "left"], [14, "left", "jump"], [60, "left"]]}
+				},
+				{
+					"say": "No jump left. Press {up} + {special}, and hold toward the stage",
+					"why": "After this one you only fall, so keep it for last",
+					"start": [{"x": 86, "y": -8, "face": -1, "air": true, "jumps": 0}, {"x": -86, "y": -8, "face": 1, "air": true, "jumps": 0}],
+					"times": 2, "reset": true,
+					"goal": {"type": "back"},
+					"show": {"all": [[2, "left"], [6, "left", "up", "special"], [90, "left", "up"]]}
+				},
+				{
+					"say": "Far out: first {jump}, and at the top {up} + {special}",
+					"why": "The jump first, the special last. That way you get the most out of both",
+					"start": [{"x": 112, "y": 0, "face": -1, "air": true, "jumps": 1}, {"x": -112, "y": 0, "face": 1, "air": true, "jumps": 1}],
+					"times": 2, "reset": true,
+					"goal": {"type": "back"},
+					"show": {"all": [[2, "left"], [20, "left", "jump"], [10, "left"], [6, "left", "up", "special"], [90, "left", "up"]]}
+				},
+				{
+					"say": "Up from the ledge in three ways: {side} climbs, {shield} rolls, {jump} jumps",
+					"why": "You grab a ledge by yourself when you fall close to it",
+					"start": {"ledge": 1}, "times": 3, "reset": true,
+					"goal": {"type": "enter", "states": ["ledge_climb", "ledge_roll", "ledge_jump"], "different": true},
+					"show": {"all": [[24], [4, "left"]]}
+				}
+			]
+		},
+		"guard": {
+			"name": "Shield and grab", "about": "One stops every attack, the other goes right through", "stage": "springs",
+			"steps": [
+				{
+					"say": "The dummy attacks. Hold {shield} to block it",
+					"why": "The shield gets smaller while it is up, so let go in between",
+					"start": {"x": -8, "face": 1}, "dummy": {"x": 6, "does": {"attack": "ftilt"}}, "times": 3,
+					"goal": {"type": "block"},
+					"misses": {"hit": "That one hit you. Hold {shield} before it lands"},
+					"show": {"all": [[30], [60, "shield"]]}
+				},
+				{
+					"say": "Now the dummy blocks. Press {grab}, then push {move} to throw",
+					"why": "A shield stops every attack, but never a grab",
+					"start": {"x": -7, "face": 1}, "dummy": {"x": 6, "does": {"shield": "hold"}}, "times": 2, "reset": true,
+					"goal": {"type": "throw"},
+					"misses": {"shield": "The shield stopped that. Press {grab}"},
+					"show": {"all": [[12], [4, "grab"], [26], [6, "right"]]}
+				},
+				{
+					"say": "Block it, and still holding {shield} press {attack}",
+					"why": "A grab right out of the shield, before the dummy can move again",
+					"start": {"x": -5, "face": 1}, "dummy": {"x": 6, "does": {"attack": "jab"}}, "times": 2, "reset": true,
+					"goal": {"type": "throw", "from_shield": true},
+					"misses": {"hit": "That one hit you. Hold {shield} before it lands", "early": "Block the attack first, then grab"},
+					"show": {"all": [[30], [36, "shield"], [6, "shield", "attack"]]}
+				}
+			]
+		},
+		"alive": {
+			"name": "Staying alive", "about": "Bend a launch, and get up at once", "stage": "springs",
+			"steps": [
+				{
+					"say": "As it hits you, hold {up} and {side} toward the dummy",
+					"why": "This one would be the end. What you hold while it slows down bends your flight, and keeps you in",
+					"start": {"x": 25, "face": -1, "percent": {"flak": 65, "halvard": 72, "talon": 80, "yuzu": 72}}, "dummy": {"x": 11, "does": {"attack": "fsmash"}}, "times": 2, "reset": true,
+					"goal": {"type": "survive"},
+					"misses": {"fell": "Out. Hold {up} and toward the dummy the moment it hits", "early": "Too soon. Stand still until it hits you"},
+					"show": {"all": [[66], [24, "left", "up"], [50]]}
+				},
+				{
+					"say": "Press {shield} just before you hit the ground",
+					"why": "A tech: up again at once. With {side} you roll away",
+					"start": {"x": 12, "face": -1, "percent": 50}, "dummy": {"x": 0, "does": {"attack": "utilt"}}, "times": 3, "reset": true,
+					"goal": {"type": "tech"},
+					"misses": {"early": "Too early. Press it once, right before the ground", "late": "Too late. Press it a little sooner"},
+					"show": {"flak": [[92], [4, "shield"]], "halvard": [[112], [4, "shield"]], "talon": [[92], [4, "shield"]], "yuzu": [[108], [4, "shield"]]}
+				}
+			]
+		},
+		"combo": {
+			"name": "A first combo", "about": "Two hits, and nothing the other one can do in between", "stage": "springs",
+			"steps": {
+				"flak": [
+					{
+						"say": "Throw it up, then an up tilt as it comes down",
+						"why": "{grab},  then {up},  then {up} gently + {attack}", "why_keys": "{grab},  then {up},  then {half} + {up} + {attack}",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 40}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["uthrow", "utilt"]},
+						"show": [[12], [4, "grab"], [20], [6, "up"], [32], [6, "up", "gently", "attack"]]
+					},
+					{
+						"say": "The same with an up smash. Now it hurts",
+						"why": "{grab},  then {up},  then flick {up} + {attack}", "why_keys": "{grab},  then {up},  then {up} + {attack} together",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 40}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["uthrow", "usmash"]},
+						"show": [[12], [4, "grab"], [20], [6, "up"], [29], [6, "up", "attack"]]
+					}
+				],
+				"halvard": [
+					{
+						"say": "Throw it down, then an up tilt",
+						"why": "{grab},  then {down},  then {up} gently + {attack}", "why_keys": "{grab},  then {down},  then {half} + {up} + {attack}",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 60}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["dthrow", "utilt"]},
+						"show": [[12], [4, "grab"], [20], [6, "down"], [30], [6, "up", "gently", "attack"]]
+					},
+					{
+						"say": "Without a grab: a down tilt, then an up tilt",
+						"why": "{down} gently + {attack},  then {up} gently + {attack}", "why_keys": "{half} + {down} + {attack},  then {half} + {up} + {attack}",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 6, "percent": 60}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["dtilt", "utilt"]},
+						"show": [[12], [4, "down", "gently", "attack"], [22], [6, "up", "gently", "attack"]]
+					}
+				],
+				"talon": [
+					{
+						"say": "Throw it down, then an up tilt",
+						"why": "{grab},  then {down},  then {up} gently + {attack}", "why_keys": "{grab},  then {down},  then {half} + {up} + {attack}",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 60}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["dthrow", "utilt"]},
+						"show": [[12], [4, "grab"], [20], [6, "down"], [30], [6, "up", "gently", "attack"]]
+					},
+					{
+						"say": "Without a grab: two up tilts in a row",
+						"why": "{up} gently + {attack},  and again as soon as you can", "why_keys": "{half} + {up} + {attack},  and again as soon as you can",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 6, "percent": 50}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["utilt", "utilt"]},
+						"show": [[12], [4, "up", "gently", "attack"], [34], [6, "up", "gently", "attack"]]
+					}
+				],
+				"yuzu": [
+					{
+						"say": "Throw it down, then a forward tilt",
+						"why": "{grab},  then {down},  then {side} gently + {attack}", "why_keys": "{grab},  then {down},  then {half} + {side} + {attack}",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 50}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["dthrow", "ftilt"]},
+						"show": [[12], [4, "grab"], [20], [6, "down"], [32], [6, "right", "gently", "attack"]]
+					},
+					{
+						"say": "Throw it up, then an up smash. Now it hurts",
+						"why": "{grab},  then {up},  then flick {up} + {attack}", "why_keys": "{grab},  then {up},  then {up} + {attack} together",
+						"start": {"x": -6, "face": 1}, "dummy": {"x": 4, "percent": 60}, "times": 3, "reset": true,
+						"goal": {"type": "combo", "moves": ["uthrow", "usmash"]},
+						"show": [[12], [4, "grab"], [20], [6, "up"], [29], [6, "up", "attack"]]
+					}
+				]
+			}
+		},
+		"fight": {
+			"name": "A first fight", "about": "One stock each, against an easy opponent",
+			"steps": [
+				{
+					"say": "Knock Marshal Talon out",
+					"why": "Damage first, then a smash attack near the edge",
+					"match": {"stocks": 1, "level": 1},
+					"goal": {"type": "win"},
+					"misses": {"lost": "So close. Once more"},
+					"reset": true
+				}
+			]
+		}
+	}
+}

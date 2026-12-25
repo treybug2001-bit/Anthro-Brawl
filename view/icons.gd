@@ -204,7 +204,7 @@ static func _shoulder(on: CanvasItem, mid: Vector2, w: float, name: String, size
 
 ## The cap leans the way to push it, and arrows say so too.
 static func _stick(on: CanvasItem, mid: Vector2, name: String, size: float, style: String, alpha: float, lit: bool) -> void:
-	var ways: Array = {"up": [Vector2.UP], "down": [Vector2.DOWN], "side": [Vector2.LEFT, Vector2.RIGHT], "tall": [Vector2.UP, Vector2.DOWN],
+	var ways: Array = {"up": [Vector2.UP], "down": [Vector2.DOWN], "left": [Vector2.LEFT], "right": [Vector2.RIGHT], "side": [Vector2.LEFT, Vector2.RIGHT], "tall": [Vector2.UP, Vector2.DOWN],
 		"any": [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]}.get(name.get_slice("_", 1) if "_" in name else "", [])
 	var yellow := style == "gamecube" and name.begins_with("rs")
 	var r := size * (0.44 if ways.is_empty() else 0.34)

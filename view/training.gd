@@ -138,4 +138,4 @@ func _process(delta: float) -> void:
 	var in_use := get_global_rect().has_point(get_global_mouse_position()) or is_typing()
 	modulate.a = main.see_through(modulate.a, Rect2() if in_use else get_global_rect(), delta)
 	# The value editor uses the same corner.
-	visible = not main.world.training.is_empty() and not main.editor.visible
+	visible = main.mode == "training" and not main.world.training.is_empty() and not main.editor.visible

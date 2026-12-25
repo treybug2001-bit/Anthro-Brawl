@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Four characters, three stages, real matches
-against the computer, a friend next to you or a friend far away, a training mode with a dummy and every number on screen,
-and music for every stage.
+against the computer, a friend next to you or a friend far away, nine short lessons for beginners, a training mode with a dummy
+and every number on screen, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -21,6 +21,16 @@ Download `AnthroBrawl-Windows.zip` from the latest release on this page, unpack 
 a graphics card with Vulkan. The game is not signed, so Windows may warn before the first start.
 
 It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Launcher), which installs it and keeps it up to date.
+
+## Lessons
+
+- Lessons on the title teach the game step by step: moving, attacks, knockouts, short hops, getting back, shield and grab, staying alive,
+  a first combo, and a first fight against an easy computer player. The very first time you start the game, they are already chosen.
+- Pick who to learn with at the top of the list. The combo is a different one for each fighter, and is ticked off for each one.
+- H, or up on the D-pad, shows a step at half speed with the buttons in the picture. Any button hands it back to you.
+- When something goes wrong, the lesson says what: jumped too high, grabbed too early, held it too soon.
+- The pause menu can show a step, skip it, or begin the lesson again. With a step skipped, the lesson is not ticked off.
+- All words, places and demonstrations are in `data/lessons.json`. `sim/lesson.gd` explains how to read it, so you can write your own steps.
 
 ## Matches
 
@@ -132,7 +142,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, controls, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, menus, lessons, controls, the computer player,
 online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -151,6 +161,7 @@ online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_controls_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_stage_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
@@ -596,7 +607,7 @@ Your table gives six values for each of the first three characters. Everything e
 - With the same fighter on both sides, the right one wears other colors. P1 and P2 tags follow both.
 - The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
   less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
-- All sounds are made by a script. There is no music.
+- All sounds are made by a script.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
 **Controls**
@@ -633,6 +644,17 @@ Your table gives six values for each of the first three characters. Everything e
 - The title picks a stage by chance. Random in the menu never takes the same one twice in a row. Rematch stays where you are, unless you chose Random.
 - The first look at a stage takes about an eighth of a second. After that switching is instant.
 - Frames a second here, in a match: airstrip 450, springs 370, rooftop 430.
+
+**Lessons** (`data/lessons.json`)
+- My choices: which nine things, their order and words, how often each has to be done (one to three times), and that nothing is locked. You can
+  start with any of them.
+- No rule or number of the game is different in a lesson. The dummy uses the options of the training panel, and the last lesson is a real match with
+  one stock each against level 1.
+- Marshal Talon is always the dummy, as he is the biggest. If you learn with him, the dummy wears his other colors.
+- Where you begin in the air, time stands still until you press something.
+- In Staying alive, the hit you have to steer comes in slow motion, also with slow motion switched off in the options.
+- The combos work at the damage the dummy has there. There are 11 to 17 frames for the second hit. At other damage they may not connect.
+- All demonstrations are recorded button presses that are played back, not films. If you change a move or a jump, the test tells which ones no longer work.
 
 **Music** (`data/music.json`)
 - Written after your five descriptions. Titles, notes and which stage gets which song are my choice: the hard rock for the airstrip, the bright
@@ -693,6 +715,15 @@ Not in yet: more than two fighters at once, watching a match online, and finding
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Lessons**
+- [ ] Do all nine once with the fighter you know least. Is every step clear without asking anybody?
+- [ ] Better still, let somebody play who has never played a game like this. Where do they get stuck?
+- [ ] Is "Show me" slow enough to follow, and do the buttons at the bottom help?
+- [ ] Staying alive: do you notice in time what to hold? Is the tech too hard?
+- [ ] Try the combos of all four. Are three times in a row too many?
+- [ ] Is the first fight easy enough for a beginner?
+- [ ] Do the texts cover anything you need to see?
 
 **Online**
 - [ ] Start the game twice on your computer, make a lobby in one, join in the other. Is every step clear?

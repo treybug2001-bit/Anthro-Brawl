@@ -26,6 +26,8 @@ const Music := preload("res://view/music.gd")
 const Controls := preload("res://view/controls.gd")
 const Prompts := preload("res://view/prompts.gd")
 const Online := preload("res://view/online.gd")
+const Lesson := preload("res://sim/lesson.gd")
+const LessonHud := preload("res://view/lesson_hud.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -47,6 +49,8 @@ const KO_FLIGHT_FRAMES := 8
 const END_PACE := 2
 const END_SLOW_FRAMES := 45
 const END_FRAMES := 150
+## While a lesson shows how something is done, everything goes at half speed.
+const SHOW_PACE := 2
 ## Behind the title two computer players fight, this well.
 const SHOW_LEVEL := 7
 ## Looking at a stage by itself: how much of it is in the picture, for each unit of its floor, and how far the view drifts.
@@ -67,8 +71,13 @@ var character: Dictionary
 var pads: Array = []
 ## For each player the computer that plays him, or null.
 var cpus: Array = []
-## "title", "training" or "versus".
+## "title", "training", "versus" or "lesson".
 var mode := "title"
+## The lesson being taught, or null. book has all of them, from data/lessons.json.
+var lesson = null
+var book: Dictionary = {}
+## Nobody has ever played here before.
+var is_first_time := false
 ## The stage the players have picked, or "" for a different one every time.
 var stage_choice := ""
 ## Nobody is there, and the camera shows the stage by itself, for choosing one.
@@ -113,6 +122,7 @@ var gear
 var ko_overlay = KoOverlay.new()
 var menus = Menus.new()
 var match_hud = MatchHud.new()
+var lesson_hud = LessonHud.new()
 var portraits = Portraits.new()
 var sounds = Sounds.new()
 var music = Music.new()
@@ -125,6 +135,7 @@ func _ready() -> void:
 	for id in data.settings.roster:
 		_models.append(load("res://models/%s.glb" % id))
 	rules = data.rules.duplicate()
+	book = GameData.load_json("res://data/lessons.json")
 	stage_choice = data.settings.stage
 	stage_view.prepare(data.settings.stages)
 	controls = Controls.new(GameData.load_json("res://data/controls.json"))
@@ -151,7 +162,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_add_player(character)
-	for panel in [ko_overlay, debug_draw, hud, match_hud, training, editor, menus, help]:
+	for panel in [ko_overlay, debug_draw, hud, match_hud, lesson_hud, training, editor, menus, help]:
 		panel.main = self
 		layer.add_child(panel)
 	Input.joy_connection_changed.connect(_controller_changed)
@@ -168,6 +179,7 @@ func _new_field(stage: String) -> void:
 	fighter_views.clear()
 	pads.clear()
 	cpus.clear()
+	lesson = null
 	if data.stage.id != stage:
 		data.use_stage(stage)
 	world = World.new(data)
@@ -242,6 +254,33 @@ func begin_training(one := "", two := "") -> void:
 		if two != "" and two != world.fighters[1].character.id:
 			_recast(1, GameData.load_character(two))
 			_place_dummy()
+
+
+func begin_lesson(which: String) -> void:
+	mode = "lesson"
+	_new_field(Lesson.stage_of(book, which))
+	character = GameData.load_character(menus.lesson_fighter)
+	_add_player(character)
+	if book.lessons[which].get("dummy", true):
+		_add_player(GameData.load_character(book.partner))
+		if book.partner == character.id:
+			fighter_views[1].wear_other_colors()
+	player_names = ["YOU", "CPU 1"]
+	# Everything plugged in works for the one who learns.
+	devices.set("seats", [[Menus.KEYS] + Input.get_connected_joypads(), []])
+	lesson = Lesson.new(world, book, which)
+	lesson_hud.clear()
+	match_hud.clear()
+	_show_panels()
+	editor.visible = false
+	# It may begin standing still, and everybody has to be in his place by then.
+	show_frame()
+
+
+## The computer does this step once, for the player to see.
+func show_step() -> void:
+	lesson.show()
+	lesson_hud.clear()
 
 
 ## picks: for each side {id, source, level}. See view/menus.gd.
@@ -350,7 +389,7 @@ func keep_choices() -> void:
 		options[key] = data.settings[key]
 	# As a guest online we play by somebody else's rules. They are not ours to keep.
 	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.me == 0 else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
-		"fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level})
+		"fighters": menus.picks.map(func(p): return p.id), "level": menus.picks[1].level, "lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
 
 
 func _recall_choices() -> void:
@@ -360,6 +399,7 @@ func _recall_choices() -> void:
 		# The game had another name before, and Godot keeps a folder for each name.
 		var before := OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME).path_join(choices_path.get_file())
 		if not FileAccess.file_exists(before) or DirAccess.copy_absolute(before, ProjectSettings.globalize_path(choices_path)) != OK:
+			is_first_time = true
 			return
 	var kept = JSON.parse_string(FileAccess.get_file_as_string(choices_path))
 	if not kept is Dictionary:
@@ -377,6 +417,12 @@ func _recall_choices() -> void:
 		if kept.fighters[i] in data.settings.roster:
 			menus.picks[i].id = kept.fighters[i]
 	menus.picks[1].level = clampi(int(kept.get("level", 5)), 1, Cpu.BEST)
+	var taught = kept.get("lessons")
+	if taught is Dictionary:
+		if taught.get("fighter") in data.settings.roster:
+			menus.lesson_fighter = taught.fighter
+		if taught.get("learned") is Array:
+			menus.learned = taught.learned.filter(func(key): return key is String)
 
 
 func is_full_screen() -> bool:
@@ -521,13 +567,21 @@ func _physics_process(_delta: float) -> void:
 	for i in pads.size():
 		pads[i] = cpus[i].think(world) if cpus[i] else devices.read(i, data.settings, keyboard_free)
 	devices.clear_latched()
+	if lesson:
+		if lesson.is_waiting(pads[0]):
+			return
+		pads = lesson.begin_frame(pads[0])
 	world.step(pads)
+	if lesson:
+		lesson.end_frame()
 	show_frame()
 	if mode != "title":
 		sounds.tick()
 	_set_pace()
 	if is_match_done() and not menus.is_open():
 		finish_match()
+	if lesson and lesson.phase == "over" and not menus.is_open():
+		menus.finish_lesson()
 
 
 ## All that is seen follows the world by one frame.
@@ -539,16 +593,17 @@ func show_frame() -> void:
 	camera_rig.tick(world.events)
 	hud.tick()
 	match_hud.tick()
+	lesson_hud.tick()
 
 
 ## Does this knockout deserve the slow motion? In training all of them do, in a match only the one that ends it.
 func _is_decisive(victim: int) -> bool:
-	return mode == "training" or mode == "versus" and world.versus.on_last_stock(victim)
+	return mode != "title" and (world.versus == null or world.versus.on_last_stock(victim))
 
 
 func _set_pace() -> void:
 	for e in world.events:
-		if e.type == "hit" and e.doomed and data.settings.ko_slow_motion and _is_decisive(e.victim):
+		if e.type == "hit" and (e.doomed and data.settings.ko_slow_motion and _is_decisive(e.victim) or lesson and lesson.is_slow(e)):
 			_ko_victim = world.fighters[e.victim]
 			_ko_frames_left = KO_FLIGHT_FRAMES
 			ko_spot = Vector2(e.x, e.y)
@@ -564,8 +619,10 @@ func _set_pace() -> void:
 			_pace = KO_FLIGHT_PACE
 		else:
 			_ko_victim = null
-	elif mode == "versus" and world.versus.phase == "over" and world.versus.age < END_SLOW_FRAMES and data.settings.ko_slow_motion:
+	elif mode != "title" and world.versus != null and world.versus.phase == "over" and world.versus.age < END_SLOW_FRAMES and data.settings.ko_slow_motion:
 		_pace = END_PACE
+	if lesson and lesson.phase == "show":
+		_pace = maxi(_pace, SHOW_PACE)
 	_smooth = _pace > 1 and before > 1
 	_ticks_to_wait = _pace - 1
 
@@ -656,8 +713,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if menus.is_open() or devices.fresh == "" or event is InputEventMouse:
 		return
 	var what: String = devices.fresh_action()
-	if devices.fresh == "Escape" or what == ("pause" if mode == "versus" else "menu"):
+	if devices.fresh == "Escape" or what == ("menu" if mode == "training" else "pause"):
 		_open_pause()
+	elif mode == "lesson":
+		if what in ["menu", "help"]:
+			show_step()
 	elif mode != "versus":
 		# The keys for testing would spoil a real match.
 		_test(what)

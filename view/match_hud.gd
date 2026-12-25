@@ -61,7 +61,7 @@ func _say(text: String, life: int, color: Color, letters: int) -> void:
 
 
 func _process(delta: float) -> void:
-	visible = main.mode == "versus" and main.world.versus != null and main.menus.screen != "results"
+	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned"]
 	if not visible:
 		return
 	queue_redraw()
@@ -182,7 +182,7 @@ func _draw_stocks(on: Control, at: Vector2, i: int, id: String) -> void:
 
 ## Matches won in this set, as small lights.
 func _draw_wins(on: Control, r: Rect2, i: int, col: Color) -> void:
-	for n in main.wins_needed() if main.wins_needed() > 1 else 0:
+	for n in main.wins_needed() if main.wins_needed() > 1 and main.mode == "versus" else 0:
 		var at := Vector2(r.end.x - 8.0 - n * 15.0, r.end.y - 12.0)
 		on.draw_circle(at, 5.5, Color(0.16, 0.18, 0.25))
 		if n < main.wins[i]:

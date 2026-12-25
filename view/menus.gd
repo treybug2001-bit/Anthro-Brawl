@@ -38,6 +38,9 @@ const AWAY := -3
 var picks: Array = [{"id": "flak", "ready": false, "source": KEYS, "level": 5}, {"id": "halvard", "ready": false, "source": CPU, "level": 5}]
 ## "versus", "training" or "online".
 var picking_for := "versus"
+## Who the lessons are played with, and which are done: their ids, with the fighter behind it if his is a different one.
+var lesson_fighter := "flak"
+var learned: Array = []
 var _result := {}
 
 
@@ -90,6 +93,14 @@ func open(which: String) -> void:
 		_look_at_stage()
 	if which == "bind":
 		_bind.merge({"row": 0, "slot": 0, "listen": 0.0, "note": ""}, true)
+	if which == "lessons":
+		# On the next one to do. The first row is the fighter.
+		_row.lessons = 1 + maxi(main.book.order.find(_next_lesson()), 0)
+	if which == "learned":
+		_row.learned = 0
+	if which == "title" and main.is_first_time:
+		main.is_first_time = false
+		_row.title = rows().find_custom(func(r): return r.text == "LESSONS")
 	if not which in ["select", "results", "rules"]:
 		main.portraits.rest()
 
@@ -189,7 +200,7 @@ func _repeat(source: int, way: String, delta: float) -> void:
 ## Somebody pressed something.
 func act(who: int, what: String) -> void:
 	match screen:
-		"title", "pause", "rules", "options", "results", "online", "lobby":
+		"title", "pause", "rules", "options", "results", "online", "lobby", "lessons", "learned":
 			_act_in_list(who, what)
 		"join":
 			_act_in_entry(what)
@@ -226,6 +237,7 @@ func rows() -> Array:
 				{"text": "ONLINE", "go": func():
 					main.online.note = ""
 					go_to("online"), "hint": "Against a friend at another computer, with a code"},
+				{"text": "LESSONS", "go": go_to.bind("lessons"), "hint": "New here? Learn it step by step, and see how each thing is done"},
 				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
 				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
 				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, and your own controls"},
@@ -257,6 +269,41 @@ func rows() -> Array:
 				{"text": "CONTROLS", "go": go_to.bind("controls")},
 				{"text": "LEAVE THE MATCH", "go": main.to_title, "hint": "Ends it for both of you"},
 			]
+		"lessons":
+			var roster: Array = main.data.settings.roster
+			var out := [{"text": "LEARN WITH", "value": main.fighter_name(lesson_fighter), "turn": func(by): lesson_fighter = roster[posmod(roster.find(lesson_fighter) + by, roster.size())],
+				"hint": "Every lesson works with every fighter. The combo is a different one for each"}]
+			for i in main.book.order.size():
+				var id: String = main.book.order[i]
+				out.append({"text": "%d   %s" % [i + 1, lesson_name(id).to_upper()], "go": _teach.bind(id), "hint": main.book.lessons[id].about, "done": is_learned(id)})
+			out.append({"text": "BACK", "go": _back})
+			return out
+		"learned":
+			var id := _next_lesson()
+			var out := []
+			if id != "":
+				out.append({"text": "NEXT LESSON", "go": _teach.bind(id), "hint": "%s. %s" % [lesson_name(id), main.book.lessons[id].about]})
+			else:
+				out.append({"text": "A REAL MATCH", "go": pick_fighters.bind("versus"), "hint": "You have done them all. Level 1 or 2 is a good start"})
+			out.append({"text": "ONCE MORE", "go": _teach.bind(main.lesson.id) if main.lesson else open.bind("lessons")})
+			out.append({"text": "ALL LESSONS", "go": _to_lessons})
+			out.append({"text": "MAIN MENU", "go": main.to_title})
+			return out
+		"pause" when main.mode == "lesson":
+			var out := [{"text": "RESUME", "go": resume}]
+			if main.lesson.can_show():
+				out.append({"text": "SHOW ME HOW", "go": func():
+					resume()
+					main.show_step(), "hint": "The computer does this step once"})
+			out.append({"text": "SKIP THIS STEP", "go": func():
+				resume()
+				main.lesson.skip(), "hint": "On to the next one. The lesson then does not count as done"})
+			out.append({"text": "BACK TO THE START", "go": _teach.bind(main.lesson.id), "hint": "Begins this lesson again"})
+			out.append({"text": "ALL LESSONS", "go": _to_lessons})
+			out.append({"text": "OPTIONS", "go": go_to.bind("options")})
+			out.append({"text": "CONTROLS", "go": go_to.bind("controls")})
+			out.append({"text": "MAIN MENU", "go": main.to_title})
+			return out
 		"pause":
 			var out := [{"text": "RESUME", "go": resume}]
 			if main.mode == "versus":
@@ -324,7 +371,7 @@ func rows() -> Array:
 
 func _act_in_list(_who: int, what: String) -> void:
 	# Whoever mashed through the end of a match should still see the results.
-	if screen == "results" and _screen_age < 0.7:
+	if screen in ["results", "learned"] and _screen_age < 0.7:
 		return
 	var all := rows()
 	var at: int = clampi(_row.get(screen, 0), 0, all.size() - 1)
@@ -348,8 +395,11 @@ func _act_in_list(_who: int, what: String) -> void:
 				_sound("move")
 		"back":
 			match screen:
-				"rules", "options", "online":
+				"rules", "options", "online", "lessons":
 					_back()
+				"learned":
+					_sound("back")
+					_to_lessons()
 				"lobby":
 					_sound("back")
 					_close_lobby()
@@ -403,6 +453,52 @@ func rules_text() -> String:
 	if not is_equal_approx(r.launch_rate, 1.0):
 		out += ", launch x %.1f" % r.launch_rate
 	return out
+
+
+# --- Lessons ---
+
+func lesson_name(id: String) -> String:
+	return main.book.lessons[id].name
+
+
+## A lesson that is another one for each fighter has to be learned with each.
+func _lesson_key(id: String) -> String:
+	return id + ":" + lesson_fighter if main.book.lessons[id].steps is Dictionary else id
+
+
+func is_learned(id: String) -> bool:
+	return _lesson_key(id) in learned
+
+
+## The first one still to do after the one that has just been taught, or else from the beginning. "" when all are done.
+func _next_lesson() -> String:
+	var order: Array = main.book.order
+	var from: int = order.find(main.lesson.id) + 1 if main.lesson else 0
+	for i in order.size():
+		var id: String = order[(from + i) % order.size()]
+		if not is_learned(id):
+			return id
+	return ""
+
+
+func _teach(id: String) -> void:
+	close()
+	main.begin_lesson(id)
+
+
+func _to_lessons() -> void:
+	main.to_title()
+	go_to("lessons")
+
+
+## All steps are through.
+func finish_lesson() -> void:
+	var key := _lesson_key(main.lesson.id)
+	if not main.lesson.skipped and not key in learned:
+		learned.append(key)
+	_sound("pick")
+	open("learned")
+	main.keep_choices()
 
 
 # --- Online: the lobby and its code ---
@@ -1038,6 +1134,15 @@ func _draw() -> void:
 		"join":
 			_shade(0.86)
 			_draw_entry()
+		"lessons":
+			_shade(0.80)
+			_draw_list("LESSONS", Vector2(size.x * 0.5 - 330, 112), 660.0)
+			_foot("{choose}  Choose     {turn}  Change the fighter     {ok}  Start     {back}  Back" if _row.get(screen, 0) == 0 else "{choose}  Choose     {ok}  Start     {back}  Back")
+		"learned":
+			_shade(0.55)
+			Style.write(self, Vector2(size.x * 0.5 - 208, 168), lesson_name(main.lesson.id).to_upper() if main.lesson else "", 30, Color.WHITE, 0.0, 7)
+			_draw_list("LESSON OVER" if main.lesson and main.lesson.skipped else "LESSON DONE", Vector2(size.x * 0.5 - 210, 252), 420.0)
+			_foot("{choose}  Choose     {ok}  Pick     {back}  All lessons")
 		"rules", "options":
 			_shade(0.80)
 			_draw_list(screen.to_upper(), Vector2(size.x * 0.5 - 330, 130), 660.0)
@@ -1106,6 +1211,13 @@ func _draw_rows(at: Vector2, wide: float, step: float, letters: int) -> void:
 			if on:
 				value = "<  %s  >" % value
 			Style.write(self, Vector2(r.end.x - 14, base), value, letters, ink, 1.0)
+		if all[i].get("done", false):
+			_draw_tick(Vector2(r.end.x - 30, r.get_center().y), r.size.y * 0.30, Color(ink if on else Style.GOOD, out))
+
+
+## Done.
+func _draw_tick(at: Vector2, half: float, col: Color) -> void:
+	draw_polyline(PackedVector2Array([at + Vector2(-half, 0), at + Vector2(-half * 0.25, half * 0.75), at + Vector2(half, -half * 0.8)]), col, half * 0.42, true)
 
 
 func _draw_select() -> void:
