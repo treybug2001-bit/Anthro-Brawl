@@ -242,7 +242,7 @@ def attacks(b):
 
     # Vanish: gathers himself down over his own hands, spins up on his toes with both arms wound overhead and slams the
     # smoke at his feet. What comes back out of the flash lands on one knee, or flung wide open in the air.
-    seal = mod(crouched, hip=(0, 0, -0.56), hips=(26, -90, 0), spine=(30, 0, 0), head=(10, -20, 0), hand_L=(0.10, -0.42, 0.06), aim_L=1, hand_R=(-0.02, 0.42, 0.02), aim_R=1, thumb_L=(0, 0, 1), thumb_R=(0, 0, 1), foot_L=(0.24, 0.22, 0), foot_R=(-0.26, 0.22, 0))
+    seal = mod(crouched, hip=(0, 0, -0.56), hips=(26, -90, 0), spine=(30, 0, 0), head=(10, -20, 0), hand_L=(0.10, -0.42, 0.06), aim_L=1, hand_R=(-0.02, 0.42, 0.02), aim_R=1, thumb_L=(0, 0, 1), thumb_R=(0, 0, 1), foot_L=(0.24, 0.22, 0), foot_R=(-0.26, 0.22, 0), turn_L=34, turn_R=34)
     sealed = mod(seal, hip=(0, 0, -0.62), spine=(36, 0, 0))
     wound = mod(ready, hip=(0, 0, 0.16), hips=(-8, 270, 0), spine=(-14, 10, 0), head=(-14, 360, 0), hand_L=(0.10, 0.20, 1.0), aim_L=0, arm_L=1.35, hand_R=(0.0, 0.24, 1.0), aim_R=0, arm_R=1.35, foot_L=(0.12, 0.12, 0.26), toe_L=56, foot_R=(-0.12, 0.12, 0.20), toe_R=60)
     slam = mod(crouched, hip=(0.06, 0, -0.60), hips=(56, 350, 0), spine=(40, 0, 0), head=(20, 362, 0), hand_L=(0.40, 0.44, -0.90), aim_L=0, arm_L=1.35, hand_R=(0.30, 0.50, -0.92), aim_R=0, arm_R=1.35, foot_L=(0.30, 0.24, 0), foot_R=(-0.34, 0.24, 0.04), toe_R=20)
@@ -263,17 +263,21 @@ def attacks(b):
                    hand_L=(0.60, 0.24, -0.50), aim_L=0, hand_R=(0.56, 0.24, -0.54), aim_R=0)
     spring = mod(crouched, tilt=10, hip=(0.20, 0, -0.10), hips=(20, -20, 0), spine=(0, 0, 0), head=(0, 0, 0), hand_L=(0.76, 0.50, 0.66), aim_L=1, arm_L=1.2, hand_R=(-0.10, 0.70, 0.72), aim_R=1, arm_R=1.2, foot_L=(-0.20, 0.14, 0.02), toe_L=60, foot_R=(-0.44, 0.16, 0.04), toe_R=70)
     def poised(turned):
-        """Out of the flip: side on in the air, the near knee up by his chest, arms wide, eyes on whoever is next."""
-        return mod(drop, hip=(-0.02, 0, 0.30), hips=(turned + 12, -56, 0), spine=(26, -8, 0), head=(4, 0, 0), foot_R=(0.34, 0.04, 1.06), toe_R=0, foot_L=(0.02, 0.08, 0.52), toe_L=60, hand_L=(0.66, 0.40, 0.40), aim_L=1, arm_L=1.1, hand_R=(-0.80, 0.46, 0.34), aim_R=1, arm_R=1.12)
+        """Out of the flip: leaning into it, the near knee up by his chest, the other leg folded behind him, one hand on whoever is next and the claws swept back."""
+        return mod(drop, hip=(-0.02, 0, 0.30), hips=(turned + 18, -20, 0), spine=(22, -10, 0), head=(4, 0, 0), foot_R=(0.36, 0.06, 1.00), toe_R=10, foot_L=(-0.62, 0.10, 0.86), toe_L=80, hand_L=(0.86, 0.30, 0.24), aim_L=1, arm_L=1.1, hand_R=(-0.86, 0.42, -0.06), aim_R=1, arm_R=1.12)
+
+    def falling(turned):
+        """The same as he comes down again: the folded leg reaches for the floor and the arms float up."""
+        return mod(poised(turned), hip=(-0.02, 0, 0.24), hips=(turned + 6, -26, 0), spine=(14, -8, 0), foot_R=(0.36, 0.08, 0.76), toe_R=22, foot_L=(-0.40, 0.10, 0.50), toe_L=62, hand_L=(0.64, 0.56, 0.50), hand_R=(-0.70, 0.56, 0.40))
 
     def slap(up, lean, size=1.62, **kw):
         """The near leg at this angle, the other folded under him, chest thrown the other way."""
         return mod(drop, **{**dict(tilt=-lean, hip=(0.10, 0, 0.26), hips=(0, 34, 0), spine=(-8, -10, 0), head=(8, 0, 0), foot_R=leg(up, size * 1.35, -0.03), toe_R=90 - up, leg_R=size, knee_R=(1, 0.1, 0.3), foot_L=(0.16, 0.06, 0.82), toe_L=40, knee_L=(1, 0.3, 0),
                                    hand_L=(-0.30, 0.86, 0.30), aim_L=1, hand_R=(-0.80, 0.50, 0.10), aim_R=1, arm_R=1.12), **kw})
-    fish = cue(44, (0, crouched), (2, mod(crouched, hip=(-0.04, 0, -0.62), hand_L=(-0.50, 0.40, -0.40), aim_L=1, hand_R=(-0.70, 0.40, -0.30), aim_R=1)), (5, spring), (8, tuck(60)), (11, tuck(190)), (15, tuck(320)), (18, poised(360)), (30, mod(poised(360), hip=(-0.04, 0, 0.34), foot_R=(0.30, 0.04, 1.16), hand_R=(-0.80, 0.46, 0.44))), (44, poised(360)))
+    fish = cue(44, (0, crouched), (2, mod(crouched, hip=(-0.04, 0, -0.62), hand_L=(-0.50, 0.40, -0.40), aim_L=1, hand_R=(-0.70, 0.40, -0.30), aim_R=1)), (5, spring), (8, tuck(60)), (11, tuck(190)), (15, tuck(320)), (18, poised(360)), (28, mod(poised(360), hip=(-0.04, 0, 0.34), foot_R=(0.34, 0.06, 1.12), foot_L=(-0.68, 0.10, 0.96), hand_R=(-0.86, 0.42, 0.10))), (44, falling(360)))
     fish_kick = cue(50, (0, poised(0)), (1, slap(168, 26, 1.40)), (3, slap(140, 44)), (5, slap(104, 38, 1.68)), (7, slap(74, 20, 1.68)), (9, slap(48, 4, 1.62)), (14, slap(30, -10, 1.40, hand_L=(-0.10, 0.90, 0.40))), (28, mod(drop, hip=(0, 0, 0.12), hips=(20, 0, 0), foot_R=(0.30, 0.08, 0.40))), (50, drop))
     recoil = mod(tuck(0, 0.30), feet_follow=1, head_follows=1, hips=(-30, 10, 0), spine=(-16, 0, 0), head=(-10, 0, 0), foot_L=(0.30, 0.10, 0.36), foot_R=(0.46, 0.08, 0.30), hand_L=(-0.10, 0.70, 0.80), hand_R=(-0.20, 0.70, 0.80))
-    fish_bounce = cue(60, (0, slap(48, 4, 1.62, hips=(-10, 20, 0))), (3, recoil), (7, tuck(-160, 0.36)), (12, tuck(-300, 0.36)), (16, tuck(-360, 0.32)), (20, poised(-360)), (34, mod(drop, hips=(-350, 0, 0))), (60, mod(drop, hips=(-360 + drop["hips"][0], drop["hips"][1], 0))))
+    fish_bounce = cue(60, (0, slap(48, 4, 1.62, hips=(-10, 20, 0))), (3, recoil), (7, tuck(-160, 0.36)), (12, tuck(-300, 0.36)), (16, tuck(-360, 0.32)), (20, poised(-360)), (30, falling(-360)), (42, mod(drop, hips=(-350, 0, 0))), (60, mod(drop, hips=(-360 + drop["hips"][0], drop["hips"][1], 0))))
 
     return {
         "nspecial": charge[0], "nspecial_float": charge[1], "nspecial_throw": throw, "nspecial_air": air_throw,

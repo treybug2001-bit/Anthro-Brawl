@@ -54,9 +54,9 @@ def attacks(b):
         p = {"hand.L": (math.sin(a), 0.02, -math.cos(a)), "hand.R": (-math.sin(a), 0.02, -math.cos(a)), "aim.L": 1, "aim.R": 1, "arm.L": size, "arm.R": size, "pole.L": (-0.2, 1, 0), "pole.R": (0.2, 1, 0)}
         return {**mod(ready, **kw), **p}
     clap_load = clap(24, 1.0, hip=(0, 0, -0.62), hips=(12, -50, 0), spine=(30, -16, 0), head=(-8, 0, 0), foot_L=(0.28, 0.24, 0), foot_R=(-0.28, 0.24, 0), wing=wing(4))
-    clap_wide = clap(92, 1.56, hip=(0, 0, -0.16), hips=(2, -56, 0), spine=(0, -16, 0), head=(-12, 0, 0), foot_L=(0.28, 0.24, 0), foot_R=(-0.28, 0.24, 0), wing=wing(34))
-    clap_top = clap(201, 1.42, hip=(0, 0, 0.26), hips=(-4, -52, 0), spine=(-12, -12, 0), head=(-34, 0, 0), foot_L=(0.18, 0.20, 0.20), foot_R=(-0.18, 0.20, 0.20), toe_L=50, toe_R=50, leg_L=1.10, leg_R=1.10, wing=wing(42))
-    clap_end = clap(200, 1.22, hip=(0, 0, 0.0), hips=(0, -44, 0), spine=(-6, -10, 0), head=(-22, 0, 0), foot_L=(0.18, 0.22, 0), foot_R=(-0.18, 0.22, 0), wing=wing(40))
+    clap_wide = clap(92, 1.56, hip=(0, 0, -0.26), hips=(2, -56, 0), spine=(0, -16, 0), head=(-12, 0, 0), foot_L=(0.34, 0.24, 0), foot_R=(-0.34, 0.24, 0.05), toe_R=22, wing=wing(34))
+    clap_top = clap(201, 1.42, hip=(0, 0, 0.26), hips=(-4, -52, 0), spine=(-12, -12, 0), head=(-34, 0, 0), foot_L=(0.24, 0.20, 0.46), foot_R=(-0.36, 0.20, 0.36), toe_L=44, toe_R=66, knee_L=(1, 0.5, 0), knee_R=(1, 0.5, 0), wing=wing(42))
+    clap_end = clap(200, 1.22, hip=(0, 0, -0.14), hips=(0, -44, 0), spine=(-6, -10, 0), head=(-22, 0, 0), foot_L=(0.28, 0.22, 0), foot_R=(-0.34, 0.22, 0.03), toe_R=18, wing=wing(40))
 
     # Down tilt: a parade ground stamp. The knee comes up to his chest and the boot comes down on their toes.
     stamp_load = mod(crouched, hip=(-0.26, 0, -0.12), hips=(-20, 24, 0), spine=(10, 10, 0), head=(12, 0, 0), foot_L=(-0.14, 0.18, 0), toe_L=0, foot_R=(0.46, -0.02, 1.06), toe_R=-22, knee_R=(1, 0.2, 0), hand_L=(0.50, 0.50, 0.10), hand_R=(-0.30, 0.75, 0.10), wing=wing(40))
@@ -65,9 +65,9 @@ def attacks(b):
 
     # Dash attack: the battering ram. Off the ground behind a raised elbow, wings swept back.
     ram_load = mod(b.push, tilt=12, hip=(0.0, 0, -0.40), hips=(12, 20, 0), spine=(12, 10, 0), head=(6, 0, 0), hand_R=(0.30, 0.30, 0.0), hand_L=(-0.10, 0.60, -0.40), wing=wing(20))
-    ram = mod(b.push, tilt=38, hip=(0.44, 0, -0.10), hips=(0, 34, 0), spine=(-4, 10, 0), head=(4, 0, 0), hand_R=(0.22, -0.42, 0.10), aim_R=1, arm_R=1.72, pole_R=(1, 0.8, 0.1), hand_L=(-0.55, 0.62, -0.10),
+    ram = mod(b.push, tilt=38, hip=(0.44, 0, -0.10), hips=(0, 34, 0), spine=(-4, 10, 0), head=(4, 0, 0), hand_R=(0.22, -0.42, 0.10), aim_R=1, arm_R=1.34, pole_R=(1, 0.8, 0.1), hand_L=(-0.55, 0.62, -0.10),
               foot_L=(-0.82, 0.12, 0.44), toe_L=76, foot_R=(-0.20, 0.04, 0.40), toe_R=60, wing=wing(46))
-    ram_on = mod(ram, tilt=28, hip=(0.46, 0, -0.22), foot_L=(-0.56, 0.12, 0.30), foot_R=(0.34, 0.06, 0.16), toe_R=6, arm_R=1.60, wing=wing(52))
+    ram_on = mod(ram, tilt=28, hip=(0.46, 0, -0.22), foot_L=(-0.56, 0.12, 0.30), foot_R=(0.34, 0.06, 0.16), toe_R=6, arm_R=1.28, wing=wing(52))
     ram_land = mod(crouched, hip=(0.20, 0, -0.48), hips=(14, 20, 0), spine=(20, 10, 0), head=(4, 0, 0), foot_L=(-0.46, 0.20, 0.04), toe_L=40, foot_R=(0.62, 0.16, 0), toe_R=0, hand_L=(-0.10, 0.90, 0.0), hand_R=(0.30, 0.70, 0.05), wing=wing(56))
 
     # Forward smash: the door breaker. Knee to the chest, wings right up, then the hips and one enormous boot go straight through.

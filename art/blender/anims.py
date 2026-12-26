@@ -4,6 +4,7 @@ Clips are baked per character, so each gets its own stance and timing. Pose
 fields are described in rig.py (STAND)."""
 import math
 from types import SimpleNamespace
+from follow import alive
 from rig import flow, keys, make_clip, tween, ease
 
 TAU = 2 * math.pi
@@ -32,7 +33,7 @@ STYLE = {
         "idle": {"hip": (-0.25, 0, -0.47), "hips": (-4, -52, 0), "spine": (-6, -12, 0), "head": (4, -6, 0), "neck_limit": 1,
                  "hand.L": (0.94, 0.02, 0.12), "aim.L": 1, "arm.L": 1.12, "pole.L": (0, 0.3, -1), "point.L": (0.42, 0, 0.90), "thumb.L": (-0.75, -0.56, 0.28),
                  "hand.R": (0.44, 0.14, -0.02), "pole.R": (-0.3, 0.55, -1), "thumb.R": (-0.4, 0.2, 0.8),
-                 "foot.L": (0.86, 0.10, 0), "leg.L": 1.12, "foot.R": (-0.48, 0.20, 0), "knee.L": (1, 0.5, 0.2), "knee.R": (0.1, 1, 0), "fist.R": 1, "tail": (14, 0, 0)},
+                 "foot.L": (0.86, 0.10, 0), "leg.L": 1.12, "foot.R": (-0.46, 0.22, 0), "turn.R": 56, "knee.L": (1, 0.5, 0.2), "knee.R": (0.55, 0.84, 0), "fist.R": 1, "tail": (14, 0, 0)},
         # What his attacks are built on.
         "base": {"hip": (0, 0, -0.10), "hips": (4, -14, 0), "spine": (12, 14, 0), "head": (2, -6, 0),
                  "hand.L": (0.62, 0.02, -0.22), "hand.R": (0.42, 0.22, -0.42), "wrist.L": (-20, 0, 0), "wrist.R": (-15, 0, 0),
@@ -84,6 +85,11 @@ STYLE = {
 
 def clips(name, m):
     """{clip: (frames, pose function of 0..1, frames between keys if not 2)}"""
+    return alive(name, written(name, m))
+
+
+def written(name, m):
+    """The same as they are written below, before the attacks get their follow-through."""
     st = STYLE[name]
     sword = st["sword"]
     big = name == "Talon"
@@ -677,8 +683,11 @@ def clips(name, m):
         if f >= 22:
             return flow((22, mod(coil, hip=(0, 0, -0.20))), (25, crash), (31, low), (41, idle0))(f)
         u = (f - 4) / 18
-        air = {"hip": (0, 0, 0.0), "spine": (-20, 0, 0), "head": (-24, 0, 0), "head_follows": 1, "feet_follow": 1, "foot.R": (0.08, 0.0, 0.0), "foot.L": (0.42, 0.05, 0.60), "leg.R": 1.45,
-               "toe.R": 30, "toe.L": 30, "hand.L": (-0.10, 0.92, 0.20), "hand.R": (-0.20, 0.92, 0.10), "tail": (-20, 0, 0)}
+        # The knee leads the kick, the leg snaps straight on the way up, and folds again as he comes over.
+        snap = ease(max(0.0, min(1.0, (f - 7.5) / 3))) * (1 - ease(max(0.0, min(1.0, (f - 12) / 2.5))))
+        reach = tuple(a + (b - a) * snap for a, b in zip((0.08, 0.0, 0.0), swing(8, 1.26)))
+        air = {"hip": (0, 0, 0.0), "spine": (-20, 0, 0), "head": (-24, 0, 0), "head_follows": 1, "feet_follow": 1, "foot.R": reach, "foot.L": (0.40, 0.05, 0.72), "leg.R": 1.45 - 0.15 * snap,
+               "toe.R": 34, "toe.L": 40, "hand.L": (-0.10, 0.92, 0.20), "hand.R": (-0.20, 0.92, 0.10), "tail": (-20, 0, 0)}
         rest = mod(coil, hip=(0, 0, -0.20), hips=(0, 0, 0), feet_follow=1, head_follows=1)
         p = tween(rest, air, ease(min(u / 0.14, 1)) * ease(min((1 - u) / 0.16, 1)))
         p["hips"] = (16 * (1 - u) - 360 * u, 0, 0) if u < 1 else (0, 0, 0)
@@ -799,7 +808,8 @@ def clips(name, m):
         "usmash": (41, flip_kick, 1),
         "dsmash": cue(46, (0, low), (4, hop), (6, split), (10, mod(split, leg_L=1.25, leg_R=1.25)), (15, crash), (30, low), (46, idle0)),
         "shine": cue(39, (0, tense), (1, burst), (4, burst), (9, pulse), (20, mod(pulse, hip=(0, 0, -0.18))), (39, idle0)),
-        "nair": cue(44, (0, knees), (2, knees), (4, fly_kick), (7, fly_kick), (10, fly_hold), (31, mod(fly_hold, hips=(-36, 32, 0), leg_R=1.18)), (37, knees), (44, drop)),
+        "nair": cue(44, (0, knees), (2, knees), (4, fly_kick), (7, fly_kick), (10, fly_hold), (17, mod(fly_hold, hips=(-52, 42, 0), spine=(-14, -18, 0), foot_L=(0.10, 0.08, 0.90), hand_L=(-0.40, 0.84, 0.40), hand_R=(-0.74, 0.60, 0.10))),
+                      (24, mod(fly_hold, hips=(-42, 36, 0), spine=(-4, -12, 0), foot_L=(-0.10, 0.06, 0.64), hand_L=(-0.05, 0.92, 0.10), hand_R=(-0.50, 0.76, -0.20), leg_R=1.23)), (31, mod(fly_hold, hips=(-36, 32, 0), leg_R=1.18)), (37, knees), (44, drop)),
         "fair": cue(40, (0, knees), (4, mod(knees, spine=(48, -20, 0))), (6, kick_a), (9, kick_a), (12, knees), (15, kick_b), (18, kick_b), (21, twist), (24, kick_c), (28, mod(kick_c, leg_R=1.4)), (34, knees), (40, drop)),
         "bair": cue(34, (0, knees), (2, knees), (4, back_kick), (9, back_hold), (19, mod(back_hold, hips=(60, -12, 0), leg_R=1.25)), (26, knees), (34, drop)),
         "uair": cue(34, *up_air),

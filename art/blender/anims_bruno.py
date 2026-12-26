@@ -152,8 +152,10 @@ def attacks(b):
 
     # Back air: the mule kick. Knees to his chest, then both boots straight out behind.
     mule_load = mod(drop, hip=(0.06, 0, 0.20), hips=(34, 0, 0), spine=(30, 0, 0), head=(4, -30, 0), foot_L=(0.44, 0.10, 0.80), foot_R=(0.36, 0.10, 0.76), hand_L=(0.60, 0.40, -0.20), hand_R=(0.56, 0.44, -0.24))
-    mule = mod(drop, hip=(0.10, 0, 0.44), hips=(78, 0, 0), spine=(6, 0, 0), head=(4, -120, 0), foot_L=leg(-88, 1.66, -0.02), foot_R=leg(-94, 1.66, -0.02), toe_L=86, toe_R=92, leg_L=1.54, leg_R=1.54, knee_L=(0.2, 0.3, -1), knee_R=(0.2, 0.3, -1), hand_L=(0.80, 0.40, 0.10), hand_R=(0.76, 0.44, 0.0))
-    mule_on = mod(mule, hip=(0.10, 0, 0.38), leg_L=1.36, leg_R=1.36)
+    # Body and legs are one long bow, the arms thrown out in front of him, and he looks back over his shoulder at whoever gets it.
+    mule = mod(drop, hip=(0.10, 0, 0.18), hips=(80, 0, 0), spine=(-14, 0, 0), head=(4, -120, 0), foot_L=leg(-92, 1.66, 0.06), foot_R=leg(-102, 1.66, 0.06), toe_L=88, toe_R=98, leg_L=1.54, leg_R=1.54, knee_L=(0.2, 0.3, -1), knee_R=(0.2, 0.3, -1),
+               hand_L=(0.86, 0.46, 0.30), aim_L=1, hand_R=(0.70, 0.66, 0.10), aim_R=1, arm_L=1.10, arm_R=1.10)
+    mule_on = mod(mule, hip=(0.10, 0, 0.16), hips=(66, 0, 0), leg_L=1.36, leg_R=1.36, hand_L=(0.80, 0.56, 0.36), hand_R=(0.60, 0.74, 0.20))
 
     # Up air: the thunderclap. His belly and boots swing up until he lies on his back in the air, his hands grow, open wide in front of him
     # and behind him, and clap together above. The same on both sides.
@@ -170,8 +172,9 @@ def attacks(b):
     # Down air: the double stomp. Pulls his knees up to the belt and drops both boots through whoever is there.
     stomp_load = mod(drop, hip=(0, 0, 0.30), hips=(4, -10, 0), spine=(26, 0, 0), head=(20, 0, 0), foot_L=(0.36, 0.14, 1.06), foot_R=(0.24, 0.14, 1.00), toe_L=-6, toe_R=-6, hand_L=(0.20, 0.86, 0.30), hand_R=(-0.10, 0.90, 0.30), fist_L=1, fist_R=1)
     stomp_high = mod(stomp_load, hip=(-0.02, 0, 0.40), hand_L=(0.20, 0.80, 0.56), hand_R=(-0.10, 0.84, 0.56), foot_L=(0.36, 0.14, 1.20), foot_R=(0.24, 0.14, 1.14))
-    stomp = mod(drop, hip=(-0.02, 0, 0.56), hips=(-10, -10, 0), spine=(10, 0, 0), head=(34, 0, 0), foot_L=(0.14, 0.05, -0.52), foot_R=(0.04, 0.05, -0.50), toe_L=10, toe_R=10, leg_L=1.56, leg_R=1.56, hand_L=(-0.10, 0.80, 0.70), hand_R=(-0.20, 0.84, 0.66), fist_L=1, fist_R=1)
-    stomp_on = mod(stomp, hip=(-0.02, 0, 0.44), foot_L=(0.14, 0.06, -0.34), foot_R=(0.04, 0.06, -0.30), leg_L=1.38, leg_R=1.38)
+    # Bent over his own boots, fists flung up behind his back, one boot deeper than the other: nobody stands like that.
+    stomp = mod(drop, hip=(-0.18, 0, 0.56), hips=(34, -16, 0), spine=(30, 0, 0), head=(34, 0, 0), foot_L=(0.36, 0.22, -0.30), foot_R=(-0.02, 0.18, -0.54), toe_L=-14, toe_R=8, leg_L=1.56, leg_R=1.60, knee_L=(1, 0.8, 0.3), knee_R=(1, 0.5, 0), hand_L=(-0.46, 0.70, 0.62), hand_R=(-0.60, 0.72, 0.50), arm_L=1.14, arm_R=1.14, fist_L=1, fist_R=1)
+    stomp_on = mod(stomp, hip=(-0.12, 0, 0.44), hips=(26, -14, 0), spine=(24, 0, 0), foot_L=(0.34, 0.22, -0.14), foot_R=(-0.02, 0.18, -0.34), leg_L=1.38, leg_R=1.42)
 
     # --- Grab, hold and throws: the left hand holds, always ---
     reach_back = mod(crouched, hip=(-0.20, 0, -0.40), hips=(10, 24, 0), spine=(10, 20, 0), head=(4, 0, 0), hand_L=(-0.20, 0.80, 0.05), hand_R=(-0.10, 0.86, 0.0), foot_L=(0.34, 0.22, 0.05), foot_R=(-0.40, 0.24, 0))
@@ -253,7 +256,7 @@ def attacks(b):
         "flex": cue(84, (0, ready), (10, flex_load), (20, flex), (32, mod(flex, hip=(0, 0, -0.05), spine=(-8, 0, 0))), (42, flex_more), (62, flex_more), (84, ready)),
         "jab": cue(24, (0, ready), (3, palm_load), (5, palm), (7, mod(palm, arm_L=1.40)), (13, palm_back), (24, ready)),
         "ftilt": cue(38, (0, ready), (5, slap_load), (8, slap), (11, slapped), (16, slap_end), (26, mod(ready, hip=(0.14, 0, -0.22), hips=(6, -40, 0))), (38, ready)),
-        "utilt": cue(38, (0, ready), (4, swat_load), (6, swat_front), (9, swat_top), (12, swat_back), (17, swat_end), (28, mod(ready, hip=(0, 0, -0.26))), (38, ready)),
+        "utilt": cue(38, (0, ready), (4, swat_load), (6, swat_front), (9, swat_top), (12, swat_back), (17, swat_end), (22, mod(ready, hip=(-0.02, 0, -0.30), hips=(4, -34, 0), hand_R=(-0.62, 0.86, -0.12), aim_R=1, arm_R=1.12)), (28, mod(ready, hip=(0, 0, -0.26))), (38, ready)),
         "dtilt": cue(32, (0, crouched), (4, mow_load), (7, mow), (10, mown), (18, mod(mown, arm_R=1.0, hip=(0.04, 0, -0.56))), (32, crouched)),
         "dash_attack": cue(46, (0, b.push), (4, gate_load), (8, gate), (13, mod(gate, hip=(0.42, 0, -0.20))), (18, gate_on), (28, gate_stop), (46, ready)),
         "fsmash": cue(66, (0, bare(CHAIR, ready, chair_take)), (2, bare(CHAIR, mod(ready, hip=(-0.06, 0, -0.28)), chair_take)), (5, chair_take), (7, chair_up), (9, chair_load), (15, chair_back), (17, chair_over), (19, chair_hit), (22, chair_down), (24, chair_floor), (28, chair_ring), (40, mod(chair_ring, hip=(0.30, 0, -0.42))), (52, chair_drop), (56, bare(CHAIR, mod(ready, hip=(0.10, 0, -0.24), foot_L=(0.52, 0.22, 0), foot_R=(-0.36, 0.24, 0)), chair_drop)), (66, bare(CHAIR, ready, chair_drop))),
@@ -274,7 +277,7 @@ def attacks(b):
         "fthrow": cue(18, (0, hold(0)), (6, under), (11, shoulder), (16, aloft), (18, aloft)),
         "bthrow": cue(50, (0, hold(0)), (6, hug), (12, hoist), (18, bridge), (23, laid), (34, laid), (42, mod(sit_up, hips=(-10, 0, 0))), (50, ready)),
         "uthrow": cue(48, (0, hold(0)), (4, under), (8, plane(0)), (16, plane(-280)), (24, plane(-720)), (28, {**plane(-720), **both(180, 1.60, 0.30), "hip": (0, 0, 0.10)}), (38, mod(ready, hips=(10, -735, 0), head_follows=1)), (48, mod(ready, hips=(10, -750, 0), head_follows=1))),
-        "dthrow": cue(42, (0, hold(0)), (6, choke), (9, mod(choke, hip=(-0.04, 0, 0.14))), (13, choke_slam), (16, mod(choke_slam, hip=(0.24, 0, -0.61))), (24, choke_slam), (33, crouched), (42, ready)),
+        "dthrow": cue(42, (0, hold(0)), (6, choke), (9, mod(choke, hip=(-0.04, 0, 0.14))), (13, choke_slam), (16, mod(choke_slam, hip=(0.24, 0, -0.61))), (23, choke_slam), (28, {**mod(choke_slam, hip=(0.16, 0, -0.52), hips=(30, -30, 0), spine=(24, -12, 0)), **arm("L", 78, 1.14, 0.04, (-0.4, 0.9, -0.3))}), (34, crouched), (42, ready)),
         "carry_stand": (64, carry_stand), "carry_walk": (52, carry_walk), "carry_fall": (44, carry_fall),
         "carry_squat": cue(6, (0, carry_stand(0)), (6, carry_squat)), "carry_jump": cue(24, (0, carry_squat), (6, carry_rise), (24, carry_fall(0))), "carry_land": cue(12, (0, carry_air), (4, carry_squat), (12, carry_stand(0))),
         "cfthrow": cue(34, (0, carry_stand(0)), (6, heave_load), (11, heave), (16, heaved), (34, ready)),

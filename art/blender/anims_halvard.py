@@ -71,7 +71,7 @@ def attacks(b):
                   foot_L=(-0.24, 0.16, 0.13), toe_L=48, foot_R=(0.22, 0.14, 0.13), toe_R=48, tail=(8, 0, 0))
     topple = pose(fold, cut(160, 0), tilt=-18, hip=(-0.04, 0, -0.26), hips=(-6, -48, 0), spine=(-14, -34, 0), head=(-10, -24, 0), **free(0.72, 0.50, 0.30),
                   foot_L=(-0.50, 0.22, 0), toe_L=0, knee_L=(1, 0.5, 0), foot_R=(0.50, 0.14, 0.10), toe_R=-10, tail=(10, -20, 0))
-    dragged = pose(topple, cut(178, 16, size=1.04), tilt=-10, hip=(-0.14, 0, -0.48), hips=(0, -62, 0), spine=(-2, -30, 0), head=(2, -26, 0), **free(0.80, 0.45, 0.20), foot_L=(-0.52, 0.22, 0), foot_R=(0.62, 0.14, 0.0), toe_R=-6, leg_R=1.06)
+    dragged = pose(topple, cut(178, 16, size=1.04), tilt=-10, hip=(-0.14, 0, -0.48), hips=(0, -56, 0), spine=(-2, -26, 0), head=(2, -26, 0), **free(0.80, 0.45, 0.20), foot_L=(-0.52, 0.22, 0), foot_R=(0.62, 0.14, 0.0), toe_R=-6, leg_R=1.06)
     gathers = pose(crouched, cut(196, 60, size=1.0, reach=0.85), hip=(-0.04, 0, -0.32), hips=(10, -30, 0), spine=(8, -20, 0), head=(2, 0, 0), **free(0.30, 0.60, -0.50, 1.0), foot_L=(-0.40, 0.20, 0), foot_R=(0.36, 0.14, 0), toe_R=0)
 
     # Down tilt: a flat cut skimming the floor, and it stays there: arm, blade and rear leg in one low line.
@@ -104,13 +104,13 @@ def attacks(b):
     sky_hold = mod(sky_top, hip=(0.04, 0, 0.46), swing_at=80)
     kneels = pose(crouched, cut(66, 4, size=1.04), hip=(0.02, 0, -0.60), hips=(12, 0, 0), spine=(10, -8, 0), head=(-6, 0, 0), **free(-0.50, 0.60, -0.40), foot_L=(-0.44, 0.22, 0.06), toe_L=36, foot_R=(0.40, 0.16, 0))
 
-    # Down smash: one flat cut at the ankles in front, then he throws his weight back over the other leg and the sword goes with it.
+    # Down smash: one flat cut at the ankles in front, then he pivots, the sword foot stepping back past the other, and the sword goes with it.
     sweep_load = pose(crouched, cut(120, 80, 8, size=1.0), hip=(-0.14, 0, -0.50), hips=(14, -46, 0), spine=(16, -26, 0), head=(4, 0, 0), **free(0.84, 0.10, -0.20, 1.0), foot_R=(0.34, 0.16, 0.02), foot_L=(-0.44, 0.22, 0), tail=(0, 26, 0))
     sweep = pose(crouched, cut(30, 82, 20), **lunge(0.10, 0.62, 0.54, 0.74, 0.10), hips=(20, -4, 0), spine=(18, 2, 0), head=(4, 0, 0), **free(-0.30, 0.82, 0.05))
     swept = pose(sweep, cut(-52, 84, 18), **lunge(0.16, 0.64, 0.56, 0.80, 0.12), hips=(20, 32, 0), spine=(18, 24, 0), **free(-0.82, 0.45, 0.25), tail=(20, -30, 0))
     turn_load = pose(crouched, cut(-60, 84, 2, size=1.0, twist=150), hip=(-0.02, 0, -0.60), hips=(18, 26, 0), spine=(18, 18, 0), head=(4, -10, 0), **free(-0.60, 0.60, 0.10), foot_R=(0.52, 0.16, 0), foot_L=(-0.52, 0.22, 0), toe_L=0)
-    back_sweep = pose(crouched, cut(92, 88, -2, twist=180), hip=(-0.16, 0, -0.62), hips=(16, -52, 0), spine=(16, -34, 0), head=(6, -96, 0), **free(0.60, 0.70, 0.10), foot_R=(0.62, 0.16, 0.02), toe_R=0, foot_L=(-0.56, 0.24, 0), toe_L=-6, knee_L=(1, 0.8, 0), leg_R=1.06)
-    back_swept = pose(back_sweep, cut(198, 88, -14, twist=180), hip=(-0.26, 0, -0.64), hips=(12, -78, 0), spine=(12, -44, 0), head=(6, -138, 0), **free(0.82, 0.45, 0.25), foot_R=(0.66, 0.16, 0.06), toe_R=20, leg_R=1.12, tail=(20, 30, 0))
+    back_sweep = pose(crouched, cut(92, 88, -2, twist=180), hip=(-0.16, 0, -0.62), hips=(16, -52, 0), spine=(16, -34, 0), head=(6, -96, 0), **free(0.60, 0.70, 0.10), foot_R=(-0.44, 0.18, 0.06), toe_R=20, foot_L=(0.44, 0.22, 0), toe_L=0, knee_L=(1, 0.4, 0), knee_R=(1, 0.4, 0))
+    back_swept = pose(back_sweep, cut(198, 88, -14, twist=180), hip=(-0.26, 0, -0.64), hips=(12, -78, 0), spine=(12, -44, 0), head=(6, -138, 0), **free(0.82, 0.45, 0.25), foot_R=(-0.74, 0.20, 0), toe_R=0, foot_L=(0.56, 0.22, 0.05), toe_L=24, leg_L=1.06, tail=(20, 30, 0))
     back_end = ease_out(back_swept, 208, hip=(-0.27, 0, -0.66))
 
     # The turn in the middle of his neutral air: the body whips round with the sword arm trailing and then catching up.
@@ -137,10 +137,10 @@ def attacks(b):
 
     # Back air: turns right round to face it, and the sword comes up from under him until it stands over his head.
     glance = pose(drop, cut(-84, -40, 0, -70, size=1.0, twist=180), hip=(0.06, 0, 0.10), hips=(10, -84, 0), spine=(14, -24, 0), head=(6, -132, 0), **free(-0.50, 0.50, 0.30), foot_L=(0.36, 0.05, 0.60), foot_R=(0.06, 0.08, 0.66), toe_L=30, toe_R=40)
-    behind = pose(drop, cut(-20, -14, 0, -180, twist=180, size=1.18), hip=(0.06, 0, 0.12), hips=(8, -162, 0), spine=(6, 6, 0), head=(4, -178, 0), **free(0.40, 0.75, 0.10), foot_L=(0.36, 0.08, 0.40), foot_R=(0.56, 0.08, 0.46), toe_L=56, toe_R=66)
-    behind_mid = pose(behind, cut(30, -8, 0, -180, twist=180, size=1.18), hips=(0, -178, 0), spine=(-4, -8, 0), **free(0.65, 0.60, -0.10))
-    cut_back = pose(behind, cut(102, -4, 0, -180, twist=180), hips=(-8, -198, 0), spine=(-14, -22, 0), head=(2, -184, 0), **free(0.75, 0.45, -0.35), foot_L=(0.20, 0.08, 0.30), foot_R=(0.66, 0.08, 0.50), toe_L=60, toe_R=76, tail=(34, 20, 0))
-    back_done = ease_out(cut_back, 122, hips=(-8, -200, 0))
+    behind = pose(drop, cut(-20, -14, 0, -180, twist=180, size=1.18), hip=(0.12, 0, 0.12), hips=(24, -162, 0), spine=(14, 6, 0), head=(4, -178, 0), **free(0.50, 0.75, 0.24), foot_L=(0.40, 0.08, 0.36), foot_R=(0.66, 0.08, 0.60), toe_L=60, toe_R=76)
+    behind_mid = pose(behind, cut(30, -8, 0, -180, twist=180, size=1.18), hip=(0.09, 0, 0.12), hips=(8, -178, 0), spine=(-2, -8, 0), foot_L=(0.24, 0.08, 0.30), foot_R=(0.62, 0.08, 0.66), **free(0.70, 0.60, 0.0))
+    cut_back = pose(behind, cut(102, -4, 0, -180, twist=180), hip=(0.02, 0, 0.12), hips=(-14, -198, 0), spine=(-20, -22, 0), head=(2, -184, 0), **free(0.75, 0.45, -0.35), foot_L=(-0.02, 0.08, 0.34), foot_R=(0.50, 0.08, 0.62), toe_L=50, toe_R=80, tail=(34, 20, 0))
+    back_done = ease_out(cut_back, 122, hips=(-10, -200, 0))
     gather = mod(drop, swing_yaw=-60, swing_follow=0)
 
     # Up air: curls up, then throws himself over backward under the blade. It goes from level in front to level behind, and he

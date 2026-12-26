@@ -214,6 +214,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flow_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_pose_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
@@ -355,6 +356,15 @@ A hitbox with `"touch": true` hurts nobody: it only sets off the move named in `
 `view/flow.gd` carries a body from one animation into the next. `blend` in `data/animations.json` says how many frames that takes for each state.
 Attacks work it out themselves from their first active frame. In `anims.py`, `flow` strings poses together without stopping at each one, and
 `keys` comes to rest at every pose. The poses when somebody is hit and Flak's forward smash use `keys`, because reach and combos hang on them.
+
+`follow.py` adds the follow-through to every attack, so a pose that is held never stands frozen. The free arm, the head, the tail and the wings hang on
+springs (`LOOSE` and `FREE_HAND`), and once the last hit is out the trunk and the arm that struck swing past the pose and back (`TRUNK`, `STRIKER`).
+It reads from `data/moves` what hits and until when, and leaves that part alone till then. The arm with the sword, hands that hold somebody and hands
+that clap or are clasped stay where the pose puts them.
+
+A foot belongs under its knee. `ankle_turn` in `rig.py` turns a foot that points somewhere else than the bent knee above it, as far as it is more than an
+ankle can do, and `turn.L` and `turn.R` in a pose turn a foot outward by hand. `untangle` keeps the legs from crossing when the hips turn away from the feet:
+on the floor the hips turn less and the back makes up for it.
 
 Flak's hands come in two shapes each, open and fist, and he has a pistol. `fist.L`, `fist.R` and `gun` in a pose choose between them, and `point.L`
 and `point.R` say which way the fingers point in the world. `FISTS` and `ARMED` in `anims.py` set the shapes for whole clips.
@@ -911,6 +921,19 @@ Your table gives six values for each of the first three characters. Everything e
 - Slow motion waits 4 ticks per frame in the freeze and 3 for the next 8 frames. The simulation is identical with it
   on or off. In a match it plays only on the hit that decides it, in training on every sure KO.
 
+**Legs and follow-through** (clips in `art/blender`)
+- In Flak's stance the knee of the rear leg pointed at the camera while the foot pointed at the target. Now both turn out, as in your picture.
+  Everything that starts from his stance has the same leg.
+- The same twist was in 168 clips of all five. The rig now turns the foot to the knee everywhere.
+- Halvard's legs were crossed or knotted in several attacks when his hips wound up. He now steps round in his down smash instead of twisting over his own legs.
+- New poses: Bruno's back air (both boots straight out behind him, arms thrown forward) and down air (bent over his own boots), Flak's up smash
+  (the leg snaps straight at the top) and neutral air, Halvard's back air (leans into it, then arches), Yuzu's down special, Talon's up tilt and dash attack.
+- Many attacks stood completely still for 8 to 24 frames after the hit. Now nobody stands still for more than 7 frames, and mostly not at all, apart from
+  Halvard's counter, the wind-up of Flak's up special and the moment in which Yuzu is gone.
+- Timing, damage and knockback are as before. What hits is within 2 units of where it was, and every combo on the list still works. On Talon's dash attack
+  and forward smash the hitbox sits half a unit further out, because his arm and foot sit a little further in.
+- Matches recorded before this stay in the replay list but cannot be played.
+
 **From one animation into the next** (`view/flow.gd`, only looks)
 - No move, hitbox, speed or combo is different. Only the way the body gets from one pose into the next is.
 - A new animation starts at once. What is left between it and the pose the body was in melts away over 2 to 14 frames, and limbs
@@ -944,6 +967,13 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Legs and follow-through**
+- [ ] Flak's stance, from both sides: does the rear leg look right now? Crouch, shield and walk too.
+- [ ] Go through every attack of each fighter in training, slowly too. Which one still looks stiff, and which one moves too much?
+- [ ] Bruno: back air and down air. Do they look like a dropkick and a stomp now?
+- [ ] Flak's up smash and neutral air, Halvard's down smash and back air, Yuzu's down special, Talon's up tilt and dash attack: better than before?
+- [ ] Do your combos still work, and does every hit land where it looks like one?
 
 **Poses, up close**
 - [ ] Bruno's up tilt: is that the motion you meant? The free hand should stay off the ground the whole time.

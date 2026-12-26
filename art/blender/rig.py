@@ -267,6 +267,39 @@ def knee_turn(d, thigh, shin):
     return max(-80.0, min(80.0, angle)) * share
 
 
+def ankle_turn(foot, thigh, shin, most=35):
+    """How far a foot has to turn round the shin, in degrees, to point where the bent knee above it points, give or take what an ankle can do."""
+    t, s = thigh / np.linalg.norm(thigh), shin / np.linalg.norm(shin)
+    knee, flat = t - s * (t @ s), foot - s * (foot @ s)
+    bend, seen = float(np.linalg.norm(knee)), float(np.linalg.norm(flat))
+    if bend < 1e-3 or seen < 1e-3:
+        return 0.0
+    angle = math.degrees(math.atan2(s @ np.cross(flat, knee), flat @ knee))
+    share = ease(min(1.0, bend / 0.45)) * ease(min(1.0, seen / 0.5)) * ease(min(1.0, (180 - abs(angle)) / 30))
+    return (angle - within(angle, -most, most)) * share
+
+
+def untangle(rig, s, leg, least=0.06):
+    """Keeps his legs from crossing when his hips turn away from the line his feet are on: (how far the hips turn, how far each foot moves out).
+    On the floor the hips turn less, in the air, or facing backward, the feet change sides."""
+    turn = s["hips"][1]
+    if s.get("feet_follow") or s.get("feet_turn"):
+        return turn, 0.0
+    l, r = s["foot.L"], s["foot.R"]
+    ahead, wide = (l[0] - r[0]) * leg, rig.head["foot.L"][1] - rig.head["foot.R"][1] + (l[1] + r[1]) * leg
+    span, lead = math.hypot(ahead, wide), math.degrees(math.atan2(ahead, wide))
+    now = (turn + lead + 180) % 360 - 180
+    free = math.degrees(math.acos(min(1.0, least / max(span, 1e-6))))
+    floor = 1 - ease(min(1.0, max(0.0, min(l[2], r[2]) - 0.10) / 0.25))
+    upright = ease(min(1.0, max(0.0, math.cos(math.radians(s["hips"][0] + s["tilt"])) - 0.3) / 0.4))
+    over = now - within(now, -free, free, 0.85)
+    room = max(0.0, 64 - abs(s["spine"][1])) if over * s["spine"][1] >= 0 else 64.0
+    much = floor * upright * ease(min(1.0, max(0.0, 150 - abs(now)) / 40))
+    given = max(-room, min(room, over)) * much
+    left = least - span * math.cos(math.radians(now - given))
+    return turn - given, max(0.0, left) / 2 * (1 - floor) * upright
+
+
 STAND = {
     "hip": (0, 0, 0),               # forward, left, up from rest
     "hips": (0, 0, 0), "spine": (0, 0, 0), "head": (0, 0, 0),
@@ -277,6 +310,7 @@ STAND = {
     "thumb.L": (0, 0, 0), "thumb.R": (0, 0, 0),  # rolls the hand until the thumb points this way: forward, outward, up
     "foot.L": (0, 0, 0), "foot.R": (0, 0, 0),  # ankle: forward, outward, up from rest, in leg lengths
     "toe.L": 0, "toe.R": 0,         # degrees, positive points the toe down
+    "turn.L": 0, "turn.R": 0,       # degrees, turns the foot outward. A foot belongs under its knee: a knee that points out wants its toes out too
     "knee.L": (1, 0.15, 0), "knee.R": (1, 0.15, 0),
     "arm.L": 1, "arm.R": 1, "leg.L": 1, "leg.R": 1,  # cartoon stretch: the whole limb grows
     "tail": (0, 0, 0), "wing": (0, 0, 0),
@@ -369,14 +403,16 @@ def pose_bones(rig, pose):
     size = {limb + "." + side: float(s[limb + "." + side]) for limb in ("arm", "leg") for side in "LR"}
     D, P = {"root": np.eye(3)}, {"root": H["root"]}
     P["hips"] = H["hips"] + v(*s["hip"]) * leg
-    D["hips"] = rot(0, s["tilt"], 0) @ euler(s["hips"])
+    turn, apart = untangle(rig, s, leg)
+    D["hips"] = rot(0, s["tilt"], 0) @ euler((s["hips"][0], turn, s["hips"][2]))
 
     def fk(n, d=None):
         q = rig.parent[n]
         P[n] = P[q] + D[q] @ (H[n] - H[q])
         D[n] = D[q] if d is None else d
 
-    bend = half(euler(s["spine"]))
+    # What the hips do not turn, the back does: the chest ends up where the pose wants it.
+    bend = half(D["hips"].T @ rot(0, s["tilt"], 0) @ euler(s["hips"]) @ euler(s["spine"])) if turn != s["hips"][1] else half(euler(s["spine"]))
     fk("spine")
     D["spine"] = D["hips"] @ bend
     fk("chest")
@@ -453,8 +489,8 @@ def pose_bones(rig, pose):
         off = v(*s["foot." + side]) * f * leg
         # Feet are placed on the ground, or carried by the hips, or somewhere between.
         carried = float(s.get("carry." + side, s.get("feet_follow")) or 0)
-        yaw = mix_rot(rot(0, 0, s["hips"][1]), D["hips"], carried)
-        standing = H[ft] + off
+        yaw = mix_rot(rot(0, 0, turn), D["hips"], carried)
+        standing = H[ft] + off + rot(0, 0, turn) @ v(0, k * apart, 0)
         if s.get("feet_turn"):
             # He steps round with his hips and his soles stay on the floor, however far he leans.
             about = v(1, 1, 0) * P["hips"]
@@ -472,7 +508,12 @@ def pose_bones(rig, pose):
         # The shin takes a share of the way back to the foot, and the toes turn out a little under the knee.
         D[sh] = turn_about((end - mid) / l2, -out * 0.25) @ D[sh]
         P[ft] = end
-        D[ft] = rot(0, 0, out * 0.35 * abs(end[2] - mid[2]) / l2) @ yaw @ rot(0, s["toe." + side], 0)
+        D[ft] = rot(0, 0, out * 0.35 * abs(end[2] - mid[2]) / l2 + s["turn." + side] * f[1]) @ yaw @ rot(0, s["toe." + side], 0)
+        # What an ankle cannot do is taken away again. A foot on the floor turns on its sole, one in the air turns with the shin.
+        over = ankle_turn(D[ft] @ v(1, 0, 0), mid - P[th], end - mid)
+        if over:
+            sole = max(0.0, 1 - carried - max(0.0, end[2] - H[ft][2]) / (0.25 * leg)) * max(0.0, 1 - abs(s["toe." + side]) / 60)
+            D[ft] = mix_rot(turn_about((end - mid) / l2, over) @ D[ft], rot(0, 0, over * (end - mid)[2] / l2) @ D[ft], sole)
     for name, places in getattr(rig, "tools", None) or ():
         # Every tool sits in the right fist, the one in use the way it was asked to point.
         P[name] = P["hand.R"] + D["hand.R"] @ (H[name] - H["hand.R"]) * hand_size(rig, s, size, "R")

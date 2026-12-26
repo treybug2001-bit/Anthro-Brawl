@@ -31,16 +31,16 @@
 	"dash_attack": {
 		"name": "Dash attack", "frames": 42, "iasa": 34, "landing_lag": 0, "autocancel": [], "traction_mult": 0.5,
 		"hitboxes": [
-			{"id": 0, "active": [5, 8], "at": "elbow.R", "pos": [0, 0], "radius": 4.2, "damage": 12, "angle": 50, "bkb": 45, "kbg": 72, "shield_damage": 0, "group": 0},
+			{"id": 0, "active": [5, 8], "at": "elbow.R", "pos": [0.7, 0], "radius": 4.2, "damage": 12, "angle": 50, "bkb": 45, "kbg": 72, "shield_damage": 0, "group": 0},
 			{"id": 1, "active": [5, 8], "at": "chest", "pos": [0, 0], "radius": 3.4, "damage": 12, "angle": 50, "bkb": 45, "kbg": 72, "shield_damage": 0, "group": 0},
-			{"id": 2, "active": [9, 15], "at": "elbow.R", "pos": [0, 0], "radius": 3.7, "damage": 8, "angle": 65, "bkb": 35, "kbg": 70, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [9, 15], "at": "elbow.R", "pos": [0.7, 0], "radius": 3.7, "damage": 8, "angle": 65, "bkb": 35, "kbg": 70, "shield_damage": 0, "group": 0},
 			{"id": 3, "active": [9, 15], "at": "chest", "pos": [0, 0], "radius": 3.2, "damage": 8, "angle": 65, "bkb": 35, "kbg": 70, "shield_damage": 0, "group": 0}
 		]
 	},
 	"fsmash": {
 		"name": "Forward smash", "frames": 54, "iasa": 52, "landing_lag": 0, "autocancel": [], "charge_frame": 8,
 		"hitboxes": [
-			{"id": 0, "active": [15, 18], "at": "toe.R", "pos": [0, 0], "radius": 4.7, "damage": 18, "angle": 361, "bkb": 24, "kbg": 87, "group": 0, "shield_damage": 6},
+			{"id": 0, "active": [15, 18], "at": "toe.R", "pos": [0.5, 0.3], "radius": 4.7, "damage": 18, "angle": 361, "bkb": 24, "kbg": 87, "group": 0, "shield_damage": 6},
 			{"id": 1, "active": [15, 18], "at": "knee.R", "pos": [0, 0], "radius": 3.9, "damage": 16, "angle": 361, "bkb": 24, "kbg": 84, "group": 0, "shield_damage": 6},
 			{"id": 2, "active": [15, 18], "at": "hip.R", "pos": [0, 0], "radius": 3.6, "damage": 16, "angle": 361, "bkb": 24, "kbg": 84, "group": 0, "shield_damage": 6}
 		]
