@@ -40,7 +40,6 @@ func update() -> void:
 		want = fighter.move.get("clip", fighter.move_id)
 		if not fighter.grounded:
 			want = fighter.move.get("air_clip", want)
-		fade = fighter.move.get("blend_frames", fade)
 	elif want == "thrown":
 		# The victim's half of the throw, frame for frame with the thrower's.
 		want = fighter.world.fighters[fighter.held_by].move.throw.victim_clip

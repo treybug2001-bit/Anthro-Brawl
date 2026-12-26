@@ -197,7 +197,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, camera, matches, three and four players, menus, colors, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 replays, online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -213,6 +213,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_flow_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
@@ -338,10 +339,14 @@ around Talon in every move with `"effect": "eagle"`. A character without such a 
 `pull` in a chain says which hit hooks the target (`hit`), where it ends up (`to`, forward and up from him), in how many `frames`, how much
 knockback that counts as, how far DI can `steer` it in degrees, the `hop` it gets at the end, and the `move` he goes on with.
 `follow` with `"early": true` remembers a press made before its time, and `up` and `down` name the moves the stick can choose instead.
-`trail_frames` is how long the mark of a sword stays in sight, and `blend_frames` how quickly a move takes over from the pose before it.
+`trail_frames` is how long the mark of a sword stays in sight.
 `blade` in a character file says where the sword is in his hand. `view/blade_light.gd` lights it. In a pose, `both` puts the left hand on it too.
 A hitbox with `"touch": true` hurts nobody: it only sets off the move named in `strike`. `sounds` in a move is a list of frames and names.
 `"flinch": false` on a hitbox makes it only do damage. `"ahead": true` sends the target the way the attacker faces, even once he has passed.
+
+`view/flow.gd` carries a body from one animation into the next. `blend` in `data/animations.json` says how many frames that takes for each state.
+Attacks work it out themselves from their first active frame. In `anims.py`, `flow` strings poses together without stopping at each one, and
+`keys` comes to rest at every pose. The poses when somebody is hit and Flak's forward smash use `keys`, because reach and combos hang on them.
 
 Flak's hands come in two shapes each, open and fist, and he has a pistol. `fist.L`, `fist.R` and `gun` in a pose choose between them, and `point.L`
 and `point.R` say which way the fingers point in the world. `FISTS` and `ARMED` in `anims.py` set the shapes for whole clips.
@@ -425,7 +430,7 @@ Your table gives six values for each of the first three characters. Everything e
 - With the stick still held forward in a dash or run, attack and the right stick give a dash attack as before.
 - On the keyboard, Shift + up + side now points steeply up (56 degrees), so it is an up tilt and not a dash.
   Upward air dodges with Shift are steeper too. Shift + down + side, for wavedashes, is unchanged.
-- Hurtboxes and hitboxes hang on the animated body, but ignore blending between clips. That keeps them exact.
+- Hurtboxes and hitboxes hang on the animated body, but ignore the way from one clip into the next. That keeps them exact.
 - A tumbling character that lands without a tech is knocked down. See step 5 below.
 
 **Aerials (stage 2, step 2)**
@@ -885,6 +890,21 @@ Your table gives six values for each of the first three characters. Everything e
 - Slow motion waits 4 ticks per frame in the freeze and 3 for the next 8 frames. The simulation is identical with it
   on or off. In a match it plays only on the hit that decides it, in training on every sure KO.
 
+**From one animation into the next** (`view/flow.gd`, only looks)
+- No move, hitbox, speed or combo is different. Only the way the body gets from one pose into the next is.
+- A new animation starts at once. What is left between it and the pose the body was in melts away over 2 to 14 frames, and limbs
+  keep the speed they had. Before, a body jumped most of the way in the first frame.
+- Over 15 matches between computers, with about 6,800 changes of animation, the part of the body that moves most went 4.9 units in the
+  first frame before and 2.3 now. Jumps of more than 8 units went from 1,237 to 123. Those left are mostly quick attacks, catches and moves that change halfway.
+- An attack is in its real pose when it begins to hit. Only one that hits on frame 2 needs a frame more after a crouch or a turn.
+- A hit still snaps: three frames after the freeze the victim is folded up.
+- Turning round takes 8 frames on the screen, or as long as the attack leaves. In the rules it is still at once.
+- Feet on the floor go straight to their new place and never through it. Coming down, they arrive before the rest of the body has settled.
+- Grabbing a ledge or being grabbed used to put a fighter there from one frame to the next. Now he gets there within 6 frames on the screen.
+- With smooth drawing on, screens faster than 60 Hz now show the whole body between two frames. Before, only its place was smooth.
+- Dashes, landings, ledge climbs, throws and most of Flak's attacks no longer stop for a moment at every pose on the way.
+- Matches recorded before this stay in the replay list but cannot be played, because the shared animation data changed.
+
 **Camera** (`view/camera_rig.gd`, sizes under "Camera (looks only)" in the editor)
 - It follows both fighters. The view is at least 134 units tall (`camera_near_height`; it was fixed at 102), so two
   fighters side by side have about a third more room around them. It grows as far as it needs to keep both in the picture.
@@ -903,6 +923,16 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**From one animation into the next**
+- [ ] Dash back and forth, run, stop, jump and land with each fighter. Does the body flow, or does it still snap anywhere?
+- [ ] Do the controls feel exactly as quick as before? Nothing in the rules changed, but a softer picture can feel slower.
+- [ ] Land out of attacks in the air, and go from one attack straight into the next. Natural?
+- [ ] Does a hard hit still look hard?
+- [ ] Turn round while you run, and jab right after it. Do both look right, Flak too?
+- [ ] Grab ledges, climb, roll and jump up from them.
+- [ ] Grab, hit and throw somebody. Bruno: lift them, walk and throw.
+- [ ] If something still looks wrong, tell me who it was and what he went from and to.
 
 **Bruno**
 - [ ] Look at him from all sides in training and on the fighter select. Do you like the bull, the mask, the belt and the name?

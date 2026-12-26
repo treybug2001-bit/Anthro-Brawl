@@ -4,7 +4,7 @@ Clips are baked per character, so each gets its own stance and timing. Pose
 fields are described in rig.py (STAND)."""
 import math
 from types import SimpleNamespace
-from rig import keys, make_clip, tween, ease
+from rig import flow, keys, make_clip, tween, ease
 
 TAU = 2 * math.pi
 
@@ -223,7 +223,7 @@ def clips(name, m):
         lunge.update({"hip": (0.16, 0, -0.30), "hips": (30, -34, 0), "spine": (18, -24, 0), "neck_limit": 1, "aim.L": 1, "aim.R": 1, "hand.L": (1.0, -0.04, 0.06), "arm.L": 1.22, "hand.R": (-0.30, 0.40, -0.22),
                       "foot.L": (0.92, 0.02, 0.12), "foot.R": (-1.10, 0.04, 0.10), "leg.R": 1.10, "pole.L": (-0.2, 0.3, -1), "pole.R": (-0.9, 0.5, -0.2), "point.L": (0.80, 0, 0.60), "thumb.L": (-0.6, -0.5, 0.5), "thumb.R": (0, -0.3, 1)})
     push = mod(lunge, hip=(0.02, 0, -0.32), foot_L=(0.30, 0.05, 0.0), foot_R=(-0.70, 0.05, 0.02), toe_R=38, toe_L=0)
-    dash = keys((0, push), (0.20, lunge), (0.55, mod(lunge, hip=(0.16, 0, -0.20), foot_L=(0.34, 0.0, 0.0), toe_L=0, foot_R=(-0.62, 0, 0.44), toe_R=58)),
+    dash = flow((0, push), (0.20, lunge), (0.55, mod(lunge, hip=(0.16, 0, -0.20), foot_L=(0.34, 0.0, 0.0), toe_L=0, foot_R=(-0.62, 0, 0.44), toe_R=58)),
                 (1, run(0.10)))
 
     brake = {"hip": (-0.24, 0, -0.27), "hips": (-20, -22, 0), "spine": (4, 20, 0), "head": (6, 0, 0),
@@ -234,9 +234,9 @@ def clips(name, m):
         brake = mod(idle0, hip=(-0.42, 0, -0.46), hips=(-16, -46, 0), spine=(-2, -8, 0), foot_L=(0.76, 0.10, 0.0), foot_R=(-0.42, 0.20, 0), toe_L=-16, hand_L=(0.92, 0.02, 0.16), hand_R=(0.10, 0.42, -0.10), tail=(24, 0, 0))
     if sword:
         brake["hand.R"] = (-0.62, 0.55, 0.02)
-    skid = keys((0, mod(brake, hip=(-0.10, 0, -0.18))), (0.25, brake), (0.7, mod(brake, hip=(-0.18, 0, -0.22))), (1, idle0))
-    skid_turn = keys((0, mod(brake, hip=(-0.12, 0, -0.2))), (0.35, brake), (0.6, mod(push, hips=(18, 0, 0))), (1, lunge))
-    turn = keys((0, idle0), (0.5, mod(idle0, hip=(0, 0, -0.14), foot_L=(0.05, 0.12, 0.05), foot_R=(-0.05, 0.12, 0))), (1, idle0))
+    skid = flow((0, mod(brake, hip=(-0.10, 0, -0.18))), (0.25, brake), (0.7, mod(brake, hip=(-0.18, 0, -0.22))), (1, idle0))
+    skid_turn = flow((0, mod(brake, hip=(-0.12, 0, -0.2))), (0.35, brake), (0.6, mod(push, hips=(18, 0, 0))), (1, lunge))
+    turn = flow((0, idle0), (0.5, mod(idle0, hip=(0, 0, -0.14), foot_L=(0.05, 0.12, 0.05), foot_R=(-0.05, 0.12, 0))), (1, idle0))
 
     low = {"hip": (-0.12, 0, -0.50), "hips": (16, -16, 0), "spine": (24, 14, 0), "head": (2, -4, 0),
            "foot.L": (0.26, 0.20, 0), "foot.R": (-0.36, 0.20, 0.05), "toe.R": 26, "knee.L": (1, 0.5, 0), "knee.R": (1, 0.55, 0),
@@ -275,15 +275,15 @@ def clips(name, m):
         coil["hand.R"] = (0.60, 0.40, -0.02)
     if ninja:
         coil.update({"hips": (26, -20, 0), "pole.L": (-0.7, 0.6, 0.0), "pole.R": (-0.7, 0.6, 0.0)})
-    jumpsquat = keys((0, mod(idle0, hip=(0, 0, -0.2))), (1, coil))
-    land = keys((0, mod(coil, hip=(0, 0, -0.30), hand_L=(0.2, 0.75, -0.20), hand_R=(0.2, 0.75, -0.20))), (0.35, mod(coil, hip=(0, 0, -0.44), hand_L=(0.3, 0.6, -0.55), hand_R=(0.5, 0.5, 0.0) if sword else (0.3, 0.6, -0.55))), (1, mod(idle0, hip=(0, 0, -0.14))))
+    jumpsquat = flow((0, mod(idle0, hip=(0, 0, -0.2))), (1, coil))
+    land = flow((0, mod(coil, hip=(0, 0, -0.30), hand_L=(0.2, 0.75, -0.20), hand_R=(0.2, 0.75, -0.20))), (0.35, mod(coil, hip=(0, 0, -0.44), hand_L=(0.3, 0.6, -0.55), hand_R=(0.5, 0.5, 0.0) if sword else (0.3, 0.6, -0.55))), (1, mod(idle0, hip=(0, 0, -0.14))))
     # Heavy landing out of an aerial. Stretched to the landing lag, so an L-cancel looks quicker.
     crash = mod(low0 if pilot or bull else low, hip=(-0.06, 0, -0.60), hips=(24, -10, 0), spine=(34, 6, 0), head=(-4, 0, 0), hand_L=(0.30, 0.95, -0.10), hand_R=(-0.10, 1.0, -0.05), wing=(0, 0, 34 if big else 0))
-    land_attack = keys((0, mod(crash, hip=(-0.02, 0, -0.34))), (0.18, crash), (0.45, crash), (0.75, low), (1, mod(idle0, hip=(0, 0, -0.16))))
+    land_attack = flow((0, mod(crash, hip=(-0.02, 0, -0.34))), (0.18, crash), (0.45, crash), (0.75, low), (1, mod(idle0, hip=(0, 0, -0.16))))
     slide = {"hip": (-0.10, 0, -0.56), "hips": (10, -34, 0), "spine": (26, 18, 0), "head": (0, 0, 0),
              "foot.L": (0.70, 0.14, 0), "foot.R": (-0.42, 0.22, 0.10), "toe.L": -4, "toe.R": 52, "knee.R": (1, 0.6, -0.4),
              "hand.L": (0.78, 0.18, -0.34), "hand.R": (-0.52, 0.70, -0.10), "tail": (6, 0, 0), "wing": (0, 0, 30 if big else 0)}
-    land_special = keys((0, slide), (0.65, mod(slide, hip=(-0.10, 0, -0.52))), (1, low))
+    land_special = flow((0, slide), (0.65, mod(slide, hip=(-0.10, 0, -0.52))), (1, low))
 
     rise = {"hip": (0, 0, 0.02), "hips": (6, -14, 0), "spine": (-6, 6, 0), "head": (-8, 0, 0),
             "hand.L": (0.40, 0.22, 0.86), "hand.R": (-0.40, 0.42, -0.62), "foot.L": (0.22, 0.02, 0.50), "foot.R": (-0.22, 0.04, 0.02),
@@ -299,7 +299,7 @@ def clips(name, m):
     if ninja:
         rise.update({"hips": (12, -20, 0), "neck_limit": 1, "hand.L": (0.30, 0.10, 0.62), "hand.R": (-0.66, 0.40, -0.56), "foot.L": (0.30, 0.02, 0.66)})
         float_.update({"hips": (10, -30, 0), "neck_limit": 1, "hand.L": (0.62, 0.36, 0.20), "hand.R": (-0.62, 0.55, 0.16), "foot.L": (0.34, 0.06, 0.54), "foot.R": (-0.26, 0.10, 0.26)})
-    jump = keys((0, mod(rise, foot_L=(0, 0.04, 0.05), toe_L=60)), (0.25, rise), (1, float_))
+    jump = flow((0, mod(rise, foot_L=(0, 0.04, 0.05), toe_L=60)), (0.25, rise), (1, float_))
 
     def fall(t):
         b = math.sin(TAU * t)
@@ -335,7 +335,7 @@ def clips(name, m):
             p["head_follows"] = True
             p["hips"] = (4, -14 + 360 * a, 0)
             return p
-        beat = keys((0, mod(rise, wing=(0, 0, 72), hand_L=(0.1, 0.8, 0.5), hand_R=(0.1, 0.8, 0.5))),
+        beat = flow((0, mod(rise, wing=(0, 0, 72), hand_L=(0.1, 0.8, 0.5), hand_R=(0.1, 0.8, 0.5))),
                     (0.35, mod(rise, wing=(0, 0, 14), hand_L=(-0.2, 0.7, -0.6), hand_R=(-0.2, 0.7, -0.6), spine=(16, 0, 0), foot_L=(0.2, 0.05, 0.5), foot_R=(0.05, 0.06, 0.4))),
                     (0.75, mod(float_, wing=(0, 0, 58))), (1, float_))
         return beat(t)
@@ -343,7 +343,7 @@ def clips(name, m):
     guard = {"hip": (0, 0, 0.0), "hips": (8, -46, 0), "spine": (18, -10, 0), "head": (8, -10, 0),
              "hand.L": (0.56, -0.16, 0.10), "hand.R": (0.62, -0.10, -0.06), "foot.L": (0.18, 0.02, 0.44), "foot.R": (-0.16, 0.04, 0.24),
              "toe.L": 30, "toe.R": 50, "tail": (0, 0, 0), "wing": (0, 0, 2)}
-    air_dodge = keys((0, tween(float_, guard, 0.6)), (0.12, guard), (0.7, mod(guard, hips=(6, -52, 0))), (1, float_))
+    air_dodge = flow((0, tween(float_, guard, 0.6)), (0.12, guard), (0.7, mod(guard, hips=(6, -52, 0))), (1, float_))
 
     def helpless(t):
         b, c = math.sin(TAU * t), math.cos(TAU * t)
@@ -387,15 +387,15 @@ def clips(name, m):
     def ledge_hang(t):
         b = math.sin(TAU * t)
         return mod(grab, hips=(-6 + 3 * b, 0, 0), foot_L=(-0.06 + 0.06 * b, 0.02, 0.10), foot_R=(-0.20 + 0.05 * b, 0.03, 0.04))
-    ledge_catch = keys((0, mod(grab, hips=(-26, 0, 0), foot_L=(0.24, 0.02, 0.16), foot_R=(0.10, 0.03, 0.10))), (1, grab))
+    ledge_catch = flow((0, mod(grab, hips=(-26, 0, 0), foot_L=(0.24, 0.02, 0.16), foot_R=(0.10, 0.03, 0.10))), (1, grab))
     haul = mod(grab, hip=(0.02, 0, 0.0), hips=(16, 0, 0), spine=(22, 0, 0), head=(4, 0, 0), hand_L=(0.60, 0.20, -0.30), hand_R=(0.60, 0.20, -0.30), foot_L=(0.0, 0.05, 0.30), foot_R=(-0.12, 0.05, 0.05))
     over = mod(low0 if pilot or bull else low, hip=(0.0, 0, -0.44), hips=(34, 0, 0), spine=(34, 0, 0), foot_L=(0.20, 0.10, 0.02), foot_R=(-0.50, 0.12, 0.10), hand_L=(0.60, 0.20, -0.80), hand_R=(0.50, 0.24, -0.80))
-    ledge_climb = keys((0, grab), (0.28, haul), (0.55, over), (0.78, low), (1, idle0))
-    ledge_jump = keys((0, grab), (0.55, haul), (1, coil))
+    ledge_climb = flow((0, grab), (0.28, haul), (0.55, over), (0.78, low), (1, idle0))
+    ledge_jump = flow((0, grab), (0.55, haul), (1, coil))
 
     def ledge_roll(t):
         if t < 0.5:
-            p = keys((0, grab), (0.3, haul), (0.5, over))(t)
+            p = flow((0, grab), (0.3, haul), (0.5, over))(t)
             p = dict(p)
             p["head_follows"] = False
             return p
@@ -441,20 +441,20 @@ def clips(name, m):
         # The blade lies flat on the floor beside him.
         prone.update({"swing_roll": -90, "aim.R": 1, "hand.R": (0.62, 0.72, -0.03), "pole.R": (-0.2, 1, 0.1)})
     bounce = mod(prone, hip=(0, 0, flat + 0.20), hips=(76, 0, 0), spine=(18, 0, 0), foot_L=(0.18, 0.10, 0.10), foot_R=(0.24, 0.14, 0.20))
-    knockdown = keys((0, mod(prone, hip=(0, 0, flat + 0.42), hips=(58, 0, 0), spine=(24, 0, 0))), (0.20, prone), (0.40, bounce), (0.62, prone), (1, prone))
+    knockdown = flow((0, mod(prone, hip=(0, 0, flat + 0.42), hips=(58, 0, 0), spine=(24, 0, 0))), (0.20, prone), (0.40, bounce), (0.62, prone), (1, prone))
 
     def down(t):
         return mod(prone, spine=(-6 - 3 * math.sin(TAU * t), 0, 0), head=(34 + 4 * math.sin(TAU * t - 0.6), 0, 0))
     press = mod(prone, hip=(-0.05, 0, flat + 0.34), hips=(62, 0, 0), spine=(-14, 0, 0), head=(16, 0, 0), feet_follow=0.5, hand_L=(0.62, 0.36, 0.0), hand_R=(0.62, 0.36, 0.0),
                 foot_L=(0.10, 0.14, 0.10), foot_R=(-0.30, 0.16, 0.05))
-    getup = keys((0, prone), (0.28, press), (0.60, low), (1, idle0))
+    getup = flow((0, prone), (0.28, press), (0.60, low), (1, idle0))
 
     # Techs. In place: slaps the floor out of a deep crouch and springs back up.
     slap = mod(low0 if pilot or bull else low, hip=(-0.04, 0, -0.62), hips=(34, -20, 0), spine=(30, 10, 0), head=(-14, 0, 0), hand_L=(0.62, 0.20, -0.86), hand_R=(-0.35, 0.90, 0.35), foot_L=(0.30, 0.24, 0), foot_R=(-0.44, 0.22, 0.05),
                wing=(0, 0, 30 if big else 0))
     spring = mod(idle0, hip=(0.0, 0, 0.16), hips=(-6, -14, 0), spine=(-8, 8, 0), head=(4, 0, 0), foot_L=(0.24, 0.12, 0.26), foot_R=(-0.20, 0.12, 0.22), toe_L=34, toe_R=44,
                  hand_L=(0.40, 0.62, 0.20), hand_R=(0.10, 0.70, 0.05), wing=(0, 0, 40 if big else 0))
-    tech = keys((0, slap), (0.22, slap), (0.46, spring), (0.66, mod(idle0, hip=(0, 0, -0.26))), (1, idle0))
+    tech = flow((0, slap), (0.22, slap), (0.46, spring), (0.66, mod(idle0, hip=(0, 0, -0.26))), (1, idle0))
 
     def floor_roll(way):
         """A somersault along the floor. way is 1 forward and -1 backward."""
@@ -479,14 +479,14 @@ def clips(name, m):
     # Feet and one hand planted on the wall behind, then pushing away from it.
     wall = {"hip": (0.42, 0, 0.0), "hips": (34, -16, 0), "spine": (24, 10, 0), "head": (-22, 0, 0), "foot.L": (-0.42, 0.10, 0.52), "foot.R": (-0.46, 0.14, 0.24), "toe.L": 78, "toe.R": 82,
             "knee.L": (1, 0.4, 0.3), "knee.R": (1, 0.4, 0), "hand.L": (-0.62, 0.40, 0.10), "hand.R": (0.62, 0.40, 0.05), "tail": (30, 0, 0), "wing": (0, 0, 30 if big else 0)}
-    wall_tech = keys((0, wall), (0.6, mod(wall, hip=(0.34, 0, -0.03), spine=(30, 10, 0))), (1, float_))
+    wall_tech = flow((0, wall), (0.6, mod(wall, hip=(0.34, 0, -0.03), spine=(30, 10, 0))), (1, float_))
     # Both palms and a bent head against the ceiling.
     # Hats and ears reach higher than the body the game stops at the ceiling.
     duck = {"Flak": -0.36, "Halvard": -0.52, "Talon": -0.62, "Yuzu": -0.50, "Bruno": -0.86}[name]
     under_roof = {"hip": (0, 0, duck), "hips": (14, 0, 0), "spine": (22, 0, 0), "head": (6, 0, 0), "hand.L": (0.22, 0.44, 0.92), "hand.R": (-0.10, 0.50, 0.92), "wrist.L": (-60, 0, 0),
                   "wrist.R": (-60, 0, 0), "foot.L": (0.34, 0.08, 0.62), "foot.R": (0.10, 0.10, 0.46), "toe.L": 20, "toe.R": 40, "tail": (0, 0, 0), "wing": (0, 0, 14 if big else 0)}
-    ceiling_tech = keys((0, under_roof), (0.65, mod(under_roof, hip=(0, 0, duck - 0.05), spine=(28, 0, 0))), (1, float_))
-    clank = keys((0, mod(brake, hand_R=(-0.20, 0.60, 0.40), hand_L=(-0.10, 0.70, 0.30), spine=(-14, 10, 0))), (0.3, brake), (1, idle0))
+    ceiling_tech = flow((0, under_roof), (0.65, mod(under_roof, hip=(0, 0, duck - 0.05), spine=(28, 0, 0))), (1, float_))
+    clank = flow((0, mod(brake, hand_R=(-0.20, 0.60, 0.40), hand_L=(-0.10, 0.70, 0.30), spine=(-14, 10, 0))), (0.3, brake), (1, idle0))
     out.update({
         "hurt_ground": (24, keys((0, flinch), (0.25, mod(flinch, spine=(-16, 0, 0), head=(-10, 0, 0))), (1, idle0)), 1),
         "hurt_air": (30, keys((0, folded), (0.35, folded), (1, float_)), 1),
@@ -498,11 +498,11 @@ def clips(name, m):
     # The shield pose rocked back by a blow, then settling.
     guarded = shield(0)
     rocked = mod(guarded, hip=(-0.20, 0, -0.20), hips=(-14, -34, 0), spine=(-10, 10, 0), head=(-12, 0, 0), foot_L=(0.36, 0.16, 0), foot_R=(-0.44, 0.18, 0.04), toe_R=20)
-    shield_hit = keys((0, rocked), (0.35, mod(rocked, hip=(-0.24, 0, -0.24))), (1, guarded))
+    shield_hit = flow((0, rocked), (0.35, mod(rocked, hip=(-0.24, 0, -0.24))), (1, guarded))
     # Blown up into the air with everything flung wide.
     blown = {"hip": (0, 0, 0.05), "hips": (-34, -14, 0), "spine": (-34, 0, 0), "head": (-34, 0, 0), "hand.L": (0.10, 0.92, 0.55), "hand.R": (-0.10, 0.94, 0.45),
              "foot.L": (0.36, 0.16, 0.20), "foot.R": (-0.30, 0.18, 0.12), "toe.L": 40, "toe.R": 50, "tail": (40, 0, 0), "wing": (0, 0, 40 if big else 0)}
-    shield_break = keys((0, rocked), (0.12, blown), (0.6, mod(blown, spine=(-22, 0, 0))), (1, float_))
+    shield_break = flow((0, rocked), (0.12, blown), (0.6, mod(blown, spine=(-22, 0, 0))), (1, float_))
 
     def dizzy(t):
         # The body circles over planted feet, arms hanging, the head lagging behind it.
@@ -532,17 +532,17 @@ def clips(name, m):
                  hand_L=(0.62, 0.30, -0.30), hand_R=(0.56, 0.36, -0.36), tail=(40, 0, 0))
     if sword:
         winded.update({"hand.R": (0.50, 0.50, 0.10)})
-    held_hit = keys((0, winded), (0.35, winded), (1, held(0)))
+    held_hit = flow((0, winded), (0.35, winded), (1, held(0)))
 
     # Each throw as the one thrown. Hung by the collar, so turning the hips turns the whole body.
     limp = mod(caught, feet_follow=1, head_follows=1, hand_L=(0.20, 0.80, 0.40), hand_R=(0.10, 0.84, 0.30), foot_L=(0.24, 0.10, 0.12 + buckle), foot_R=(-0.14, 0.12, 0.06 + buckle))
     folded_up = mod(limp, spine=(44, 0, 0), head=(14, 0, 0), foot_L=(0.56, 0.06, 0.34), foot_R=(0.40, 0.08, 0.24), hand_L=(0.70, 0.30, 0.0), hand_R=(0.66, 0.34, -0.10))
-    thrown_f = keys((0, held(0)), (7 / 12, mod(limp, hips=(-22, -10, 0), spine=(-20, 0, 0))), (10 / 12, mod(limp, hips=(-26, -10, 0), spine=(-24, 0, 0))), (1, folded_up))
+    thrown_f = flow((0, held(0)), (7 / 12, mod(limp, hips=(-22, -10, 0), spine=(-20, 0, 0))), (10 / 12, mod(limp, hips=(-26, -10, 0), spine=(-24, 0, 0))), (1, folded_up))
     # A sword arm is flung out sideways, so that the blade passes over the floor.
     flung = {"swing": 1, "swing_at": 108, "swing_roll": 90} if sword else {}
-    thrown_b = keys((0, held(0)), (5 / 18, mod(limp, hips=(10, 0, 0))), (11 / 18, {**mod(limp, hips=(84, 0, 0), spine=(-14, 0, 0)), **flung}), (1, {**mod(limp, hips=(166, 0, 0), spine=(-6, 0, 0)), **flung}))
-    thrown_u = keys((0, held(0)), (5 / 12, mod(limp, hips=(12, 0, 0), spine=(20, 0, 0))), (9 / 12, mod(limp, hips=(-30, 0, 0))), (1, mod(limp, hips=(-62, 0, 0), spine=(-22, 0, 0))))
-    thrown_d = keys((0, held(0)), (6 / 16, mod(limp, hips=(-30, 0, 0), spine=(-10, 0, 0))), (10 / 16, mod(limp, hips=(-84, 0, 0), spine=(12, 0, 0))), (13 / 16, mod(limp, hips=(-90, 0, 0), spine=(4, 0, 0))),
+    thrown_b = flow((0, held(0)), (5 / 18, mod(limp, hips=(10, 0, 0))), (11 / 18, {**mod(limp, hips=(84, 0, 0), spine=(-14, 0, 0)), **flung}), (1, {**mod(limp, hips=(166, 0, 0), spine=(-6, 0, 0)), **flung}))
+    thrown_u = flow((0, held(0)), (5 / 12, mod(limp, hips=(12, 0, 0), spine=(20, 0, 0))), (9 / 12, mod(limp, hips=(-30, 0, 0))), (1, mod(limp, hips=(-62, 0, 0), spine=(-22, 0, 0))))
+    thrown_d = flow((0, held(0)), (6 / 16, mod(limp, hips=(-30, 0, 0), spine=(-10, 0, 0))), (10 / 16, mod(limp, hips=(-84, 0, 0), spine=(12, 0, 0))), (13 / 16, mod(limp, hips=(-90, 0, 0), spine=(4, 0, 0))),
                     (1, mod(limp, hips=(-88, 0, 0), spine=(30, 0, 0), foot_L=(0.60, 0.10, 0.34), foot_R=(0.46, 0.12, 0.26))))
     # Heaved up over somebody's head: flat on his back in the air, kicking and clawing for something to hold.
     aloft_ = mod(limp, hips=(-90, 0, 0), spine=(-10, 0, 0), head=(-6, 0, 0), hand_L=(0.30, 0.90, 0.10), hand_R=(0.20, 0.92, 0.05), foot_L=(0.30, 0.12, 0.20), foot_R=(-0.05, 0.12, 0.10), tail=(-20, 0, 0), wing=(0, 0, 50 if big else 0))
@@ -555,7 +555,7 @@ def clips(name, m):
                 foot_L=(0.36 + 0.26 * b, 0.12, 0.24), foot_R=(0.16 - 0.26 * b, 0.12, 0.18))
         return p
     up_there = carried(0)
-    lifted = keys((0, held(0)), (0.35, mod(limp, hips=(-20, 0, 0), spine=(16, 0, 0))), (0.75, mod(aloft_, hips=(-70, 0, 0))), (1, up_there))
+    lifted = flow((0, held(0)), (0.35, mod(limp, hips=(-20, 0, 0), spine=(16, 0, 0))), (0.75, mod(aloft_, hips=(-70, 0, 0))), (1, up_there))
 
     def whirled(t):
         """Spun round over his head, two whole turns, arms and legs flung out."""
@@ -566,20 +566,20 @@ def clips(name, m):
     # Thrown from up there, frame for frame with the arms under him.
     out.update({
         "lifted": (16, lifted, 1), "carried": (52, carried), "whirled": (24, whirled, 1),
-        "thrown_cf": (11, keys((0, up_there), (5 / 11, mod(up_there, hips=(-100, 0, 0), spine=(10, 0, 0))), (1, mod(limp, hips=(-66, 0, 0), spine=(-22, 0, 0)))), 1),
-        "thrown_cb": (11, keys((0, up_there), (4 / 11, mod(up_there, hips=(-80, 0, 0))), (1, mod(limp, hips=(-118, 0, 0), spine=(-20, 0, 0)))), 1),
-        "thrown_cu": (10, keys((0, up_there), (4 / 10, mod(up_there, spine=(24, 0, 0))), (1, mod(limp, hips=(-84, 0, 0), spine=(-26, 0, 0)))), 1),
-        "thrown_cd": (12, keys((0, up_there), (5 / 12, mod(up_there, hips=(-94, 0, 0), spine=(-20, 0, 0))), (10 / 12, mod(limp, hips=(-90, 0, 0), spine=(4, 0, 0))), (1, mod(limp, hips=(-88, 0, 0), spine=(30, 0, 0), foot_L=(0.60, 0.10, 0.34), foot_R=(0.46, 0.12, 0.26)))), 1),
+        "thrown_cf": (11, flow((0, up_there), (5 / 11, mod(up_there, hips=(-100, 0, 0), spine=(10, 0, 0))), (1, mod(limp, hips=(-66, 0, 0), spine=(-22, 0, 0)))), 1),
+        "thrown_cb": (11, flow((0, up_there), (4 / 11, mod(up_there, hips=(-80, 0, 0))), (1, mod(limp, hips=(-118, 0, 0), spine=(-20, 0, 0)))), 1),
+        "thrown_cu": (10, flow((0, up_there), (4 / 10, mod(up_there, spine=(24, 0, 0))), (1, mod(limp, hips=(-84, 0, 0), spine=(-26, 0, 0)))), 1),
+        "thrown_cd": (12, flow((0, up_there), (5 / 12, mod(up_there, hips=(-94, 0, 0), spine=(-20, 0, 0))), (10 / 12, mod(limp, hips=(-90, 0, 0), spine=(4, 0, 0))), (1, mod(limp, hips=(-88, 0, 0), spine=(30, 0, 0), foot_L=(0.60, 0.10, 0.34), foot_R=(0.46, 0.12, 0.26)))), 1),
     })
     stumble = mod(brake, hips=(-26, -16, 0), spine=(-8, 10, 0), hand_L=(0.40, 0.75, 0.20), hand_R=(0.0, 0.85, 0.15))
-    grab_release = keys((0, stumble), (0.25, mod(stumble, hip=(-0.28, 0, -0.30))), (0.6, brake), (1, idle0))
+    grab_release = flow((0, stumble), (0.25, mod(stumble, hip=(-0.28, 0, -0.30))), (0.6, brake), (1, idle0))
     out.update({
         "shield_hit": (12, shield_hit, 1), "shield_break": (36, shield_break), "dizzy": (100, dizzy), "held": (48, held), "held_hit": (14, held_hit, 1),
         "thrown_f": (12, thrown_f, 1), "thrown_b": (18, thrown_b, 1), "thrown_u": (12, thrown_u, 1), "thrown_d": (16, thrown_d, 1), "grab_release": (30, grab_release),
     })
     # Attack times are the exact frames in data/moves/<character>.json.
-    def cue(total, *steps):
-        return (total, keys(*[(f / total, p) for f, p in steps]), 1)
+    def cue(total, *steps, by=flow):
+        return (total, by(*[(f / total, p) for f, p in steps]), 1)
 
     if name == "Halvard":
         import anims_halvard
@@ -658,9 +658,9 @@ def clips(name, m):
         f = t * 41
         deep = mod(coil, hip=(-0.04, 0, -0.56), hips=(30, 0, 0), spine=(44, 0, 0), head=(10, 0, 0))
         if f <= 4:
-            return keys((0, idle0), (3, deep), (4, deep))(f)
+            return flow((0, idle0), (3, deep), (4, deep))(f)
         if f >= 22:
-            return keys((22, mod(coil, hip=(0, 0, -0.20))), (25, crash), (31, low), (41, idle0))(f)
+            return flow((22, mod(coil, hip=(0, 0, -0.20))), (25, crash), (31, low), (41, idle0))(f)
         u = (f - 4) / 18
         air = {"hip": (0, 0, 0.0), "spine": (-20, 0, 0), "head": (-24, 0, 0), "head_follows": 1, "feet_follow": 1, "foot.R": (0.08, 0.0, 0.0), "foot.L": (0.42, 0.05, 0.60), "leg.R": 1.45,
                "toe.R": 30, "toe.L": 30, "hand.L": (-0.10, 0.92, 0.20), "hand.R": (-0.20, 0.92, 0.10), "tail": (-20, 0, 0)}
@@ -778,7 +778,7 @@ def clips(name, m):
         "dtilt": cue(29, (0, low), (4, gather), (7, sweep), (10, mod(sweep, leg_R=1.30)), (17, low), (29, low)),
         "dash_attack": cue(39, (0, push), (4, slide_kick), (17, mod(slide_kick, hip=(0.04, 0, -0.64), hips=(-54, 20, 0), leg_R=1.25)), (26, low), (39, idle0)),
         "fsmash": cue(40, (0, idle0), (6, wind), (9, mod(wind, hip=(-0.38, 0, -0.20), hips=(-24, -80, 0))), (12, haymaker), (16, mod(haymaker, hip=(0.70, 0, -0.36), arm_R=1.55)),
-                      (20, mod(haymaker, hip=(0.68, 0, -0.36), arm_R=1.35, foot_R=(-0.70, 0.1, 0.10))), (28, stagger), (40, idle0)),
+                      (20, mod(haymaker, hip=(0.68, 0, -0.36), arm_R=1.35, foot_R=(-0.70, 0.1, 0.10))), (28, stagger), (40, idle0), by=keys),
         "usmash": (41, flip_kick, 1),
         "dsmash": cue(46, (0, low), (4, hop), (6, split), (10, mod(split, leg_L=1.25, leg_R=1.25)), (15, crash), (30, low), (46, idle0)),
         "shine": cue(39, (0, tense), (1, burst), (4, burst), (9, pulse), (20, mod(pulse, hip=(0, 0, -0.18))), (39, idle0)),

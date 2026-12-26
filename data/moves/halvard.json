@@ -165,7 +165,7 @@
 		"hitboxes": []
 	},
 	"nspecial_cut": {
-		"name": "Gatebreaker", "frames": 34, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "nspecial_cut_air", "blend_frames": 2,
+		"name": "Gatebreaker", "frames": 34, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "nspecial_cut_air",
 		"wound": {"every_frames": 30, "damage": [0, 5, 10, 15, 21], "shield_damage": [0, 0, 0, 0, 30], "kbg": [0, -23, -35, -42, -47]},
 		"step": {"step_frame": 3, "speed": 0.9},
 		"hitboxes": [
@@ -187,7 +187,7 @@
 		]
 	},
 	"sspecial_2": {
-		"name": "Pack Hunt 2", "frames": 32, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_2_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 2", "frames": 32, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_2_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 2, "speed": 0.95, "keep": 8},
 		"follow": {"early": true, "from_frame": 9, "until_frame": 28, "move": "sspecial_3", "up": "sspecial_3_up", "down": "sspecial_3_down"},
 		"hitboxes": [
@@ -198,7 +198,7 @@
 		]
 	},
 	"sspecial_2_up": {
-		"name": "Pack Hunt 2, up", "frames": 32, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_2_up_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 2, up", "frames": 32, "iasa": 30, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_2_up_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 2, "speed": 0.95, "keep": 8},
 		"follow": {"early": true, "from_frame": 11, "until_frame": 28, "move": "sspecial_3", "up": "sspecial_3_up", "down": "sspecial_3_down"},
 		"hitboxes": [
@@ -209,7 +209,7 @@
 		]
 	},
 	"sspecial_3": {
-		"name": "Pack Hunt 3", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 3", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 2, "speed": 0.95, "keep": 8},
 		"follow": {"early": true, "from_frame": 11, "until_frame": 32, "move": "sspecial_4", "up": "sspecial_4_up", "down": "sspecial_4_down"},
 		"hitboxes": [
@@ -220,7 +220,7 @@
 		]
 	},
 	"sspecial_3_up": {
-		"name": "Pack Hunt 3, up", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_up_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 3, up", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_up_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 2, "speed": 0.95, "keep": 8},
 		"follow": {"early": true, "from_frame": 12, "until_frame": 32, "move": "sspecial_4", "up": "sspecial_4_up", "down": "sspecial_4_down"},
 		"hitboxes": [
@@ -231,7 +231,7 @@
 		]
 	},
 	"sspecial_3_down": {
-		"name": "Pack Hunt 3, down", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_down_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 3, down", "frames": 36, "iasa": 34, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_3_down_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 2, "speed": 0.95, "keep": 8},
 		"follow": {"early": true, "from_frame": 11, "until_frame": 32, "move": "sspecial_4", "up": "sspecial_4_up", "down": "sspecial_4_down"},
 		"hitboxes": [
@@ -242,7 +242,7 @@
 		]
 	},
 	"sspecial_4": {
-		"name": "Pack Hunt 4", "frames": 48, "iasa": 44, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 4", "frames": 48, "iasa": 44, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 7, "speed": 1.2, "keep": 8},
 		"hitboxes": [
 			{"id": 0, "active": [14, 15], "at": "tip", "pos": [0, 0], "radius": 2.6, "damage": 16, "angle": 361, "bkb": 32, "kbg": 74, "shield_damage": 0, "group": 0, "sweet": true, "ahead": true},
@@ -252,7 +252,7 @@
 		]
 	},
 	"sspecial_4_up": {
-		"name": "Pack Hunt 4, up", "frames": 48, "iasa": 44, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_up_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 4, up", "frames": 48, "iasa": 44, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_up_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 5, "speed": 1.0, "keep": 8},
 		"hitboxes": [
 			{"id": 0, "active": [10, 16], "at": "tip", "pos": [0, 0], "radius": 2.7, "damage": 13, "angle": 86, "bkb": 48, "kbg": 106, "shield_damage": 0, "group": 0, "sweet": true, "ahead": true},
@@ -262,7 +262,7 @@
 		]
 	},
 	"sspecial_4_down": {
-		"name": "Pack Hunt 4, down", "frames": 60, "iasa": 56, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_down_air", "blend_frames": 3, "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
+		"name": "Pack Hunt 4, down", "frames": 60, "iasa": 56, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "air_clip": "sspecial_4_down_air", "hop": {"again": -0.4}, "gravity": 0.045, "drift": 0.04, "drift_speed": 0.8,
 		"step": {"step_frame": 3, "speed": 1.7, "keep": 8},
 		"hitboxes": [
 			{"id": 0, "active": [8, 9], "at": "tip", "pos": [0, 0], "radius": 2.9, "damage": 4, "angle": 20, "bkb": 0, "kbg": 100, "set_knockback": 7, "shield_damage": 0, "group": 0, "sweet": true, "ahead": true},

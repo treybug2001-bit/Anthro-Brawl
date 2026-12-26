@@ -185,7 +185,7 @@
 			"pull": {"hit": 2, "move": "sspecial_pull", "to": [10, 5], "frames": 12, "knockback": 68, "steer": 8, "hop": 0.9}}
 	},
 	"sspecial_pull": {
-		"name": "Chain, pull", "frames": 26, "iasa": 13, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "no_clash": true, "air_clip": "sspecial_pull_float", "blend_frames": 3,
+		"name": "Chain, pull", "frames": 26, "iasa": 13, "landing_lag": 0, "autocancel": [], "keeps_on_landing": true, "no_clash": true, "air_clip": "sspecial_pull_float",
 		"gravity": 0.06, "drift_speed": 0.8, "drift": 0.04, "hop": {"again": 0.0},
 		"hitboxes": [],
 		"chain": {"at": "hand.R", "links": 12, "length": 27, "reeling": true, "reel_frames": 12, "pull_frames": 12, "thickness": 0.6}

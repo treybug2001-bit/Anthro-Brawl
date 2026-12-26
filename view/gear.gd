@@ -184,7 +184,9 @@ func _process(_delta: float) -> void:
 	for f in main.world.fighters:
 		_hold(f.index, _in_hand(f))
 	for index in _chains:
-		_place_chain(index, share, light)
+		# Somebody may have left since the last step.
+		if index < main.fighter_views.size():
+			_place_chain(index, share, light)
 	if light.is_empty():
 		return
 	_light.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

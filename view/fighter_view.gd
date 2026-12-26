@@ -3,12 +3,19 @@ extends Node3D
 ## never writes to it. Which clip plays, and how fast, comes from the fighter's
 ## pose. Cloth swings here, one step per simulation frame, so pausing, frame
 ## advance and hitlag freeze it too.
+##
+## view/flow.gd carries the body from one clip into the next. The simulation knows nothing of that: its hits
+## and hurtboxes are on the clip itself, so an attack has to be all there before it can hit.
+##
+## On a screen faster than the simulation the bones are drawn between two frames, just like the place he is at.
+## A second skeleton does that, as the cloth must swing once a frame and no more.
 
 const ShieldShader := preload("res://view/shield.gdshader")
 const SwingTrail := preload("res://view/swing_trail.gd")
 const BladeLight := preload("res://view/blade_light.gd")
 const Wear := preload("res://view/skin.gd")
 const Face := preload("res://view/face.gd")
+const Flow := preload("res://view/flow.gd")
 const FRAME := 1.0 / 60.0
 ## The model turns this far toward the camera, so faces stay visible.
 const TOWARD_CAMERA := 27.0
@@ -18,6 +25,21 @@ const SHIELD_FULL := Color(0.35, 0.68, 1.0)
 const SHIELD_WORN := Color(1.0, 0.24, 0.16)
 ## A mirrored fighter who has gone this far without a knockout starts over from the middle, in metres.
 const ROAM := 300.0
+## An attack has shaken off whatever came before it this far into the frames before it hits, and what is left then is
+## too little to see.
+const READY_AT := 0.88
+## In frames: the longest it may take, and what an attack takes that never hits by itself.
+const LONGEST := 9.0
+const NO_HIT := 7.0
+const MIDWAY := 4.0
+## How long somebody struck takes to fold up once the freeze is over, and to drop from one kind of pain into the next.
+const FOLD := 3.0
+const STAGGER := 5.0
+## A turn takes this long.
+const TURN := 8.0
+## He is put somewhere else at once in these, and slides there on the screen instead.
+const PUT := ["ledge_catch", "ledge_hang", "ledge_climb", "ledge_roll", "ledge_jump", "held", "held_hit", "hold", "carried", "thrown", "grab_release"]
+const SLIDE := 6.0
 ## How far a hit character shakes during hitlag, in game units.
 const SHAKE := 0.7
 ## Loose parts that swing: [first bone, last bone, stiffness, drag, gravity, radius]
@@ -38,9 +60,16 @@ var fighter
 var color := 0
 
 var _model: Node3D
-var _player: AnimationPlayer
-var _library: AnimationLibrary
+var _flow: Flow
+## What the simulation's frames look like, and what is drawn between them.
 var _skeleton: Skeleton3D
+var _drawn: Skeleton3D
+## Every bone of the last two frames, cloth and all: [turns, places, sizes]
+var _frames := []
+var _fresh := false
+## The second skeleton is ahead of the first one's frame and shows something in between.
+var _between := false
+var _share_seen := -1.0
 var _cloth: SpringBoneSimulator3D
 var _claw_light: OmniLight3D
 var _meshes: Array = []
@@ -57,12 +86,24 @@ var _trail := SwingTrail.new()
 ## Only on whoever carries a sword.
 var blade_light: BladeLight
 var _yaw := 0.0
+var _last_yaw := 0.0
+var _yaw_speed := 0.0
+## A turn on its way: [how far there is to go, how fast it began, in how many frames, how old it is]
+var _turning := []
+var _facing_seen := 0
+## The same for a place he was put.
+var _sliding := []
+var _aside := Vector2.ZERO
+var _last_aside := Vector2.ZERO
+var _state_before := ""
 ## 1, or -1 while he is drawn as his own mirror image. The model itself is never flipped, as the cloth cannot
 ## swing in a flipped world. It moves about as if he faced right, at _side * x + _shift, and only what is
 ## drawn of it is flipped and put where he really is.
 var _side := 1.0
 var _shift := 0.0
 var _squash := 1.0
+var _last_squash := 1.0
+var _squash_goal := 1.0
 var _shake := 0.0
 var _time := 0
 var _state_seen := -1
@@ -71,6 +112,7 @@ var _clip_seen := -1
 ## Frames have been played again, online. The clip may stand somewhere else now.
 var replayed := false
 var _playing := ""
+var _time_shown := 0.0
 var _last_x := 0.0
 var _last_y := 0.0
 
@@ -78,16 +120,18 @@ var _last_y := 0.0
 func _ready() -> void:
 	_model = load("res://models/%s.glb" % fighter.character.id).instantiate()
 	add_child(_model)
-	_player = _model.find_children("*", "AnimationPlayer")[0]
-	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer")[0]
+	player.active = false
 	_skeleton = _model.find_children("*", "Skeleton3D")[0]
-	_library = _player.get_animation_library("")
+	var library := player.get_animation_library("")
 	for clip in LOOPS:
 		# Only fighters who can grab have a hold.
-		if _library.has_animation(clip):
-			_library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		if library.has_animation(clip):
+			library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_flow = Flow.new(_skeleton, library)
 	_add_cloth()
 	_dress_materials()
+	_add_drawn()
 	_light_claws()
 
 	var ball := SphereMesh.new()
@@ -112,7 +156,64 @@ func _ready() -> void:
 		blade_light.top_level = true
 		add_child(blade_light)
 	_yaw = _goal_yaw()
+	_last_yaw = _yaw
+	_facing_seen = fighter.facing
 	_choose_side()
+
+
+## The meshes hang on a copy of the skeleton, which is posed for every picture.
+func _add_drawn() -> void:
+	_drawn = Skeleton3D.new()
+	_drawn.name = "Drawn"
+	for i in _skeleton.get_bone_count():
+		_drawn.add_bone(_skeleton.get_bone_name(i))
+	for i in _skeleton.get_bone_count():
+		_drawn.set_bone_parent(i, _skeleton.get_bone_parent(i))
+		_drawn.set_bone_rest(i, _skeleton.get_bone_rest(i))
+	_drawn.reset_bone_poses()
+	_skeleton.get_parent().add_child(_drawn)
+	_drawn.transform = _skeleton.transform
+	for m in _meshes:
+		m.skeleton = m.get_path_to(_drawn)
+	_skeleton.skeleton_updated.connect(_keep_frame)
+
+
+## The cloth has swung, so this frame's bones are final.
+func _keep_frame() -> void:
+	if not _fresh:
+		return
+	_fresh = false
+	var turns: Array[Quaternion] = []
+	var places := PackedVector3Array()
+	var sizes := PackedVector3Array()
+	for i in _skeleton.get_bone_count():
+		turns.append(_skeleton.get_bone_pose_rotation(i))
+		places.append(_skeleton.get_bone_pose_position(i))
+		sizes.append(_skeleton.get_bone_pose_scale(i))
+	_frames.append([turns, places, sizes])
+	if _frames.size() > 2:
+		_frames.pop_front()
+	_share_seen = -1.0
+
+
+## Poses the bones that are drawn: 0 is the frame before, 1 the last one.
+func _draw_bones(share: float) -> void:
+	if _frames.is_empty() or share == _share_seen:
+		return
+	var to: Array = _frames[-1]
+	var from: Array = _frames[0]
+	var whole := share >= 1.0 or is_same(from, to)
+	for i in _drawn.get_bone_count():
+		if whole:
+			_drawn.set_bone_pose_rotation(i, to[0][i])
+			_drawn.set_bone_pose_position(i, to[1][i])
+			_drawn.set_bone_pose_scale(i, to[2][i])
+			continue
+		_drawn.set_bone_pose_rotation(i, from[0][i].slerp(to[0][i], share))
+		_drawn.set_bone_pose_position(i, from[1][i].lerp(to[1][i], share))
+		# A fist takes the place of an open hand at once.
+		_drawn.set_bone_pose_scale(i, from[2][i].lerp(to[2][i], share) if absf(from[2][i].y - to[2][i].y) < 0.9 else to[2][i])
+	_share_seen = share
 
 
 func _add_cloth() -> void:
@@ -148,7 +249,7 @@ func _light_claws() -> void:
 	_claw_light.light_color = Color(0.90, 0.22, 0.95)
 	_claw_light.light_energy = 0.8
 	_claw_light.omni_range = 0.75
-	_skeleton.add_child(_claw_light)
+	_drawn.add_child(_claw_light)
 
 
 func _dress_materials() -> void:
@@ -163,6 +264,15 @@ func _dress_materials() -> void:
 ## One simulation frame has passed.
 func tick() -> void:
 	_time += 1
+	_between = false
+	_share_seen = -1.0
+	if _frames.size() == 2:
+		# If nothing moves now, nothing is drawn on its way either.
+		_frames[0] = _frames[1]
+	_fresh = true
+	_last_yaw = _yaw
+	_last_squash = _squash
+	_last_aside = _aside
 	# Played again, the same count can mean another state.
 	var changed: bool = fighter.state_count != _state_seen or fighter.state != _state_name
 	_state_seen = fighter.state_count
@@ -173,37 +283,39 @@ func tick() -> void:
 	if changed:
 		_react(fighter.state)
 	var held_pose: bool = not fighter.thrown_from.is_empty()
-	if held_pose:
-		# A throw has let go: the victim keeps its last pose until it flies off.
-		_player.seek(fighter.thrown_from.time * FRAME, true)
-		_posed = true
-	else:
-		_play()
-	_trail.tick()
-
-	if held_pose:
-		changed = false
-	elif not frozen:
-		_yaw = lerpf(_yaw, _goal_yaw(), 0.55 if fighter.state in ["dash", "ledge_catch", "attack", "air_attack"] else 0.34)
-		_squash = lerpf(_squash, 1.0, 0.24)
-	# An attack that turns around does so at once, like its hitboxes.
-	if changed and (fighter.state in ["attack", "wall_tech", "wall_tech_jump"] or fighter.world.data.states[fighter.state].get("stun", false)) or (_pose_was_held and not held_pose):
-		_yaw = _goal_yaw()
-	_pose_was_held = held_pose
 	# A respawn is a teleport, not a swing.
 	var jumped: bool = Vector2(fighter.x - _last_x, fighter.y - _last_y).length() > 25.0
-	_choose_side(jumped)
+	var begins: bool = not held_pose and _is_another()
+	var fade := _fade_frames() if begins else 0.0
+	if not held_pose:
+		# Somebody struck, or let go in a throw, is turned at once.
+		var at_once: bool = _pose_was_held or changed and (fighter.state in ["wall_tech", "wall_tech_jump"] or fighter.world.data.states[fighter.state].get("stun", false))
+		_turn_round(at_once, frozen, fade if begins and fighter.move_id != "" else 0.0)
+		if not frozen:
+			_squash = lerpf(_squash, _squash_goal, 0.5)
+			_squash_goal = lerpf(_squash_goal, 1.0, 0.24)
+	_pose_was_held = held_pose
+	var traded := _choose_side(jumped)
+	if held_pose:
+		# A throw has let go: the victim keeps its last pose until it flies off.
+		if _playing == "":
+			_playing = fighter.pose.clip
+		_flow.show(_playing, fighter.thrown_from.time * FRAME, false)
+		_posed = true
+	else:
+		_play(begins, fade, traded)
+	_trail.tick()
+	_slide_there(changed and not jumped and not held_pose, frozen)
 	_place()
 
 	if _cloth and jumped:
 		_cloth.reset()
 	_last_x = fighter.x
 	_last_y = fighter.y
+	_state_before = fighter.state
 	_make_a_face()
 	if not frozen:
 		_skeleton.advance(FRAME)
-	if _claw_light:
-		_claw_light.position = _skeleton.get_bone_global_pose(_skeleton.find_bone("hand.R")) * Vector3(0, 0.25, 0)
 	if blade_light:
 		blade_light.tick()
 	_light_up()
@@ -220,15 +332,22 @@ func _opponent():
 
 ## He is somewhere else all of a sudden, in the middle of something else.
 func jump() -> void:
-	replayed = true
-	_player.stop()
+	replayed = false
+	_flow.forget()
+	_frames.clear()
+	_turning = []
+	_sliding = []
+	_aside = Vector2.ZERO
 	_playing = ""
 	_state_seen = -1
 	_squash = 1.0
+	_squash_goal = 1.0
 	_shield_flash = 0.0
 	_pose_was_held = false
 	_face_was_held = false
 	_yaw = _goal_yaw()
+	_yaw_speed = 0.0
+	_facing_seen = fighter.facing
 	_trail.forget()
 	if _cloth:
 		_cloth.reset()
@@ -261,43 +380,100 @@ func is_shown() -> bool:
 	return _model.visible
 
 
-## Follows the pose frame by frame, blending when a new clip starts.
-func _play() -> void:
+## Has another clip begun, or the same one again? Frames that were played again mostly end up where he was anyway.
+func _is_another() -> bool:
 	var pose = fighter.pose
-	var other: bool = pose.starts != _clip_seen or pose.clip != _playing.trim_suffix("_twin")
-	_posed = other or pose.updated == fighter.world.frame
-	if replayed and not other:
-		_player.seek(maxf(pose.time - (pose.rate if pose.updated == fighter.world.frame else 0.0), 0.0) * FRAME)
-	replayed = false
-	if other:
+	if replayed and pose.clip == _playing and absf(pose.time - _time_shown - pose.rate) < 1.5:
 		_clip_seen = pose.starts
-		var clip: String = pose.clip
-		if clip == _playing:
-			# A clip cannot blend with itself, so it restarts as its twin.
-			clip += "_twin"
-			if not _library.has_animation(clip):
-				_library.add_animation(clip, _library.get_animation(pose.clip).duplicate())
-		_playing = clip
-		_player.play(clip, pose.blend * FRAME)
-		# A clip taken up halfway starts one frame early, or the one it fades out of would race ahead by as much.
-		var pace: float = minf(pose.rate, 1.0)
-		_player.seek(maxf(pose.time - pace, 0.0) * FRAME)
-		_player.speed_scale = pace
-		_player.advance(FRAME)
-	elif pose.updated == fighter.world.frame:
-		if absf(pose.rate) < 1.0 and pose.time >= 1.0:
-			# Fading over runs on the player's clock too. A pose that stands still would never finish it,
-			# so the clip steps back a frame and forward again.
-			_player.seek((pose.time - 1.0) * FRAME)
-			_player.speed_scale = 1.0
-		else:
-			_player.speed_scale = pose.rate
-		_player.advance(FRAME)
+	return pose.starts != _clip_seen or pose.clip != _playing
+
+
+## How many frames the body takes to get into the clip that begins now.
+func _fade_frames() -> float:
+	var fade: float = fighter.pose.blend
+	if fade < 1.0 and fighter.info().get("stun", false) and fighter.hit_age > 1:
+		# A blow is felt at once. Without a new one he sinks from one pose into the next.
+		return FOLD if fighter.state_frame <= 1 else STAGGER
+	if fighter.move_id == "" or not fighter.info().get("move", false) or fade < 1.0:
+		# Whoever turns round on the way has further to go.
+		return maxf(fade, TURN) if fade >= 1.0 and fighter.facing != _facing_seen else fade
+	var first := INF
+	for h in fighter.move.get("hitboxes", []):
+		if h.active[1] >= fighter.state_frame:
+			first = minf(first, h.active[0])
+	if fighter.move.has("throw"):
+		first = minf(first, fighter.move.throw.frame)
+	if first == INF:
+		return minf(fade, NO_HIT)
+	if first < fighter.state_frame:
+		# It changes its look while it goes on hitting.
+		return minf(fade, MIDWAY)
+	return clampf((first - fighter.state_frame + 1.0) / READY_AT, 2.0, LONGEST)
+
+
+## Follows the pose frame by frame.
+func _play(begins: bool, fade: float, traded: bool) -> void:
+	var pose = fighter.pose
+	var moved: bool = pose.updated == fighter.world.frame
+	_posed = begins or moved or traded
+	replayed = false
+	if begins or traded:
+		_clip_seen = pose.starts
+		_playing = pose.clip
+		# A clip that holds one pose for every direction does not play up to where it stands.
+		var step: float = pose.rate if moved and absf(pose.rate) < 3.0 else 0.0
+		_flow.begin(_playing, maxf(pose.time - step, 0.0) * FRAME, pose.time * FRAME, fade if begins else maxf(_flow.frames_left(), TURN), fighter.grounded)
+	if _posed:
+		_flow.show(_playing, pose.time * FRAME, moved or begins)
+	_time_shown = pose.time
+
+
+## Turns him toward the way he faces. hurry is how soon an attack that begins now has to be there.
+func _turn_round(at_once: bool, frozen: bool, hurry: float) -> void:
+	var goal := _goal_yaw()
+	if at_once:
+		_yaw = goal
+		_turning = []
+	elif fighter.facing != _facing_seen or hurry > 0.0 and not _turning.is_empty():
+		var much := _yaw - goal
+		_turning = [much, _yaw_speed, hurry if hurry > 0.0 else TURN, 0]
+	_facing_seen = fighter.facing
+	if _turning.is_empty() or frozen:
+		return
+	_turning[3] += 1
+	var s: float = _turning[3] / _turning[2]
+	_yaw = clampf(goal + _turning[0] * Flow.left(s) + _turning[1] * _turning[2] * Flow.push(s), deg_to_rad(-180.0 + TOWARD_CAMERA), deg_to_rad(-TOWARD_CAMERA))
+	_yaw_speed = _yaw - _last_yaw
+	if s >= 1.0:
+		_turning = []
+		_yaw_speed = 0.0
+
+
+## The rules put him at a ledge or into somebody's hands from one frame to the next. On the screen he gets there
+## quickly instead.
+func _slide_there(changed: bool, frozen: bool) -> void:
+	if changed and (fighter.state in PUT or _state_before in PUT) and fighter.pose.blend > 0:
+		var here := Vector2(fighter.x, fighter.y)
+		var was := Vector2(_last_x, _last_y) + _aside
+		var off := was - here + Vector2(fighter.vx + fighter.kx, fighter.vy + fighter.ky)
+		if off.length() > 1.0:
+			_sliding = [off, 0]
+			if absf(here.x - fighter.prev_x) >= 12.0 or absf(here.y - fighter.prev_y) >= 15.0:
+				_last_aside = was - here
+	if _sliding.is_empty():
+		_aside = Vector2.ZERO
+		return
+	if not frozen:
+		_sliding[1] += 1
+	_aside = _sliding[0] * Flow.left(_sliding[1] / SLIDE)
+	if _sliding[1] >= SLIDE:
+		_sliding = []
 
 
 ## Where a bone is in the 3D world, for whatever hangs on it.
 func bone(bone_name: String) -> Transform3D:
-	return _drawn_from() * _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone_name))
+	var from := _drawn if _between else _skeleton
+	return _drawn_from() * from.global_transform * from.get_bone_global_pose(from.find_bone(bone_name))
 
 
 func _light_up() -> void:
@@ -328,13 +504,13 @@ func _light_up() -> void:
 func _react(state: String) -> void:
 	match state:
 		"jump", "air_jump":
-			_squash = 1.10
+			_squash_goal = 1.15
 		"landing", "landing_special", "landing_attack", "knockdown", "tech":
-			_squash = 0.88
+			_squash_goal = 0.82
 		"jumpsquat":
-			_squash = 0.93
+			_squash_goal = 0.90
 		"hurt_ground", "hurt_air", "launched", "shield_stun", "held_hit":
-			_squash = 1.0
+			_squash_goal = 1.0
 
 
 ## Facing right is slightly toward the camera from the right, and the same for
@@ -345,20 +521,28 @@ func _goal_yaw() -> float:
 
 ## His chest faces the camera both ways: the mirror image takes over as he turns past the camera. The model
 ## stays where it is at that moment, so ears and scarf swing right through it.
-func _choose_side(jumped := false) -> void:
+## Left and right trade places with that, so he starts from the mirror image of the pose he was in. Returns true then.
+func _choose_side(jumped := false) -> bool:
 	if not fighter.character.get("mirrored", false):
-		return
+		return false
 	var side := -1.0 if _yaw < -PI / 2.0 else 1.0
+	if absf(_yaw + PI / 2.0) < 0.0001:
+		# Right in the middle he is still who he was, whichever way he turns.
+		side = _side
 	var x: float = position.x
-	if side != _side:
+	var traded := side != _side
+	if traded:
 		_shift += (_side - side) * x
 		_side = side
+		_flow.trade_sides()
+		_frames.clear()
 	if jumped:
 		_shift = 0.0
 	elif absf(_side * x + _shift) > ROAM:
 		_shift = 0.0
 		if _cloth:
 			_cloth.reset()
+	return traded
 
 
 ## From where the model moves about to where it is drawn.
@@ -366,17 +550,20 @@ func _drawn_from() -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(_side, 1.0, 1.0)), Vector3(-_side * _shift, 0.0, 0.0))
 
 
-func _place() -> void:
+## share is how far the picture is from the last frame to this one.
+func _place(share := 1.0) -> void:
 	# Nobody sees a vanishing act on its way.
 	_model.visible = not fighter.special.flying() and fighter.state != "gone"
-	var p: Vector2 = main.draw_position(fighter)
+	var p: Vector2 = main.draw_position(fighter) + _last_aside.lerp(_aside, share)
 	if not fighter.thrown_from.is_empty():
 		p = Vector2(fighter.thrown_from.x, fighter.thrown_from.y)
 	position = main.to_world(p.x + _shake, p.y)
-	_model.rotation.y = _yaw if _side > 0.0 else -PI - _yaw
+	var yaw := lerpf(_last_yaw, _yaw, share)
+	_model.rotation.y = yaw if _side > 0.0 else -PI - yaw
 	_model.position.x = _side * position.x + _shift - position.x
-	var wide := 1.0 / sqrt(_squash)
-	_model.scale = Vector3(wide, _squash, wide)
+	var tall := lerpf(_last_squash, _squash, share)
+	var wide := 1.0 / sqrt(tall)
+	_model.scale = Vector3(wide, tall, wide)
 	if fighter.character.get("mirrored", false):
 		var drawn := _drawn_from() * _skeleton.global_transform
 		for m in _meshes:
@@ -387,4 +574,9 @@ func _place() -> void:
 
 
 func _process(_delta: float) -> void:
-	_place()
+	var share := clampf(main.frame_share(), 0.0, 1.0)
+	_place(share)
+	_draw_bones(share)
+	_between = true
+	if _claw_light:
+		_claw_light.position = _drawn.get_bone_global_pose(_drawn.find_bone("hand.R")) * Vector3(0, 0.25, 0)

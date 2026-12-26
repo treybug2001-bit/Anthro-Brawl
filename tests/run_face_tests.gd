@@ -25,6 +25,7 @@ func _begin() -> void:
 ## Enough of the game for two fighters to be drawn.
 class Stage:
 	func draw_position(q) -> Vector2: return Vector2(q.x, q.y)
+	func frame_share() -> float: return 1.0
 	func to_world(x: float, y: float) -> Vector3: return Vector3(x, y, 0.0) * 0.1
 	func world_scale() -> float: return 0.1
 	func to_screen(x: float, y: float) -> Vector2: return Vector2(x, -y)
