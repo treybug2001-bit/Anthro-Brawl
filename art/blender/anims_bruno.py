@@ -47,19 +47,21 @@ def attacks(b):
     palm_back = mod(palm, hip=(0.10, 0, -0.22), hips=(6, -34, 0), spine=(8, -12, 0), hand_L=(0.84, 0.04, 0.0), arm_L=1.10)
 
     # Forward tilt: the backhand slap. The whole of the longest arm in the game swung flat across.
-    slap_load = mod(ready, tilt=-8, hip=(-0.28, 0, -0.32), hips=(6, 40, 0), spine=(12, 26, 0), head=(4, 0, 0), hand_R=(0.62, -0.74, 0.16), arm_R=1.05, hand_L=(-0.20, 0.66, -0.30), aim_L=0, foot_L=(-0.32, 0.24, 0), foot_R=(0.24, 0.22, 0.16))
+    slap_load = mod(ready, tilt=-8, hip=(-0.28, 0, -0.32), hips=(6, 40, 0), spine=(12, 26, 0), head=(4, 0, 0), hand_R=(0.62, -0.74, 0.16), arm_R=1.05, hand_L=(0.16, 0.86, -0.36), aim_L=0, foot_L=(-0.32, 0.24, 0), foot_R=(0.24, 0.22, 0.16))
     slap = mod(ready, tilt=14, hip=(0.36, 0, -0.36), hips=(-2, 26, 0), spine=(-4, 10, 0), head=(6, 0, 0), hand_R=(1.0, 0.0, 0.10), arm_R=1.62, hand_L=(-0.55, 0.74, -0.10), aim_L=0, foot_L=(-0.62, 0.24, 0.12), toe_L=46, foot_R=(0.88, 0.20, 0))
     slapped = mod(slap, hip=(0.38, 0, -0.35), hips=(-4, 6, 0), spine=(-6, -4, 0), hand_R=(0.94, 0.34, 0.14), arm_R=1.62)
     slap_end = mod(slap, tilt=8, hip=(0.34, 0, -0.34), hips=(0, -44, 0), spine=(0, -36, 0), hand_R=(-0.10, 1.0, 0.16), arm_R=1.16, hand_L=(-0.10, 0.74, -0.30))
 
-    # Up tilt: the great swat. One open hand goes right over him, floor to floor, and he goes up on his toes under it.
-    def swat(degrees, size, **kw):
-        return {**mod(ready, aim_L=0, arm_L=1, **kw), **arm("R", degrees, size, 0.0, (0, 1, 0.2)), "thumb.R": (0, 0.3, 1)}
-    swat_load = swat(26, 0.98, hip=(-0.04, 0, -0.56), hips=(26, 20, 0), spine=(26, 16, 0), head=(-6, 0, 0), hand_L=(-0.30, 0.60, -0.50), foot_L=(-0.30, 0.26, 0), foot_R=(0.30, 0.24, 0))
-    swat_front = swat(88, 1.52, hip=(0.12, 0, -0.18), hips=(6, 26, 0), spine=(0, 14, 0), head=(-14, 0, 0), hand_L=(-0.45, 0.70, -0.30), foot_L=(-0.30, 0.26, 0.02), foot_R=(0.30, 0.24, 0))
-    swat_top = swat(180, 1.52, hip=(0.0, 0, 0.12), hips=(-6, 0, 0), spine=(-12, 0, 0), head=(-36, 0, 0), hand_L=(0.10, 0.85, -0.40), foot_L=(-0.20, 0.24, 0.10), foot_R=(0.20, 0.24, 0.10), toe_L=36, toe_R=36)
-    swat_back = swat(272, 1.50, hip=(-0.10, 0, -0.16), hips=(-12, -30, 0), spine=(-14, -20, 0), head=(-20, 0, 0), hand_L=(0.60, 0.50, -0.20), foot_L=(-0.30, 0.26, 0), foot_R=(0.30, 0.24, 0.02))
-    swat_end = swat(320, 1.10, hip=(-0.08, 0, -0.28), hips=(2, -34, 0), spine=(4, -16, 0), head=(-4, 0, 0), hand_L=(0.62, 0.36, -0.20), foot_L=(-0.20, 0.26, 0), foot_R=(0.20, 0.24, 0))
+    # Up tilt: the great swat. He stays down like a gorilla, bent over his front knee, and one long arm goes over his head from the front to the back.
+    # bend is how far the elbow folds over him: the hand comes that much closer while the elbow stays high.
+    def swat(degrees, size, bend=0.0, **kw):
+        a, far = math.radians(degrees), 1 - bend
+        return {**mod(ready, aim_L=1, arm_L=1, foot_L=(-0.44, 0.30, 0), foot_R=(0.44, 0.28, 0), **kw), **arm("R", degrees, size, 0.0, (0, 0.5, 1)), "hand.R": (math.sin(a) * far, 0.06, -math.cos(a) * far), "thumb.R": (0, 0.3, 1), "point.R": (0, 0, 0), "wrist.R": (0, 0, 0)}
+    swat_load = swat(40, 0.94, hip=(-0.10, 0, -0.50), hips=(34, 26, 0), spine=(30, 20, 0), head=(4, 0, 0), hand_L=(0.10, 0.50, -0.60))
+    swat_front = swat(99, 1.60, hip=(-0.10, 0, -0.36), hips=(26, 24, 0), spine=(18, 16, 0), head=(2, 0, 0), hand_L=(0.24, 0.40, -0.66))
+    swat_top = swat(180, 2.02, 0.12, hip=(-0.16, 0, -0.18), hips=(24, 0, 0), spine=(20, -6, 0), head=(4, 0, 0), hand_L=(0.40, 0.30, -0.60))
+    swat_back = swat(254, 1.92, 0.10, hip=(-0.24, 0, -0.36), hips=(30, -24, 0), spine=(28, -18, 0), head=(6, 0, 0), hand_L=(0.44, 0.26, -0.56))
+    swat_end = swat(292, 1.34, 0.20, hip=(-0.18, 0, -0.42), hips=(28, -34, 0), spine=(22, -18, 0), head=(4, 0, 0), hand_L=(0.50, 0.26, -0.60))
 
     # Down tilt: down on one knee, the arm mown across the floor.
     mow_load = mod(crouched, hip=(-0.24, 0, -0.56), hips=(20, 36, 0), spine=(24, 24, 0), head=(4, 0, 0), hand_R=(-0.40, 0.70, -0.20), foot_L=(-0.40, 0.26, 0.05), foot_R=(0.36, 0.26, 0))
@@ -153,13 +155,17 @@ def attacks(b):
     mule = mod(drop, hip=(0.10, 0, 0.44), hips=(78, 0, 0), spine=(6, 0, 0), head=(4, -120, 0), foot_L=leg(-88, 1.66, -0.02), foot_R=leg(-94, 1.66, -0.02), toe_L=86, toe_R=92, leg_L=1.54, leg_R=1.54, knee_L=(0.2, 0.3, -1), knee_R=(0.2, 0.3, -1), hand_L=(0.80, 0.40, 0.10), hand_R=(0.76, 0.44, 0.0))
     mule_on = mod(mule, hip=(0.10, 0, 0.38), leg_L=1.36, leg_R=1.36)
 
-    # Up air: the thunderclap. Both great hands swing up from his sides and meet over the horns. The same on both sides.
-    def clap(degrees, size, **kw):
-        return {**mod(drop, **kw), **spread(degrees, size)}
-    clap_load = clap(30, 1.05, hip=(0, 0, -0.04), hips=(14, -40, 0), spine=(20, -14, 0), head=(-10, 0, 0), foot_L=(0.34, 0.12, 0.70), foot_R=(-0.10, 0.14, 0.64))
-    clap_wide = clap(96, 1.52, hip=(0, 0, 0.10), hips=(0, -50, 0), spine=(0, -16, 0), head=(-20, 0, 0), foot_L=(0.24, 0.12, 0.50), foot_R=(-0.20, 0.14, 0.46))
-    clap_top = clap(196, 1.50, hip=(0, 0, 0.26), hips=(-6, -44, 0), spine=(-14, -12, 0), head=(-40, 0, 0), foot_L=(0.12, 0.10, 0.20), foot_R=(-0.16, 0.12, 0.16), toe_L=60, toe_R=66)
-    clap_end = clap(190, 1.24, hip=(0, 0, 0.16), hips=(0, -36, 0), spine=(-4, -8, 0), head=(-24, 0, 0), foot_L=(0.20, 0.10, 0.36), foot_R=(-0.20, 0.12, 0.30))
+    # Up air: the thunderclap. His belly and boots swing up until he lies on his back in the air, his hands grow, open wide in front of him
+    # and behind him, and clap together above. The same on both sides.
+    def clap(degrees, size, big, middle=0.0, **kw):
+        # The palms face each other, one from the front and one from behind. middle 1 brings both in front of his nose.
+        a = math.radians(degrees)
+        hands = {"hand.L": (math.sin(a) + 0.12 * middle, 0.02 - 0.33 * middle, -math.cos(a)), "hand.R": (-math.sin(a) + 0.12 * middle, 0.02 - 0.33 * middle, -math.cos(a))}
+        return {**mod(drop, feet_follow=1, **kw), **spread(degrees, size), **hands, "big.L": big, "big.R": big, "thumb.L": (0, 1, 0), "thumb.R": (0, -1, 0), "point.L": (0, 0, 0), "point.R": (0, 0, 0), "wrist.L": (0, 0, 0), "wrist.R": (0, 0, 0)}
+    clap_load = clap(28, 1.05, 1.1, tilt=10, hip=(-0.06, 0, -0.04), hips=(8, -24, 0), spine=(18, -8, 0), head=(-4, 0, 0), foot_L=(0.20, 0.10, 0.50), foot_R=(-0.04, 0.12, 0.44))
+    clap_wide = clap(100, 1.48, 1.5, tilt=-44, hip=(0.42, 0, 0.10), hips=(0, -30, 0), spine=(4, -8, 0), head=(-40, 0, 0), foot_L=(0.40, 0.12, 0.40), foot_R=(0.20, 0.14, 0.30))
+    clap_top = clap(174, 1.46, 1.7, 1, tilt=-82, hip=(0.56, 0, 0.30), hips=(0, -26, 0), spine=(10, -6, 0), head=(-66, 0, 0), foot_L=(0.52, 0.12, 0.44), foot_R=(0.40, 0.14, 0.34))
+    clap_end = clap(174, 1.36, 1.5, 1, tilt=-70, hip=(0.48, 0, 0.24), hips=(0, -24, 0), spine=(10, -6, 0), head=(-56, 0, 0), foot_L=(0.46, 0.12, 0.44), foot_R=(0.32, 0.14, 0.34))
 
     # Down air: the double stomp. Pulls his knees up to the belt and drops both boots through whoever is there.
     stomp_load = mod(drop, hip=(0, 0, 0.30), hips=(4, -10, 0), spine=(26, 0, 0), head=(20, 0, 0), foot_L=(0.36, 0.14, 1.06), foot_R=(0.24, 0.14, 1.00), toe_L=-6, toe_R=-6, hand_L=(0.20, 0.86, 0.30), hand_R=(-0.10, 0.90, 0.30), fist_L=1, fist_R=1)
@@ -170,13 +176,13 @@ def attacks(b):
     # --- Grab, hold and throws: the left hand holds, always ---
     reach_back = mod(crouched, hip=(-0.20, 0, -0.40), hips=(10, 24, 0), spine=(10, 20, 0), head=(4, 0, 0), hand_L=(-0.20, 0.80, 0.05), hand_R=(-0.10, 0.86, 0.0), foot_L=(0.34, 0.22, 0.05), foot_R=(-0.40, 0.24, 0))
     snatch = mod(ready, hip=(0.34, 0, -0.36), hips=(18, -34, 0), spine=(16, -20, 0), head=(4, 0, 0), hand_L=(1.0, -0.05, 0.0), arm_L=1.62, thumb_L=(0, 0, 1), point_L=(0, 0, 0), hand_R=(0.90, 0.30, -0.10), arm_R=1.40, foot_L=(0.94, 0.20, 0), foot_R=(-0.60, 0.24, 0.12), toe_R=46)
-    clutch = mod(snatch, hip=(0.18, 0, -0.30), hips=(16, -16, 0), spine=(18, -6, 0), hand_L=(0.66, -0.40, -0.05), arm_L=1.05, hand_R=(0.62, -0.36, -0.16), arm_R=1.05, fist_L=1, fist_R=1)
-    grip = mod(ready, neck_limit=1, hip=(-0.02, 0, -0.16), hips=(0, -28, 0), spine=(4, -10, 0), head=(6, 0, 0), hand_L=(0.95, -0.08, 0.14), aim_L=1, arm_L=1.34, thumb_L=(0, 0, 1), point_L=(0, 0, 0), fist_L=1, hand_R=(-0.10, 0.60, -0.40), aim_R=0,
+    clutch = mod(snatch, hip=(0.18, 0, -0.30), hips=(16, -16, 0), spine=(18, -6, 0), hand_L=(0.84, -0.30, -0.12), arm_L=1.12, hand_R=(0.72, 0.06, -0.34), arm_R=1.10, pole_R=(-0.4, 1, -0.3), fist_L=1, fist_R=1)
+    grip = mod(ready, neck_limit=1, hip=(-0.02, 0, -0.16), hips=(0, -28, 0), spine=(4, -10, 0), head=(6, 0, 0), hand_L=(0.95, -0.08, 0.14), aim_L=1, arm_L=1.34, thumb_L=(0, 0, 1), point_L=(0, 0, 0), fist_L=1, hand_R=(0.06, 0.62, -0.62), aim_R=0, pole_R=(-0.7, 0.9, 0), point_R=(0, 0, 0), thumb_R=(1, -0.3, 0), fist_R=1,
                foot_L=(0.46, 0.22, 0), foot_R=(-0.46, 0.26, 0))
 
     def hold(t):
         s, c = math.sin(TAU * t), math.sin(TAU * t * 2 + 0.6)
-        return mod(grip, hip=(-0.02, 0, -0.16 + 0.016 * s), hand_L=(0.95, -0.08, 0.14 + 0.04 * s), hand_R=(-0.10, 0.60, -0.40 + 0.05 * c))
+        return mod(grip, hip=(-0.02, 0, -0.16 + 0.016 * s), hand_L=(0.95, -0.08, 0.14 + 0.04 * s), hand_R=(0.06, 0.62, -0.62 + 0.04 * c))
 
     # Pummel: his forehead, against theirs.
     butt_load = mod(grip, hip=(-0.12, 0, -0.14), hips=(-14, -20, 0), spine=(-16, -8, 0), head=(-16, 0, 0), arm_L=1.44)
@@ -217,7 +223,7 @@ def attacks(b):
     shove_load = {**press_up(0.96, hip=(0, 0, -0.56)), "hips": (12, -10, 0)}
     shove = {**press_up(1.62, hip=(0, 0, 0.14)), "head": (-34, 0, 0), "foot.L": (0.26, 0.24, 0.12), "foot.R": (-0.26, 0.26, 0.12), "toe.L": 40, "toe.R": 40}
     slam_load = {**press_up(1.44, hip=(-0.04, 0, 0.04)), "hips": (-10, -10, 0), "spine": (-12, 0, 0)}
-    slam = {**mod(low, hip=(0.18, 0, -0.54), hips=(44, -10, 0), spine=(38, 0, 0), head=(20, 0, 0), foot_L=(0.54, 0.28, 0), foot_R=(-0.44, 0.28, 0.06), toe_R=30), **both(61, 1.44, 0.14), "thumb.L": (0.5, 0, 1), "thumb.R": (0.5, 0, 1)}
+    slam = {**mod(low, hip=(0.18, 0, -0.54), hips=(44, -10, 0), spine=(38, 0, 0), head=(20, 0, 0), foot_L=(0.54, 0.28, 0), foot_R=(-0.44, 0.28, 0.06), toe_R=30), **both(71, 1.44, 0.14), "thumb.L": (0.5, 0, 1), "thumb.R": (0.5, 0, 1)}
 
     # Back throw: the suplex. Arms round them, over backward in one great arch, and they land first.
     hug = {**mod(low, hip=(0.24, 0, -0.44), hips=(10, 0, 0), spine=(10, 0, 0), head=(0, 0, 0), foot_L=(0.40, 0.26, 0), foot_R=(-0.26, 0.26, 0)), **both(92, 1.12, -0.10), "thumb.L": (0, 0, 1), "thumb.R": (0, 0, 1), **fists}

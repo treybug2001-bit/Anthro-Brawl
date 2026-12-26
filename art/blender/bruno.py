@@ -368,7 +368,12 @@ def make():
         rag = 0.024 * noise(p * 20, 97)
         c = mix(shade(FUR, p, n, 0.6), DARK, ramp(0.46 - p[:, 2] + rag, 0.0, 0.12) * 0.7)
         return mix(c, DARK, ramp(-p[:, 0] + rag, 0.06, 0.16) * 0.35)
-    r.attach(mesh("Legs", lower, (-0.28, -0.36, 0.12), (0.30, 0.36, 0.90), 0.0112, leg_color), lw, mats["fur"])
+
+    def bare(p):
+        """The skin ends a little way inside the pads and the boots, so that nothing can come through them when he bends."""
+        z = p[:, 2]
+        return np.maximum(0.050 - np.abs(z - r.head["shin.L"][2] - 0.004), 0.276 + p[:, 0] * 0.22 - z)
+    r.attach(mesh("Legs", both(lower, bare, 0.004), (-0.28, -0.36, 0.12), (0.30, 0.36, 0.90), 0.0112, leg_color), lw, mats["fur"])
     # Cut high at the side.
     cutline = lambda p: 0.535 + 0.20 * ramp(np.abs(p[:, 1]), 0.10, 0.30) - 0.02 * ramp(-p[:, 0], 0, 0.1) - p[:, 2]
     trunks = both(cut(grow(lower, 0.0125), grow(lower, -0.008)), cutline, 0.006)

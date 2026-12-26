@@ -16,6 +16,7 @@ RELIEF = 0.010
 GAP = 3.0           # pixels between islands
 SHADOW = 0.20       # how far away a neighbour still darkens a place, in tens of game units
 DARK = np.array([0.30, 0.25, 0.33])
+HIDDEN = 0.66       # how light a place is that another part covers while he stands still
 # Shapes that swap places. None of them may darken another.
 SWAPS = ("Glovefist", "Glovepalm", "Pistol", "Handfist", "Handpalm", "Handgrip", "Propbat", "Propchair", "Prophammer")
 
@@ -92,6 +93,11 @@ def shade(obs):
         bpy.ops.object.bake(type="AO")
     for o in obs:
         o.hide_render = False
+        # What lies inside another shape, like a shoulder under its epaulette, comes out when he moves. It must not come out black.
+        a = read(o.data, "Light", 4, "color")
+        inside = np.clip((0.10 - a[:, 0]) / 0.06, 0, 1)[:, None]
+        a[:, :3] += (HIDDEN - a[:, :3]) * inside
+        o.data.attributes["Light"].data.foreach_set("color", a.ravel())
 
 
 def unwrap(obs):

@@ -249,7 +249,7 @@ def clips(name, m):
                   hand_L=(0.88, 0.02, 0.0), hand_R=(0.40, 0.18, -0.10), tail=(20, 0, 0))
     if sword:
         # The blade level in front of him, clear of the floor.
-        low.update({"hip": (-0.10, 0, -0.52), "hips": (14, 4, 0), "spine": (20, -12, 0), "foot.L": (-0.46, 0.20, 0.06), "foot.R": (0.36, 0.16, 0), "toe.L": 28, "toe.R": 0, "knee.L": (1, 0.5, 0), "knee.R": (1, 0.35, 0),
+        low.update({"hip": (-0.10, 0, -0.52), "hips": (14, 4, 0), "spine": (20, -12, 0), "foot.L": (-0.46, 0.20, 0.09), "foot.R": (0.36, 0.16, 0), "toe.L": 24, "toe.R": 0, "knee.L": (1, 0.5, 0), "knee.R": (1, 0.35, 0),
                     "hand.R": (0.72, 0.20, -0.16), "pole.R": (-0.4, 0.6, -0.6), "hand.L": (-0.42, 0.50, -0.56)})
     if bull:
         # Down on his haunches with the knuckles of one hand on the floor, like a man waiting for the bell.
@@ -297,7 +297,7 @@ def clips(name, m):
         rise.update({"neck_limit": 1, "hand.L": (0.34, 0.40, 0.80), "hand.R": (-0.30, 0.66, -0.50), "foot.L": (0.26, 0.10, 0.52), "foot.R": (-0.24, 0.12, 0.06), "fist.L": 1, "fist.R": 1})
         float_.update({"neck_limit": 1, "hips": (10, -20, 0), "spine": (12, 6, 0), "hand.L": (0.42, 0.74, -0.02), "hand.R": (-0.12, 0.90, -0.06), "foot.L": (0.28, 0.12, 0.42), "foot.R": (-0.26, 0.14, 0.24)})
     if ninja:
-        rise.update({"hips": (12, -20, 0), "neck_limit": 1, "hand.L": (0.30, 0.10, 0.62), "hand.R": (-0.66, 0.40, -0.56), "foot.L": (0.30, 0.02, 0.66)})
+        rise.update({"hips": (12, -20, 0), "neck_limit": 1, "hand.L": (0.52, 0.42, 0.66), "hand.R": (-0.66, 0.40, -0.56), "foot.L": (0.30, 0.02, 0.66)})
         float_.update({"hips": (10, -30, 0), "neck_limit": 1, "hand.L": (0.62, 0.36, 0.20), "hand.R": (-0.62, 0.55, 0.16), "foot.L": (0.34, 0.06, 0.54), "foot.R": (-0.26, 0.10, 0.26)})
     jump = flow((0, mod(rise, foot_L=(0, 0.04, 0.05), toe_L=60)), (0.25, rise), (1, float_))
 
@@ -314,7 +314,7 @@ def clips(name, m):
     def fast_fall(t):
         b = math.sin(TAU * t * 2)
         return {"hip": (0, 0, 0.0), "hips": (-4, -10, 0), "spine": (-4, 0, 0), "head": (16, 0, 0),
-                "hand.L": (-0.14, 0.42 + 0.02 * b, 0.86), "hand.R": (-0.20, 0.46 + 0.02 * b, 0.78),
+                "hand.L": (-0.16, 0.62 + 0.02 * b, 0.70), "hand.R": (-0.22, 0.66 + 0.02 * b, 0.62),
                 "foot.L": (0.06, 0.0, 0.10), "foot.R": (-0.12, 0.0, 0.02), "toe.L": 52, "toe.R": 60, "tail": (30, 0, 0), "wing": (0, 0, 16 if big else 0)}
 
     tuck = {"hip": (0, 0, 0.08), "spine": (46, 0, 0), "head": (24, 0, 0), "head_follows": True, "feet_follow": True,
@@ -348,7 +348,7 @@ def clips(name, m):
     def helpless(t):
         b, c = math.sin(TAU * t), math.cos(TAU * t)
         return {"hip": (0, 0, 0), "hips": (-16, -14, 6 * b), "spine": (-10, 0, 8 * c), "head": (22, 10 * b, 10 * c),
-                "hand.L": (-0.1 + 0.2 * b, 0.62, 0.64 + 0.14 * c), "hand.R": (-0.1 - 0.2 * b, 0.62, 0.60 - 0.14 * c),
+                "hand.L": (0.06 + 0.2 * b, 0.84, 0.40 + 0.14 * c), "hand.R": (-0.1 - 0.2 * b, 0.82, 0.44 - 0.14 * c),
                 "foot.L": (0.20 + 0.10 * c, 0.10, 0.16), "foot.R": (-0.10 - 0.10 * c, 0.10, 0.10), "toe.L": 40, "toe.R": 40, "tail": (20, 0, 0),
                 "wing": (0, 0, (26 + 10 * b) if big else 0)}
 
@@ -358,15 +358,18 @@ def clips(name, m):
              "hand.L": (0.66, -0.10, 0.02), "hand.R": (0.60, 0.02, -0.16), "foot.L": (0.28, 0.16, 0), "foot.R": (-0.30, 0.18, 0), "wing": (0, 0, 6 if big else 0)}
         if sword:
             # The blade stands upright in front of him.
-            p.update({"hand.R": (0.58, 0.02, 0.04), "pole.R": (-0.1, 0.4, -1), "hand.L": (0.42, 0.06, -0.30), "foot.L": (-0.34, 0.18, 0), "foot.R": (0.30, 0.14, 0), "hips": (6, 4, 0), "spine": (12, -12, 0)})
+            p.update({"hand.R": (0.78, 0.02, -0.02), "arm.R": 1.22, "pole.R": (0.1, 0.3, -1), "hand.L": (0.42, 0.06, -0.30), "foot.L": (-0.34, 0.18, 0), "foot.R": (0.30, 0.14, 0), "hips": (6, 4, 0), "spine": (12, -12, 0)})
         if bull:
             # Turtles up behind both forearms, elbows together.
-            p.update({"hip": (-0.06, 0, -0.30 + 0.012 * b), "hips": (14, -24, 0), "spine": (24, 8, 0), "head": (20, 0, 0), "neck_limit": 1, "hand.L": (0.74, -0.44, 0.52), "hand.R": (0.66, -0.46, 0.36), "aim.L": 1, "aim.R": 1, "pole.L": (0.3, 0.4, -1), "pole.R": (0.3, 0.4, -1),
-                      "arm.L": 1.08, "arm.R": 1.08, "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "fist.L": 1, "fist.R": 1, "foot.L": (0.36, 0.24, 0), "foot.R": (-0.38, 0.26, 0)})
+            p.update({"hip": (-0.06, 0, -0.30 + 0.012 * b), "hips": (14, -24, 0), "spine": (24, 8, 0), "head": (4, 0, 0), "neck_limit": 1, "hand.L": (0.86, -0.26, 0.52), "hand.R": (0.86, -0.20, 0.34), "aim.L": 1, "aim.R": 1, "pole.L": (0.8, 0.3, -1), "pole.R": (0.8, 0.3, -1),
+                      "arm.L": 1.36, "arm.R": 1.36, "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "fist.L": 1, "fist.R": 1, "foot.L": (0.36, 0.24, 0), "foot.R": (-0.38, 0.26, 0)})
         if big:
             # A high guard: both forearms up in front of the beak, elbows tucked in.
-            p.update({"hand.L": (0.68, -0.34, 0.46), "hand.R": (0.62, -0.36, 0.32), "aim.L": 1, "aim.R": 1, "pole.L": (0.3, 0.3, -1), "pole.R": (0.3, 0.3, -1),
-                      "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "head": (12, 0, 0)})
+            p.update({"hand.L": (0.86, -0.30, 0.44), "hand.R": (0.86, -0.22, 0.26), "aim.L": 1, "aim.R": 1, "arm.L": 1.18, "arm.R": 1.18, "pole.L": (0.3, 0.3, -1), "pole.R": (0.3, 0.3, -1),
+                      "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "head": (4, 0, 0)})
+        if ninja:
+            # The bare hand high, the claws held apart from it below.
+            p.update({"hand.L": (0.74, 0.02, 0.12), "hand.R": (0.66, 0.16, -0.32)})
         return p
 
     def teeter(t):
@@ -423,6 +426,9 @@ def clips(name, m):
     flinch = {"hip": (-0.18, 0, -0.12), "hips": (-12, -10, 0), "spine": (-26, 0, 0), "head": (-24, 0, 0),
               "hand.L": (0.55, 0.50, 0.25), "hand.R": (0.45, 0.58, 0.10), "foot.L": (0.26, 0.14, 0.08), "foot.R": (-0.34, 0.16, 0), "toe.L": -14,
               "tail": (24, 0, 0), "wing": (0, 0, 20 if big else 0)}
+    if sword or bull:
+        # Wide of his head: a sword hilt or a hand like a shovel would be in his face.
+        flinch.update({"hand.R": (0.22, 0.86, -0.22), "hand.L": (0.56, 0.62, 0.10)})
     folded = {"hip": (-0.06, 0, 0.0), "hips": (-26, -10, 0), "spine": (34, 0, 0), "head": (16, 0, 0),
               "hand.L": (0.80, 0.25, 0.10), "hand.R": (0.74, 0.32, -0.05), "foot.L": (0.72, 0.05, 0.40), "foot.R": (0.52, 0.08, 0.24),
               "toe.L": 10, "toe.R": 20, "tail": (30, 0, 0), "wing": (0, 0, 40 if big else 0)}
@@ -446,7 +452,7 @@ def clips(name, m):
     def down(t):
         return mod(prone, spine=(-6 - 3 * math.sin(TAU * t), 0, 0), head=(34 + 4 * math.sin(TAU * t - 0.6), 0, 0))
     press = mod(prone, hip=(-0.05, 0, flat + 0.34), hips=(62, 0, 0), spine=(-14, 0, 0), head=(16, 0, 0), feet_follow=0.5, hand_L=(0.62, 0.36, 0.0), hand_R=(0.62, 0.36, 0.0),
-                foot_L=(0.10, 0.14, 0.10), foot_R=(-0.30, 0.16, 0.05))
+                foot_L=(0.10, 0.14, 0.28), foot_R=(-0.30, 0.16, 0.22))
     getup = flow((0, prone), (0.28, press), (0.60, low), (1, idle0))
 
     # Techs. In place: slaps the floor out of a deep crouch and springs back up.
@@ -454,12 +460,15 @@ def clips(name, m):
                wing=(0, 0, 30 if big else 0))
     spring = mod(idle0, hip=(0.0, 0, 0.16), hips=(-6, -14, 0), spine=(-8, 8, 0), head=(4, 0, 0), foot_L=(0.24, 0.12, 0.26), foot_R=(-0.20, 0.12, 0.22), toe_L=34, toe_R=44,
                  hand_L=(0.40, 0.62, 0.20), hand_R=(0.10, 0.70, 0.05), wing=(0, 0, 40 if big else 0))
+    if bull:
+        spring.update({"hand.L": (0.62, 0.50, -0.10), "hand.R": (0.30, 0.78, -0.24)})
+        slap.update({"hand.L": (0.84, 0.28, -0.40), "wrist.L": (-40, 0, 0)})
     tech = flow((0, slap), (0.22, slap), (0.46, spring), (0.66, mod(idle0, hip=(0, 0, -0.26))), (1, idle0))
 
     def floor_roll(way):
         """A somersault along the floor. way is 1 forward and -1 backward."""
         ball = mod(tuck, hip=(0, 0, -0.52))
-        base = mod(low0 if pilot or bull else low, head_follows=True, feet_follow=True, foot_L=(0.2, 0.1, 0.5), foot_R=(0.1, 0.1, 0.46), hips=(16, 0, 0))
+        base = mod(low0 if pilot or bull else low, head_follows=True, feet_follow=True, foot_L=(0.2, 0.1, 0.5), foot_R=(0.1, 0.1, 0.46), hips=(16, 0, 0), grounded=0.8)
 
         def f(t):
             if t < 0.10:
@@ -469,7 +478,7 @@ def clips(name, m):
             u = (t - 0.10) / 0.66
             p = tween(base, ball, math.sin(math.pi * u) ** 0.6)
             p["hips"] = (16 + way * 360 * ease(u), 0, 0)
-            p["grounded"] = min(1, 4 * math.sin(math.pi * u))
+            p["grounded"] = min(1, 0.8 + 4 * math.sin(math.pi * u))
             if sword:
                 # He rolls around his sword arm, which stays level at his side.
                 p.update({"swing": min(1, 5 * math.sin(math.pi * u)), "swing_at": 108, "swing_roll": 90})
@@ -485,7 +494,10 @@ def clips(name, m):
     duck = {"Flak": -0.36, "Halvard": -0.52, "Talon": -0.62, "Yuzu": -0.50, "Bruno": -0.86}[name]
     under_roof = {"hip": (0, 0, duck), "hips": (14, 0, 0), "spine": (22, 0, 0), "head": (6, 0, 0), "hand.L": (0.22, 0.44, 0.92), "hand.R": (-0.10, 0.50, 0.92), "wrist.L": (-60, 0, 0),
                   "wrist.R": (-60, 0, 0), "foot.L": (0.34, 0.08, 0.62), "foot.R": (0.10, 0.10, 0.46), "toe.L": 20, "toe.R": 40, "tail": (0, 0, 0), "wing": (0, 0, 14 if big else 0)}
-    ceiling_tech = flow((0, under_roof), (0.65, mod(under_roof, hip=(0, 0, duck - 0.05), spine=(28, 0, 0))), (1, float_))
+    if bull:
+        # His head is too wide for hands beside it.
+        under_roof.update({"hand.L": (0.46, 0.66, 0.70), "hand.R": (-0.30, 0.86, 0.62)})
+    ceiling_tech = flow((0, under_roof), (0.65, mod(under_roof, hip=(0, 0, duck - 0.05), spine=(28, 0, 0))), (0.85, mod(under_roof, hip=(0, 0, duck * 0.45), spine=(16, 0, 0), hand_L=(0.40, 0.80, 0.40), hand_R=(-0.20, 0.88, 0.36), wrist_L=(-20, 0, 0), wrist_R=(-20, 0, 0))), (1, float_))
     clank = flow((0, mod(brake, hand_R=(-0.20, 0.60, 0.40), hand_L=(-0.10, 0.70, 0.30), spine=(-14, 10, 0))), (0.3, brake), (1, idle0))
     out.update({
         "hurt_ground": (24, keys((0, flinch), (0.25, mod(flinch, spine=(-16, 0, 0), head=(-10, 0, 0))), (1, idle0)), 1),
@@ -498,6 +510,9 @@ def clips(name, m):
     # The shield pose rocked back by a blow, then settling.
     guarded = shield(0)
     rocked = mod(guarded, hip=(-0.20, 0, -0.20), hips=(-14, -34, 0), spine=(-10, 10, 0), head=(-12, 0, 0), foot_L=(0.36, 0.16, 0), foot_R=(-0.44, 0.18, 0.04), toe_R=20)
+    if sword:
+        # His sword side leads, and the blade stays between them.
+        rocked.update({"hips": (-14, 0, 0), "spine": (-10, -12, 0), "foot.L": (-0.46, 0.18, 0.04), "toe.L": 20, "foot.R": (0.38, 0.15, 0), "toe.R": 0, "hand.R": (0.92, 0.06, -0.42)})
     shield_hit = flow((0, rocked), (0.35, mod(rocked, hip=(-0.24, 0, -0.24))), (1, guarded))
     # Blown up into the air with everything flung wide.
     blown = {"hip": (0, 0, 0.05), "hips": (-34, -14, 0), "spine": (-34, 0, 0), "head": (-34, 0, 0), "hand.L": (0.10, 0.92, 0.55), "hand.R": (-0.10, 0.94, 0.45),
@@ -519,7 +534,7 @@ def clips(name, m):
     # Taller characters buckle at the knees, so that a shorter one can hold them by the collar.
     buckle = max(0.0, m["neck"] - 1.02) * 1.0
     # Held up by the collar: hangs back from the fist, clawing at it, feet kicking for the floor.
-    caught = {"hip": (0.02, 0, 0.02), "hips": (-14, -10, 0), "spine": (-12, 0, 0), "head": (20, 0, 0), "hand.L": (0.74, 0.02, 0.18), "hand.R": (0.70, 0.06, 0.06),
+    caught = {"hip": (0.02, 0, 0.02), "hips": (-14, -10, 0), "spine": (-12, 0, 0), "head": (8, 0, 0), "hand.L": (0.64, 0.14, -0.36), "hand.R": (0.60, 0.18, -0.46),
               "pole.L": (-0.4, 0.9, -0.3), "pole.R": (-0.4, 0.9, -0.3), "foot.L": (0.26, 0.10, 0.16 + buckle), "foot.R": (-0.12, 0.10, 0.06 + buckle), "toe.L": 30, "toe.R": 44,
               "tail": (20, 0, 0), "wing": (0, 0, 22 if big else 0)}
     if sword:
@@ -527,9 +542,9 @@ def clips(name, m):
 
     def held(t):
         b, c = math.sin(TAU * t * 2), math.cos(TAU * t * 2)
-        return mod(caught, hips=(-14 + 4 * c, -10 + 6 * b, 0), head=(20 + 8 * b, 8 * c, 0), foot_L=(0.26 + 0.16 * b, 0.10, 0.16 + buckle + 0.05 * c), foot_R=(-0.12 - 0.16 * b, 0.10, 0.10 + buckle - 0.05 * c))
+        return mod(caught, hips=(-14 + 4 * c, -10 + 6 * b, 0), head=(8 + 8 * b, 8 * c, 0), foot_L=(0.26 + 0.16 * b, 0.10, 0.16 + buckle + 0.05 * c), foot_R=(-0.12 - 0.16 * b, 0.10, 0.10 + buckle - 0.05 * c))
     winded = mod(caught, hip=(-0.14, 0, 0.06), hips=(16, -10, 0), spine=(52, 0, 0), head=(-8, 0, 0), foot_L=(0.40, 0.08, 0.30 + buckle), foot_R=(0.20, 0.10, 0.22 + buckle),
-                 hand_L=(0.62, 0.30, -0.30), hand_R=(0.56, 0.36, -0.36), tail=(40, 0, 0))
+                 hand_L=(0.44, 0.26, -0.70), hand_R=(0.38, 0.30, -0.76), tail=(40, 0, 0))
     if sword:
         winded.update({"hand.R": (0.50, 0.50, 0.10)})
     held_hit = flow((0, winded), (0.35, winded), (1, held(0)))
@@ -764,6 +779,8 @@ def clips(name, m):
     hoist = mod(aloft, hip=(-0.02, 0, 0.06), hips=(-16, 0, 0), spine=(-16, 0, 0), hand_L=(0.36, -0.10, 0.94), hand_R=(0.30, -0.05, 0.96), arm_L=1.45, arm_R=1.45, foot_R=(-0.20, 0.18, 0.10), toe_R=40)
     slam = mod(low0, thumb_L=(0.5, 0, 1), thumb_R=(0.5, 0, 1), hip=(0.20, 0, -0.46), hips=(46, 0, 0), spine=(40, 0, 0), head=(-6, 0, 0), hand_L=(0.80, -0.12, -0.62), aim_L=1, arm_L=1.50, hand_R=(0.84, -0.05, -0.56), aim_R=1, arm_R=1.50,
                foot_L=(0.56, 0.20, 0), foot_R=(-0.44, 0.20, 0.10), toe_R=40, tail=(-40, 0, 0))
+    # They are out of his hands on frame 16. His palms come to rest on the floor, not in it.
+    pressed = mod(slam, hand_L=(0.86, -0.12, -0.46), hand_R=(0.90, -0.05, -0.42))
 
     # Getup attack: off the floor onto both hands, one leg scythes in front, the other lashes out behind.
     perch = mod(press, hip=(0.0, 0, -0.44), hips=(40, -20, 0), spine=(20, 0, 0), feet_follow=0, foot_L=(0.10, 0.20, 0.05), foot_R=(-0.40, 0.14, 0.15), hand_L=(0.60, 0.30, -0.70), hand_R=(0.55, 0.36, -0.70))
@@ -794,7 +811,7 @@ def clips(name, m):
         "fthrow": cue(32, (0, hold(0)), (5, load), (9, mod(load, hip=(-0.28, 0, -0.22), hips=(-24, -80, 0))), (12, send), (16, mod(haymaker, hip=(0.62, 0, -0.34), arm_R=1.5)), (23, stagger), (32, idle0)),
         "bthrow": cue(40, (0, hold(0)), (5, under), (11, aloft), (18, bridge), (24, mod(bridge, hand_L=(-0.8, 0.5, -0.3), hand_R=(-0.8, 0.5, -0.3))), (32, low), (40, idle0)),
         "uthrow": cue(32, (0, hold(0)), (5, scoop), (9, aloft), (12, fling), (17, mod(fling, hip=(0.04, 0, 0.48), arm_L=1.4, arm_R=1.4)), (24, settle), (32, idle0)),
-        "dthrow": cue(34, (0, hold(0)), (6, hoist), (8, mod(hoist, hip=(-0.02, 0, 0.12))), (12, slam), (18, mod(slam, hip=(0.20, 0, -0.50))), (26, low), (34, idle0)),
+        "dthrow": cue(34, (0, hold(0)), (6, hoist), (8, mod(hoist, hip=(-0.02, 0, 0.12))), (12, slam), (16, slam), (19, mod(pressed, hip=(0.20, 0, -0.50))), (26, low), (34, idle0)),
     })
     import anims_flak
     out.update(anims_flak.specials(SimpleNamespace(**{k: x for k, x in locals().items() if k != "out"})))

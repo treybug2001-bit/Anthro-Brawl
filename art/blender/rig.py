@@ -91,7 +91,11 @@ class Rig:
                 a, n = self.dir(names[i - 1]), self.dir(names[i])
                 # Where the chain doubles back (hips to thigh) the average cancels out,
                 # so the handover follows the new bone alone.
-                if a @ n > 0.3:
+                if names[i].startswith("foot."):
+                    # A foot points forward, and halfway to it would tie the front of the shin to the foot, nearly up to the knee.
+                    n = a * 0.94 + n * 0.34
+                    n /= np.linalg.norm(n)
+                elif a @ n > 0.3:
                     n = (a + n) / np.linalg.norm(a + n)
                 t = ramp((p - self.head[names[i]]) @ n, -widths[i - 1], widths[i - 1])
                 carry = w[names[i - 1]]
@@ -249,6 +253,20 @@ def roll_to(d, along, thumb):
     return np.array(Matrix.Rotation(angle * much, 3, Vector(axis.tolist()))) @ d
 
 
+def knee_turn(d, thigh, shin):
+    """How far a thigh has to turn round its own length, in degrees, to have its kneecap in front of the bend.
+    A straight leg has no bend and turns nothing."""
+    t, s = thigh / np.linalg.norm(thigh), shin / np.linalg.norm(shin)
+    front, bend = d @ v(1, 0, 0), t * (s @ t) - s
+    front = front - t * (front @ t)
+    much = float(np.linalg.norm(bend))
+    if much < 1e-4 or np.linalg.norm(front) < 1e-4:
+        return 0.0
+    angle = math.degrees(math.atan2(t @ np.cross(front, bend), front @ bend))
+    share = ease(min(1.0, much / 0.45)) * ease(min(1.0, max(0.0, (170 - abs(angle)) / 60)))
+    return max(-80.0, min(80.0, angle)) * share
+
+
 STAND = {
     "hip": (0, 0, 0),               # forward, left, up from rest
     "hips": (0, 0, 0), "spine": (0, 0, 0), "head": (0, 0, 0),
@@ -262,6 +280,7 @@ STAND = {
     "knee.L": (1, 0.15, 0), "knee.R": (1, 0.15, 0),
     "arm.L": 1, "arm.R": 1, "leg.L": 1, "leg.R": 1,  # cartoon stretch: the whole limb grows
     "tail": (0, 0, 0), "wing": (0, 0, 0),
+    "big.L": 1, "big.R": 1,         # the size of an open hand. Only for a character with tools, whose hands have a size of their own
     "fist.L": 0, "fist.R": 0, "gun": 0,  # for a character with more than one hand shape: 1 is clenched. gun 1 puts the pistol in the right hand
     "neck_limit": 0,                # 1 keeps the head, which is posed in the world, within what the neck can do
     "tilt": 0,                      # leans the whole body forward in the world, after hips has turned it
@@ -336,7 +355,8 @@ def held(rig, pose):
 
 def hand_size(rig, pose, size, side):
     """The size of a hand in the world, whatever its arm does."""
-    return 1 + (size["arm." + side] - 1) * (1 - held(rig, pose))
+    grown = size["arm." + side] * float(pose.get("big." + side) or 1) if getattr(rig, "tools", None) else size["arm." + side]
+    return 1 + (grown - 1) * (1 - held(rig, pose))
 
 
 def pose_bones(rig, pose):
@@ -445,10 +465,14 @@ def pose_bones(rig, pose):
         l2 = np.linalg.norm(H[ft] - H[sh]) * size["leg." + side]
         mid, end = solve_joint(P[th], target, l1, l2, yaw @ (v(*s["knee." + side]) * f))
         D[th] = between(yaw @ rig.dir(th), mid - P[th]) @ yaw
+        out = knee_turn(D[th], mid - P[th], end - mid)
+        D[th] = turn_about((mid - P[th]) / l1, out) @ D[th]
         P[sh] = mid
         D[sh] = between(D[th] @ rig.dir(sh), end - mid) @ D[th]
+        # The shin takes a share of the way back to the foot, and the toes turn out a little under the knee.
+        D[sh] = turn_about((end - mid) / l2, -out * 0.25) @ D[sh]
         P[ft] = end
-        D[ft] = yaw @ rot(0, s["toe." + side], 0)
+        D[ft] = rot(0, 0, out * 0.35 * abs(end[2] - mid[2]) / l2) @ yaw @ rot(0, s["toe." + side], 0)
     for name, places in getattr(rig, "tools", None) or ():
         # Every tool sits in the right fist, the one in use the way it was asked to point.
         P[name] = P["hand.R"] + D["hand.R"] @ (H[name] - H["hand.R"]) * hand_size(rig, s, size, "R")

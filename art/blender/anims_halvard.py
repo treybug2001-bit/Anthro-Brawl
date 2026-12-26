@@ -49,7 +49,12 @@ def attacks(b):
     cock = pose(ready, cut(146, 122, size=1.0), hip=(-0.14, 0, -0.26), hips=(6, -40, 0), spine=(6, -26, 0), head=(4, 0, 0), **free(0.80, 0.15, -0.10, 1.0), foot_R=(0.30, 0.12, 0.07), toe_R=-10, foot_L=(-0.40, 0.18, 0), tail=(-8, 20, 0))
     slash = pose(ready, cut(2, 126), **lunge(0.16, 0.30, 0.44, 0.72, 0.10), hips=(6, -2, 0), spine=(2, 4, 0), head=(5, 0, 0), **free(-0.10, 0.80, -0.30))
     slashed = pose(ready, cut(-112, 192), **lunge(0.24, 0.32, 0.44, 0.86), hips=(-6, -8, 0), spine=(-8, -20, 0), head=(2, 0, 0), **free(-0.55, 0.62, -0.35), tail=(20, -24, 0))
-    slash_end = ease_out(slashed, -152, hip=(0.25, 0, -0.36), spine=(-6, -26, 0))
+    # From up there the sword comes down past his right side: straight home it would go through his throat.
+    aside = {"aim.R": 1, "pole.R": (-0.8, 0.6, 0.0), "arm.R": 1.0, "hand.R": (-0.82, 0.24, 0.48), "swing_roll": 192}
+    slash_end = {**ease_out(slashed, -152, hip=(0.25, 0, -0.36), spine=(-6, -26, 0)), "aim.R": 1, "hand.R": aside["hand.R"], "pole.R": aside["pole.R"]}
+    def past(share, **kw):
+        at = ({}, {"hand.R": (-0.24, 0.92, 0.26), "swing_roll": 128}, {"hand.R": (0.36, 0.76, -0.30), "swing_roll": 52})[share]
+        return {**mod(ready, **{**dict(hip=(0.12, 0, -0.26), hips=(0, -10, 0), spine=(-4, -20, 0), foot_R=(0.46, 0.12, 0.05)), **kw}), **aside, **at}
 
     # Forward tilt: winds the sword round to his left hip, then tears it up across the target until it stands high behind him.
     drag = pose(ready, cut(-96, 74, size=1.0, twist=-180), hip=(-0.16, 0, -0.42), hips=(12, 46, 0), spine=(12, 28, 0), head=(2, 0, 0), **free(-0.72, 0.35, -0.10), foot_R=(0.30, 0.12, 0.06), toe_R=-10, foot_L=(-0.46, 0.20, 0), tail=(-10, -30, 0))
@@ -205,7 +210,7 @@ def attacks(b):
     press = mod(b.press, hand_R=(0.10, 0.95, -0.10), swing_roll=80, swing_at=120)
 
     moves = {
-        "jab": cue(26, (0, ready), (2, cock), (4, pose(slash, cut(20, 124), hip=(0.11, 0, -0.30))), (5, mod(slash, swing_at=-22)), (7, slashed), (10, mod(slash_end, swing_at=-144)), (16, slash_end), (26, ready)),
+        "jab": cue(26, (0, ready), (2, cock), (4, pose(slash, cut(20, 124), hip=(0.11, 0, -0.30))), (5, mod(slash, swing_at=-22)), (7, slashed), (10, mod(slash_end, swing_at=-144)), (15, slash_end), (17, past(0, hip=(0.20, 0, -0.33))), (20, past(1)), (23, past(2, hip=(0.04, 0, -0.18), foot_R=(0.38, 0.12, 0.02))), (26, ready)),
         "ftilt": cue(35, (0, ready), (2, mod(drag, swing_at=-52, hip=(-0.10, 0, -0.24), hips=(6, 26, 0), spine=(4, 8, 0))), (4, drag), (7, mod(rip, swing_at=-24, hip=(0.16, 0, -0.40))), (8, rip), (10, ripped), (14, rip_end), (24, mod(rip_end, swing_at=150)), (35, ready)),
         "utilt": cue(38, (0, ready), (3, fold), (6, heave_up), (9, mod(zenith, swing_at=63)), (12, topple), (15, dragged), (23, mod(dragged, swing_at=180, hip=(-0.14, 0, -0.50))), (29, gathers), (38, ready)),
         "dtilt": cue(28, (0, crouched), (3, draw), (6, mod(scythe, swing_at=28)), (7, mod(scythe, swing_at=2)), (8, scythed), (11, scythe_end), (18, mod(scythe_end, swing_at=-32)), (28, crouched)),
@@ -213,8 +218,8 @@ def attacks(b):
         "fsmash": cue(48, (0, ready), (6, raised), (8, higher), (11, cleave), (12, cleave_mid), (14, cleaved), (17, planted), (32, mod(planted, swing_at=-41, hip=(0.54, 0, -0.62))), (40, heave), (48, ready)),
         "usmash": cue(46, (0, ready), (5, kneel), (9, mod(kneel, hip=(-0.04, 0, -0.82))), (11, spring), (13, sky), (17, sky_top), (24, sky_hold), (32, kneels), (39, mod(kneels, hip=(0.0, 0, -0.40), swing_at=20)), (46, ready)),
         "dsmash": cue(52, (0, ready), (4, sweep_load), (6, mod(sweep, swing_at=28)), (7, mod(sweep, swing_at=4)), (9, swept), (11, mod(swept, swing_at=-58, hip=(0.08, 0, -0.60))), (13, turn_load), (17, mod(back_sweep, swing_at=138)), (18, mod(back_sweep, swing_at=160)), (20, back_swept), (24, back_end), (36, mod(back_end, swing_at=209)), (52, ready)),
-        "nair": cue(46, (0, drop), (3, whirl(-70, 52, -12, **tucked)), (5, whirl(-8, 12, 0)), (8, whirl(52, -27, 8)), (13, whirl(130, 14, 84)), (14, whirl(178, 8, 150)), (16, whirl(232, 4, 262)), (17, whirl(344, 2, 340)), (20, whirl(417, -21, 368)),
-                    (28, whirl(424, -34, 364, 12, 1.04)), (38, still), (46, still)),
+        "nair": cue(46, (0, drop), (3, whirl(-70, 52, -12, **tucked)), (5, whirl(-8, 12, 0)), (8, whirl(52, -27, 8)), (13, whirl(130, 14, 84)), (14, whirl(178, 8, 150)), (16, whirl(232, 4, 262)), (17, whirl(344, 2, 340)), (20, whirl(417, -21, 368, swing_pitch=6)),
+                    (24, whirl(420, -20, 367, 26, 1.08, swing_pitch=22)), (28, whirl(420, -14, 364, 12, 1.0, swing_pitch=40)), (38, still), (46, still)),
         "fair": cue(38, (0, drop), (3, axe), (5, chop), (6, chop_mid), (8, chopped), (11, chop_end), (22, mod(chop_end, swing_at=-112)), (32, drop), (38, drop)),
         "bair": cue(38, (0, drop), (4, glance), (7, behind), (8, behind_mid), (10, cut_back), (13, back_done), (21, back_done), (31, gather), (38, drop)),
         "uair": cue(36, (0, drop), (3, curl), (5, unfurl), (7, arched), (9, thrown), (12, over), (17, ball), (26, upright), (36, landed_flip)),

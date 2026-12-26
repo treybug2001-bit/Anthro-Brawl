@@ -280,6 +280,7 @@ How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py`, `yuzu.py` and 
 `grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
 model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
 In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
+`HIDDEN` in `skin.py` is how light a place gets that another part covers while he stands still, like a shoulder under its epaulette.
 
 Other colors: `data/colors.json` lists five sets for each fighter. `paint` names the colors of his Blender script that change, `chips` are the three
 on his disc in the menu, and `eyes` changes his irises. To paint one set, or `all` of a fighter, and then import them:
@@ -357,6 +358,8 @@ Attacks work it out themselves from their first active frame. In `anims.py`, `fl
 
 Flak's hands come in two shapes each, open and fist, and he has a pistol. `fist.L`, `fist.R` and `gun` in a pose choose between them, and `point.L`
 and `point.R` say which way the fingers point in the world. `FISTS` and `ARMED` in `anims.py` set the shapes for whole clips.
+`big.L` and `big.R` are the size of Bruno's open hands, for his clap. A hand goes in a straight line between two poses, so if the head or the chest
+is in the way, give it a pose in between that takes it round the outside.
 Whatever swings by itself (ears, scarves, coats, tails) is listed by bone name in `CLOTH` in `view/fighter_view.gd`.
 
 `"mirrored": true` in a character file draws him as his own mirror image when he faces left, so his chest faces the camera both ways. Without it
@@ -714,8 +717,9 @@ Your table gives six values for each of the first three characters. Everything e
 - You chose a bull in a wrestling mask, and Bowser mixed with Donkey Kong. The name, all numbers and all animations are mine.
 - He has no special moves yet. They come after your test, so for now only his second jump and the ledge bring him back.
 - Weight 117, the heaviest here (Talon 104). Run 1.7, a little slower than Yuzu, but he takes 6 frames to leave the ground, and turns, lands and shields slowly.
-- Jab is a shove with an open palm, forward tilt a backhand with the longest arm in the game, up tilt a swat over his head from floor to floor,
-  down tilt a sweep on one knee. Dash attack is a running lariat.
+- Jab is a shove with an open palm, forward tilt a backhand with the longest arm in the game, down tilt a sweep on one knee. Dash attack is a running lariat.
+- Up tilt follows the picture of Donkey Kong: bent low over his front knee, he sweeps one long arm over his head, from the floor in front
+  to the floor behind. He stands on two legs, so the other hand stays up in front of him and never touches the ground.
 - His smashes use what you chose. Forward smash is a folded steel chair, brought down from over his head with both hands (20 damage at the end of it, 16 to 18
   nearer his hands, 12 if they walk into it afterwards). Up smash is a baseball bat, swung from the floor in front of him right over to behind his head
   (15 to 18), and then he watches it go. Down smash is a sledgehammer that takes him round twice. The first turn hits for 17 in front and then behind, the second
@@ -725,8 +729,10 @@ Your table gives six values for each of the first three characters. Everything e
 - They take as long as the dropkick, horn toss and belly flop they replace. The chair and the bat reach further than those did, and with the old
   strength the computer's Bruno won 61 to 64% of his matches. So both do 2 less damage, the bat launches a little less, and he steps less far
   into the chair. All his combos still work.
-- Neutral air is a double lariat, one whole turn. Forward air is a big chop that sends down if it hits late. Back air is a mule kick, up air a clap over his
-  horns, and down air a stomp with both boots. Forward and down air can be canceled like any meteor here.
+- Neutral air is a double lariat, one whole turn. Forward air is a big chop that sends down if it hits late. Back air is a mule kick, and
+  down air a stomp with both boots. Forward and down air can be canceled like any meteor here.
+- Up air follows the picture of Wario: his whole body sweeps up until he lies on his back in the air, while both hands spread wide, grow to nearly
+  twice their size and clap together above him.
 - Armor: during the start of forward smash, up smash and dash attack, weak and medium hits do their damage but do not stop him. Strong hits and grabs do.
   He flashes like steel, and the readout says ARMOR.
 - Forward throw does not throw. He lifts them over his head and can walk, turn and jump with them. A direction or attack throws them from there, on the
@@ -938,6 +944,14 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Poses, up close**
+- [ ] Bruno's up tilt: is that the motion you meant? The free hand should stay off the ground the whole time.
+- [ ] Bruno's up air: do the hands open, grow and clap the way you want, and does his body come up with them?
+- [ ] Hit with both in front of him, above him and behind him. Does either miss where it looks like a hit?
+- [ ] Watch each fighter stand, crouch, shield, hang in a grab and fall helpless, facing both ways. Anything through a face or a body?
+- [ ] Halvard: does the sword stay clear of his neck after jab, neutral air and side special, and when he shields or counters?
+- [ ] If you still see clipping, tell me who, which move, and which way he was facing.
 
 **From one animation into the next**
 - [ ] Dash back and forth, run, stop, jump and land with each fighter. Does the body flow, or does it still snap anywhere?

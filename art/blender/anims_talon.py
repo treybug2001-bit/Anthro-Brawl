@@ -55,8 +55,8 @@ def attacks(b):
         return {**mod(ready, **kw), **p}
     clap_load = clap(24, 1.0, hip=(0, 0, -0.62), hips=(12, -50, 0), spine=(30, -16, 0), head=(-8, 0, 0), foot_L=(0.28, 0.24, 0), foot_R=(-0.28, 0.24, 0), wing=wing(4))
     clap_wide = clap(92, 1.56, hip=(0, 0, -0.16), hips=(2, -56, 0), spine=(0, -16, 0), head=(-12, 0, 0), foot_L=(0.28, 0.24, 0), foot_R=(-0.28, 0.24, 0), wing=wing(34))
-    clap_top = clap(201, 1.42, hip=(0, 0, 0.26), hips=(-4, -52, 0), spine=(-12, -12, 0), head=(-34, 0, 0), foot_L=(0.18, 0.20, 0.20), foot_R=(-0.18, 0.20, 0.20), toe_L=50, toe_R=50, leg_L=1.10, leg_R=1.10, wing=wing(84))
-    clap_end = clap(200, 1.22, hip=(0, 0, 0.0), hips=(0, -44, 0), spine=(-6, -10, 0), head=(-22, 0, 0), foot_L=(0.18, 0.22, 0), foot_R=(-0.18, 0.22, 0), wing=wing(70))
+    clap_top = clap(201, 1.42, hip=(0, 0, 0.26), hips=(-4, -52, 0), spine=(-12, -12, 0), head=(-34, 0, 0), foot_L=(0.18, 0.20, 0.20), foot_R=(-0.18, 0.20, 0.20), toe_L=50, toe_R=50, leg_L=1.10, leg_R=1.10, wing=wing(42))
+    clap_end = clap(200, 1.22, hip=(0, 0, 0.0), hips=(0, -44, 0), spine=(-6, -10, 0), head=(-22, 0, 0), foot_L=(0.18, 0.22, 0), foot_R=(-0.18, 0.22, 0), wing=wing(40))
 
     # Down tilt: a parade ground stamp. The knee comes up to his chest and the boot comes down on their toes.
     stamp_load = mod(crouched, hip=(-0.26, 0, -0.12), hips=(-20, 24, 0), spine=(10, 10, 0), head=(12, 0, 0), foot_L=(-0.14, 0.18, 0), toe_L=0, foot_R=(0.46, -0.02, 1.06), toe_R=-22, knee_R=(1, 0.2, 0), hand_L=(0.50, 0.50, 0.10), hand_R=(-0.30, 0.75, 0.10), wing=wing(40))
@@ -91,8 +91,8 @@ def attacks(b):
     # Down smash: the quake. A hop with both fists high, then he drops into a wide stance and slams one down on each side.
     quake_load = clap(150, 1.15, hip=(0, 0, 0.10), hips=(-6, -60, 0), spine=(-10, -20, 0), head=(6, 0, 0), foot_L=(0.24, 0.16, 0.34), foot_R=(-0.24, 0.16, 0.34), toe_L=30, toe_R=30, wing=wing(70))
     quake_high = clap(164, 1.25, hip=(0, 0, 0.30), hips=(-10, -66, 0), spine=(-14, -22, 0), head=(10, 0, 0), foot_L=(0.24, 0.16, 0.60), foot_R=(-0.24, 0.16, 0.60), toe_L=34, toe_R=34, wing=wing(90))
-    quake = clap(52, 1.86, hip=(0, 0, -0.62), hips=(14, -68, 0), spine=(24, -18, 0), head=(8, 0, 0), foot_L=(0.52, 0.10, 0), foot_R=(-0.52, 0.10, 0), knee_L=(1, 0.8, 0), knee_R=(-0.6, 1, 0), wing=wing(14))
-    quake_on = clap(50, 1.74, hip=(0, 0, -0.68), hips=(18, -68, 0), spine=(28, -18, 0), head=(6, 0, 0), foot_L=(0.52, 0.10, 0), foot_R=(-0.52, 0.10, 0), knee_L=(1, 0.8, 0), knee_R=(-0.6, 1, 0), wing=wing(30))
+    quake = clap(56, 1.86, hip=(0, 0, -0.60), hips=(14, -68, 0), spine=(24, -18, 0), head=(8, 0, 0), foot_L=(0.52, 0.10, 0), foot_R=(-0.52, 0.10, 0), knee_L=(1, 0.8, 0), knee_R=(-0.6, 1, 0), wing=wing(14))
+    quake_on = clap(56, 1.74, hip=(0, 0, -0.65), hips=(18, -68, 0), spine=(28, -18, 0), head=(6, 0, 0), foot_L=(0.52, 0.10, 0), foot_R=(-0.52, 0.10, 0), knee_L=(1, 0.8, 0), knee_R=(-0.6, 1, 0), wing=wing(30))
 
     # --- In the air. The feet mark stays put; the body leans and turns around it. ---
     # Neutral air: a one-two, diving into it. The left opens them up, the right finishes.
