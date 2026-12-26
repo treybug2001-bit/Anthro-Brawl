@@ -9,7 +9,7 @@ const Keeper := preload("res://sim/keeper.gd")
 func _init() -> void:
 	who = "bruno"
 	clear_by = 5.5
-	specials = ["cfthrow", "cbthrow", "cuthrow", "cdthrow"]
+	specials = ["cfthrow", "cbthrow", "cuthrow", "cdthrow", "nspecial", "nspecial_hit", "sspecial", "sspecial_slam", "uspecial", "dspecial", "dspecial_drop", "dspecial_land"]
 
 
 # --- What he is ---

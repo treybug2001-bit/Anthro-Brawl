@@ -306,6 +306,7 @@ func begin_training(one := "", two := "", worn := [0, 0]) -> void:
 	_new_field(next_stage())
 	character = GameData.load_character(one if one != "" else data.settings.character)
 	_add_player(character, worn[0])
+	world.fighters[0].pose.restless = true
 	_show_panels()
 	editor.rebuild()
 	if data.settings.training_dummy:
@@ -818,8 +819,19 @@ func _process(delta: float) -> void:
 		return
 	var frozen := _pace == KO_FREEZE_PACE
 	ko_focus = lerpf(ko_focus, 1.0 if frozen else 0.0, 1.0 - exp((-14.0 if frozen else -6.0) * delta))
-	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect())
+	var hero = _hero()
+	if hero != null:
+		subjects = [CameraRig.subject(hero, draw_position(hero))]
+	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect(), hero != null)
 	_aim_camera()
+
+
+## Whoever has won and shows it, once the fire of the last knockout has burned down. Null while nobody does.
+func _hero():
+	if world.versus == null or world.versus.phase != "over" or world.versus.age <= END_SLOW_FRAMES or world.versus.winner < 0:
+		return null
+	var f = world.fighters[world.versus.winner]
+	return f if f.pose.cheered and f.state == "wait" else null
 
 
 func _aspect() -> float:
@@ -829,7 +841,8 @@ func _aspect() -> float:
 
 ## The view height on the plane of play sets the distance.
 func _aim_camera() -> void:
-	var target := to_world(camera_rig.center.x, camera_rig.center.y)
+	var middle: Vector2 = camera_rig.shown(_aspect())
+	var target := to_world(middle.x, middle.y)
 	var away: float = camera_rig.height * world_scale() * 0.5 / tan(deg_to_rad(CAMERA_FOV * 0.5))
 	camera.position = target + Vector3(0, away * CAMERA_RAISE, away)
 

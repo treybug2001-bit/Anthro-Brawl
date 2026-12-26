@@ -90,7 +90,7 @@ func open(which: String) -> void:
 		_result = _read_result()
 		if _result.winner >= 0:
 			main.portraits.live(0, main.world.fighters[_result.winner].character.id, main.colors[_result.winner])
-			main.portraits.show_off(0, "grin")
+			main.portraits.show_off(0, main.portraits.WON)
 	main.help.visible = which == "controls"
 	if which == "select":
 		_same_set = false
@@ -1001,7 +1001,7 @@ func _act_in_select(who: int, what: String) -> void:
 				p.ready = true
 				_sound("pick")
 				main.portraits.live(side, p.id, p.color)
-				main.portraits.show_off(side, "grin")
+				main.portraits.show_off(side)
 		"back":
 			_sound("back")
 			_step_back(who, side)
@@ -1778,8 +1778,8 @@ func _draw_results() -> void:
 	var side: Dictionary = r.sides[r.winner]
 	var col: Color = Style.PLAYER[r.winner]
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.46, 0), Vector2(size.x * 0.34, size.y), Vector2(0, size.y)]), Color(col.darkened(0.62), 0.85))
-	var tall := size.y * 0.98
-	draw_texture_rect(main.portraits.live(0, side.id, main.colors[r.winner]), Rect2(size.x * 0.215 - tall * 0.45, size.y * 0.05, tall * 0.9, tall), false)
+	var tall := size.y
+	draw_texture_rect(main.portraits.live(0, side.id, main.colors[r.winner], true), Rect2(size.x * 0.225 - tall * 0.45, 0.0, tall * 0.9, tall), false)
 	var left := size.x * 0.44
 	var set_over: bool = _needed() > 1 and main.wins.max() >= _needed()
 	Style.write(self, Vector2(left, 96), side.name.to_upper(), 56, Color.WHITE, 0.0, 10)

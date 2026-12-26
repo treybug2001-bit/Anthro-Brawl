@@ -23,7 +23,11 @@ extends RefCounted
 ##   snatch  a grab in the air, which goes straight on to this throw
 ##   haul    carries whoever he holds up with him until the throw lets go
 ##   about   the stick pulled back early on turns him around
-## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor.
+##   plunge  leaps with whoever he holds, both of them steer, and the throw lets go once they hit the floor
+##   whirl   on the floor the stick slides him along while he spins
+## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor. A blow held back can
+## be put away for later with shield: "keeps". A leap with "only_in_air" leaves him on the floor if that is where he is.
+## A hitbox with a "draw" hauls whoever it hits to a spot next to him, for the next hit of the same move.
 
 ## How far each needle of a throw strays, as a share of the most.
 const FAN := [0.0, 1.0, -1.0, 0.5, -0.5, 0.0]
@@ -54,8 +58,9 @@ var rushing := 0
 var _rush_speed := 0.0
 ## Speed left in a leap that slows down on its way.
 var rising := 0.0
-## Frames a blow has been held back.
+## Frames a blow has been held back, and those of one he has put away for later.
 var wound := 0
+var kept := 0
 ## The damage of the hit he is answering.
 var owed := 0.0
 ## Has the next part of the move been asked for, and was the stick up or down?
@@ -77,6 +82,7 @@ func reset() -> void:
 	_hooked = -1
 	rising = 0.0
 	wound = 0
+	kept = 0
 	owed = 0.0
 
 
@@ -95,6 +101,9 @@ func start() -> void:
 	_asked_y = 0.0
 	if not f.move.has("wound"):
 		wound = 0
+	if f.move.get("wind", {}).get("keeps", false):
+		wound = kept
+		kept = 0
 	if not f.move.has("answer"):
 		owed = 0.0
 	if f.move.has("hop") and not f.grounded:
@@ -159,6 +168,8 @@ func hold() -> void:
 		f.state_frame = f.move.stock.loop_frame
 	if f.move.has("wind") and f.state_frame >= f.move.frames:
 		f.state_frame = f.move.wind.loop_frame
+	if f.move.has("plunge") and f.state_frame == f.move.plunge.hold_frame + 1 and not f.grounded:
+		f.state_frame = f.move.plunge.loop_frame
 	if f.move.has("shots") and f.state_frame == f.move.shots.again_frame + 1 and (f.pad.special_held() or f.pad.special_age <= f.move.shots.again_frame):
 		f.pad.special_age = f.Reader.NEVER
 		f.state_frame = f.move.shots.loop_frame
@@ -169,8 +180,10 @@ func run() -> bool:
 	var m: Dictionary = f.move
 	if m.has("chain"):
 		_swing(m.chain)
-	if m.has("leap") and f.state_frame == m.leap.leap_frame:
+	if m.has("leap") and f.state_frame == m.leap.leap_frame and not (f.grounded and m.leap.get("only_in_air", false)):
 		_leap(m.leap)
+	if m.has("plunge") and f.state_frame == m.plunge.leap_frame:
+		_jump_with_load(m.plunge)
 	if m.has("vanish"):
 		_vanish(m.vanish)
 	if m.has("rush"):
@@ -218,15 +231,21 @@ func steer() -> bool:
 			return true
 		return false
 	if f.grounded:
+		if m.has("whirl") and f.state_frame >= m.whirl.from_frame and f.state_frame <= m.whirl.until_frame:
+			f.vx = move_toward(f.vx, f.pad.x * m.whirl.speed, m.whirl.accel)
+			return true
 		return false
+	if m.has("plunge") and f.holding >= 0:
+		_plunge(m.plunge)
+		return true
 	if m.has("haul") and f.state_frame <= m.haul.until_frame:
 		f.vx = move_toward(f.vx, 0.0, m.haul.brake)
 		f.vy = m.haul.speed
 		return true
+	if m.has("leap") and m.leap.has("brake") and f.state_frame < m.leap.leap_frame:
+		_hover(m.leap)
+		return true
 	if m.has("leap") and m.leap.has("speed"):
-		if f.state_frame < m.leap.leap_frame:
-			_hover(m.leap)
-			return true
 		if rising > 0.0:
 			f.vx = way.x * rising
 			f.vy = way.y * rising
@@ -277,15 +296,41 @@ func _is_close(reach: float) -> bool:
 func _wind(r: Dictionary) -> bool:
 	if f.state_frame < r.first_frame:
 		return false
+	var full: int = r.every_frames * r.most
+	if r.get("keeps", false):
+		if wound >= full:
+			# He came with a full one.
+			_go_on(r.move)
+			return true
+		if f.pad.shield_age == 0 or (f.grounded and f.pad.shield_held()):
+			f.pad.shield_age = f.Reader.NEVER
+			_put_away("shield_on" if f.grounded else "fall")
+			return true
 	if f.pad.special_held():
 		wound += 1
 		if wound % r.every_frames == 0:
 			var at: Vector2 = f.body_point(r.at)
-			f.world.events.append({"type": "wound", "x": at.x, "y": at.y, "fighter": f.index, "level": wound / r.every_frames, "full": wound >= r.every_frames * r.most})
-		if wound < r.every_frames * r.most:
+			f.world.events.append({"type": "wound", "x": at.x, "y": at.y, "fighter": f.index, "level": wound / r.every_frames, "full": wound >= full})
+		if wound < full:
 			return false
+		if r.get("keeps", false):
+			_put_away("wait" if f.grounded else "fall")
+			return true
 	_go_on(r.move)
 	return true
+
+
+## Saves what he has wound up so far. It survives hits, but not a KO.
+func _put_away(next: String) -> void:
+	kept = wound
+	wound = 0
+	f.change_state(next)
+
+
+## Is there a blow put away that cannot get any stronger?
+func fully_wound() -> bool:
+	var r: Dictionary = f.character.moves.get("nspecial", {}).get("wind", {})
+	return r.get("keeps", false) and kept >= int(r.every_frames * r.most)
 
 
 ## What the waiting has added to a blow: "damage", "shield_damage" or "kbg". Heavy blows grow so much
@@ -294,6 +339,8 @@ func extra(key: String) -> float:
 	if not f.move.has("wound"):
 		return 0.0
 	var r: Dictionary = f.move.wound
+	if not r.has(key):
+		return 0.0
 	return r[key][mini(wound / r.every_frames, r[key].size() - 1)]
 
 
@@ -441,6 +488,15 @@ func hook(victim) -> Dictionary:
 	return f.move.chain.pull
 
 
+## Where a hit with a "draw" hauls this fighter: next to where he will be by then, on the side they are on.
+func draw_to(victim, draw: Dictionary) -> Dictionary:
+	var n: float = draw.frames
+	var falling: float = f.move.gravity * n * (n + 1.0) * 0.5 if not f.grounded and f.move.has("gravity") else 0.0
+	var side: float = signf(victim.x - f.x) if absf(victim.x - f.x) > 0.5 else float(f.facing)
+	var to := Vector2(f.x + f.vx * n + side * draw.to[0], f.y + (0.0 if f.grounded else f.vy * n - falling) + draw.to[1])
+	return {"to": to, "frames": int(n), "steer": draw.steer, "hop": draw.hop, "drawn": true}
+
+
 ## Where a pull ends: this far from him, on the side they are on, or straight ahead if they are right above him.
 func pull_to(victim, pull: Dictionary) -> Vector2:
 	var side: float = signf(victim.x - f.x) if absf(victim.x - f.x) > 0.5 else float(f.facing)
@@ -554,7 +610,7 @@ func _rush(r: Dictionary) -> void:
 		f.kx = 0.0
 		f.ky = 0.0
 		rushing = r.rush_frames
-		_rush_speed = r.speed
+		_rush_speed = r.speed if f.grounded else r.get("air_speed", r.speed)
 		f.world.events.append({"type": "rush", "x": f.x, "y": f.y + f.a.ecb_height * 0.5, "fighter": f.index})
 	elif rushing > 0:
 		rushing -= 1
@@ -576,10 +632,46 @@ func strike() -> void:
 	_go_on(r.move if f.grounded else r.air_move, 0)
 
 
-## Has somebody in the air. The throw starts at once.
+## Has somebody. The throw starts at once.
 func snatch() -> void:
 	f._choose(f.move.snatch.move)
-	f.change_state("air_throw", 0)
+	f.change_state("throw" if f.grounded else "air_throw", 0)
+
+
+## Off the floor with somebody in his arms, and in the air once more upward. The stick gives the way.
+func _jump_with_load(r: Dictionary) -> void:
+	if f.grounded:
+		f._leave_ground()
+		f._set_state("air_throw", f.state_frame)
+	f.hop_undecided = false
+	f.fast_falling = false
+	f.vx = f.facing * r.x
+	f.vy = r.y
+	f.world.events.append({"type": "leap", "x": f.x, "y": f.y, "fighter": f.index})
+
+
+## Up and down again with whoever he holds. Whoever hangs there leans against it as hard as they can, which is not as hard.
+func _plunge(r: Dictionary) -> void:
+	if f.state_frame < r.leap_frame:
+		_hover(r)
+		return
+	if f.state_frame == r.leap_frame:
+		return
+	var stick: float = clampf(f.pad.x + f.world.fighters[f.holding].pad.x * r.struggle, -1.0, 1.0)
+	f.vx = move_toward(f.vx, stick * r.drift_speed, r.drift)
+	f.vy = maxf(f.vy - r.gravity, -r.fall_cap)
+
+
+## Comes down on the floor with somebody. Returns true if so: the throw goes on from there, and lets go.
+func crash() -> bool:
+	if not f.move.has("plunge") or f.holding < 0:
+		return false
+	f.vx = 0.0
+	# Whoever stands around gets shaken. The one under him gets the throw.
+	f.hit_targets[0] = [f.holding]
+	f._set_state("throw", f.move.plunge.land_frame)
+	f.world.events.append({"type": "quake", "x": f.x, "y": f.y, "fighter": f.index})
+	return true
 
 
 ## Dives into the floor. Returns true when that is a blow of its own.
@@ -587,8 +679,14 @@ func slam() -> bool:
 	if not f.move.get("rush", {}).has("land_move") or f.state_frame < f.move.rush.go_frame:
 		return false
 	f.vx *= f.move.rush.land_carry
+	var quakes: bool = f.move.rush.get("quake", false)
+	var struck: Dictionary = f.hit_targets
 	f._choose(f.move.rush.land_move)
 	f.change_state("attack", 0)
+	if quakes:
+		# Whoever he has already hit on the way down does not get the shock of it as well.
+		f.hit_targets = struck
+		f.world.events.append({"type": "quake", "x": f.x, "y": f.y, "fighter": f.index})
 	return true
 
 
@@ -633,7 +731,7 @@ func _leap(r: Dictionary) -> void:
 		rising = r.speed
 		f.world.events.append({"type": "leap", "x": f.x, "y": f.y, "fighter": f.index})
 		return
-	f.vx = f.facing * r.x
+	f.vx = f.pad.x * r.stick_x if r.has("stick_x") else f.facing * r.x
 	f.vy = r.y
 
 
@@ -644,7 +742,7 @@ func _follow(r: Dictionary) -> bool:
 	var pressed: bool = _asked or mini(f.pad.attack_age, f.pad.special_age) <= f._buffer()
 	if not pressed and not (r.get("by_itself", false) and n == r.until_frame):
 		return false
-	_go_on(_way_on(r))
+	_go_on(_way_on(r), int(r.get("start_frame", 1)))
 	return true
 
 
@@ -678,4 +776,4 @@ func _go_on(id: String, start_frame := 1) -> void:
 
 
 func snapshot() -> Array:
-	return [needles, used, helpless_lag, links, chain_out, _rest, _caught, _hooked, way, _to_throw, volley, _volley_noted, rushing, _rush_speed, rising, wound, owed, _asked, _asked_y]
+	return [needles, used, helpless_lag, links, chain_out, _rest, _caught, _hooked, way, _to_throw, volley, _volley_noted, rushing, _rush_speed, rising, wound, kept, owed, _asked, _asked_y]

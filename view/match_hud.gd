@@ -3,6 +3,7 @@ extends Control
 
 const Style := preload("res://view/style.gd")
 const FighterView := preload("res://view/fighter_view.gd")
+const Steam := preload("res://view/steam.gd")
 const CARD := Vector2(262, 84)
 ## More stocks than this are written as a number.
 const MOST_ICONS := 5
@@ -181,6 +182,7 @@ func _draw_card(on: Control, i: int) -> void:
 	for n in f.special.needles:
 		var at := Vector2(r.end.x - 12.0 - n * 8.0, r.position.y + 14.0)
 		on.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -9), at + Vector2(2.6, 2), at + Vector2(0, 6), at + Vector2(-2.6, 2)]), Color(0.86, 0.72, 1.0))
+	Style.gauge(on, Vector2(r.end.x - 14.0, r.position.y + 15.0), Steam.share_wound(f), main.world.frame)
 	var shield: float = clampf(f.shield_hp / main.data.common.shield_max, 0.0, 1.0)
 	if shield < 1.0:
 		on.draw_rect(Rect2(left, r.end.y - 3, 140 * shield, 3), FighterView.SHIELD_WORN.lerp(FighterView.SHIELD_FULL, shield))

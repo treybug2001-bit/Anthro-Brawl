@@ -100,6 +100,8 @@ func _line_up(percent: float, who: Array) -> void:
 		f._set_state("wait", 0)
 		f.percent = percent
 		f.update_shapes()
+	for f in world.fighters:
+		f.pose.restless = true
 	phase = "count"
 	age = 0
 

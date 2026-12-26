@@ -164,6 +164,7 @@
 		"camera_near_height": 134.0,
 		"camera_launch_height": 160.0,
 		"camera_ko_height": 84.0,
+		"camera_win_height": 74.0,
 		"camera_launch_lead": 14.0
 	}
 }

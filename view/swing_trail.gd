@@ -64,6 +64,10 @@ func tick() -> void:
 		if limb in WEAPONS:
 			_paths[limb].push_front({"tip": held(limb, 1), "root": held(limb, 2)})
 			continue
+		if fighter.move.has("whirl"):
+			# Both arms go round him, so theirs have depth as well.
+			_paths[limb].push_front(_flung(limb.get_extension()))
+			continue
 		var root := _at(_joint(limb))
 		if limb == "tip":
 			root = root.lerp(_at("hand.R"), 0.6)
@@ -77,6 +81,8 @@ func tick() -> void:
 		_tint = Color(1.0, 0.62, 0.28)
 	elif fighter.move.get("effect", "") == "eagle":
 		_tint = Color(1.0, 0.72, 0.20)
+	elif fighter.move.get("effect", "") == "steam":
+		_tint = Color(1.0, 0.70, 0.40)
 	elif not fighter.move.is_empty():
 		_tint = Color(0.95, 0.90, 0.72)
 	_draw_ribbons()
@@ -109,7 +115,7 @@ func _swinging() -> Array:
 			out.erase("hand." + limb.get_extension())
 	# Pummels and throws have no hitboxes, so their moves name the limb: [point, first, last].
 	for t in fighter.move.get("trail", []):
-		if fighter.state_frame >= t[1] and fighter.state_frame <= t[2]:
+		if fighter.state_frame >= t[1] and fighter.state_frame <= t[2] and not t[0] in out:
 			out.append(t[0])
 	return out
 
@@ -123,6 +129,13 @@ func _at(point: String) -> Vector2:
 func held(tool: String, edge: int) -> Vector3:
 	var bone := bones.find_bone(WEAPONS[tool][0])
 	return bones.global_transform * (bones.get_bone_global_pose(bone) * WEAPONS[tool][edge])
+
+
+## An arm as it is drawn: from the elbow to just past the fist.
+func _flung(side: String) -> Dictionary:
+	var elbow: Vector3 = bones.global_transform * bones.get_bone_global_pose(bones.find_bone("forearm." + side)).origin
+	var fist: Vector3 = bones.global_transform * bones.get_bone_global_pose(bones.find_bone("hand." + side)).origin
+	return {"tip": fist + (fist - elbow) * 0.45, "root": elbow}
 
 
 func _draw_ribbons() -> void:

@@ -7,6 +7,7 @@ const SmokePuff := preload("res://view/smoke_puff.gd")
 const Burner := preload("res://view/burner.gd")
 const Gale := preload("res://view/gale.gd")
 const WarEagle := preload("res://view/war_eagle.gd")
+const Steam := preload("res://view/steam.gd")
 const Style := preload("res://view/style.gd")
 
 const LIFE := 12
@@ -31,6 +32,8 @@ var _burners := {}
 var _gales: Array = []
 ## {fighter index: eagle}, for whoever has a move with "effect": "eagle", until the last feather is gone.
 var _eagles := {}
+## {fighter index: steam}, for whoever has a move with "effect": "steam" or a full punch put away.
+var _steams := {}
 ## {fighter index: which of his states was the last shine to flash}
 var _shone := {}
 ## {fighter index: [which of his states it was, how many times something came or went]}, for moves with a "weapon".
@@ -194,7 +197,15 @@ func tick() -> void:
 					_spawn("aura", at + Vector2(0.0, 2.5), 2.6, 11)
 			"wound":
 				# A flash at the point of the sword each time the blow has got heavier.
-				var point: Vector3 = main.fighter_views[e.fighter].blade_light.at(1.0) / main.world_scale()
+				var view = main.fighter_views[e.fighter]
+				if view.blade_light == null:
+					# Or at his fist.
+					var fist: Vector3 = view.bone("hand.R").origin / main.world_scale()
+					at = Vector2(fist.x, fist.y)
+					_spawn("brass", at, 5.6 if e.full else 1.8 + 0.25 * e.level, 11 if e.full else 5)
+					_spawn("blaze", at, 6.8 if e.full else 2.0 + 0.25 * e.level, 13 if e.full else 6)
+					continue
+				var point: Vector3 = view.blade_light.at(1.0) / main.world_scale()
 				at = Vector2(point.x, point.y)
 				_spawn("point", at, 7.0 if e.full else 3.2 + 0.6 * e.level, 16 if e.full else 10)
 				_spawn("halo", at, 8.0 if e.full else 2.6 + 0.6 * e.level, 18 if e.full else 10)
@@ -208,9 +219,12 @@ func tick() -> void:
 				_spawn("point", at, 5.6, 13)
 				_spawn("clash", at, 3.4, 10)
 			"leap":
-				var bird: bool = main.world.fighters[e.fighter].move.get("effect", "") == "eagle"
-				_spawn("gilt" if bird else "halo", at + Vector2(0.0, 1.5), 7.5, 14)
+				var like: String = main.world.fighters[e.fighter].move.get("effect", "")
+				_spawn("gilt" if like == "eagle" else "puff" if like == "steam" else "halo", at + Vector2(0.0, 1.5), 7.5, 14)
 				_spawn("puff", at + Vector2(0.0, 1.0), 6.0, 12)
+			"quake":
+				_steam_of(main.world.fighters[e.fighter]).quake(at)
+				_spawn("heavy", at + Vector2(0.0, 1.0), 5.5, 9)
 			"needle_stuck":
 				_spawn("clash", at, 1.5, 7)
 			"needle_gone":
@@ -249,7 +263,35 @@ func tick() -> void:
 	_burn_around()
 	_blow()
 	_fly()
+	_steam()
 	_carry_back()
+
+
+## Bruno's steam and dust.
+func _steam() -> void:
+	for f in main.world.fighters:
+		if Steam.wanted(f):
+			_steam_of(f)
+	for index in _steams.keys():
+		var steam = _steams[index]
+		if not steam.fighter in main.world.fighters:
+			steam.queue_free()
+			_steams.erase(index)
+			continue
+		steam.tick()
+		if steam.done() and not Steam.wanted(steam.fighter):
+			steam.queue_free()
+			_steams.erase(index)
+
+
+func _steam_of(f) -> Node3D:
+	if not _steams.has(f.index):
+		var steam := Steam.new()
+		steam.main = main
+		steam.fighter = f
+		add_child(steam)
+		_steams[f.index] = steam
+	return _steams[f.index]
 
 
 ## The golden eagle of Marshal Talon's specials.

@@ -127,7 +127,10 @@ func _hear_event(e: Dictionary) -> void:
 		"blocked", "clash":
 			_hear("tick" if e.get("small", false) else "clash", -3.0)
 		"wound":
-			_hear("wound_full" if e.full else "wound", 0.0, 1.0 if e.full else 0.9 + 0.09 * e.level)
+			if main.world.fighters[e.fighter].character.has("blade"):
+				_hear("wound_full" if e.full else "wound", 0.0, 1.0 if e.full else 0.9 + 0.09 * e.level)
+			else:
+				_hear("whistle" if e.full else "pump", 0.0, 1.0 if e.full else 0.85 + 0.06 * e.level)
 		"needle_ready":
 			_hear("needle_ready", 0.0, 1.3 if e.full else 1.0)
 		"armor":
@@ -141,14 +144,14 @@ func _hear_event(e: Dictionary) -> void:
 		"rush":
 			_hear("burst" if main.world.fighters[e.fighter].move.get("rush", {}).has("aim_clip") else "gale")
 		"leap":
-			_hear("wing" if main.world.fighters[e.fighter].move.get("effect", "") == "eagle" else "leap")
+			_hear({"eagle": "wing", "steam": "jump"}.get(main.world.fighters[e.fighter].move.get("effect", ""), "leap"))
 		"vanish_out", "quit":
 			_hear("vanish")
 		"vanish_in":
 			_hear("appear")
 		"bounce":
 			_hear("knockdown", -2.0, 1.2)
-		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "ko", "count", "go", "game", "revive":
+		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "quake", "ko", "count", "go", "game", "revive":
 			_hear(e.type)
 
 
@@ -188,12 +191,12 @@ func _listen_to(f) -> void:
 		_hear_swing(f, fresh)
 
 
-## An attack is heard a moment before it can hit. Its data can name the sounds itself: "sounds": [[frame, name], ...]
+## An attack is heard a moment before it can hit. Its data can name the sounds itself: "sounds": [[frame, name, how much louder], ...]
 func _hear_swing(f, fresh: bool) -> void:
 	if f.move.has("sounds"):
 		for s in f.move.sounds:
 			if f.state_frame == s[0]:
-				_hear(s[1])
+				_hear(s[1], s[2] if s.size() > 2 else 0.0)
 		return
 	if f.move_id == "shine" and fresh:
 		_hear("shine")

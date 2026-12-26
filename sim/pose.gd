@@ -14,6 +14,12 @@ var blend := 0
 var starts := 0
 ## The world frame it last moved on. It stands still during hitlag.
 var updated := -1
+## Does he pass the time with a gesture while nothing happens? In a match everybody does. Whoever is there to be practiced on stands still.
+var restless := false
+## Frames he has been standing around.
+var rested := 0
+## Has he done what he does when he has won?
+var cheered := false
 
 var _state_seen := -1
 
@@ -48,6 +54,10 @@ func update() -> void:
 		# The body follows the chain, or its own flight. This clip holds one pose for every way it can point.
 		want = fighter.special.aim_clip()
 		fade = 3 if fighter.special.rushing > 0 else 5
+	if rule.has("up"):
+		want = _struck(rule)
+	if changed:
+		rested = 0
 	if fighter.fast_falling and state in ["fall", "platform_drop"]:
 		want = "fast_fall"
 		fade = 4
@@ -57,6 +67,10 @@ func update() -> void:
 		# A landing or a flip finishes while the character is already free to act.
 		_advance(1.0, false)
 		return
+	elif rule.has("gesture") and restless:
+		want = _gesture(rule)
+		if want != rule.clip:
+			play = "once"
 	if rule.has("then") and not changed and (clip == rule.then or time >= length(clip)):
 		want = rule.then
 		play = "loop"
@@ -75,6 +89,35 @@ func update() -> void:
 		rate = 0.0
 	else:
 		_advance(_speed(play, rule), looped)
+
+
+## Which way a hit bends him depends on where it sends him.
+func _struck(rule: Dictionary) -> String:
+	var way := fposmod(fighter.struck_angle, 360.0)
+	if way > 180.0 + rule.down_from and way < 360.0 - rule.down_from:
+		return rule.down
+	return rule.up if way > rule.up_from and way < 180.0 - rule.up_from else rule.clip
+
+
+## What he does with himself while he stands there: usually nothing. A gesture of his own when nothing has happened for a while
+## and while the match counts down, one after the other. And once, when he has won, he lets everybody know.
+func _gesture(rule: Dictionary) -> String:
+	var versus = fighter.world.versus
+	var over: bool = versus != null and versus.phase == "over"
+	if clip in [rule.gesture, rule.win] and time < length(clip) and over == (clip == rule.win):
+		return clip
+	if not over:
+		var counting: bool = versus != null and versus.phase == "count"
+		cheered = false
+		rested = 0 if counting else rested + 1
+		var now: bool = versus.age == rule.count_from + rule.count_step * fighter.index if counting else rested >= rule.after
+		if now:
+			rested = 0
+			return rule.gesture
+	elif versus.winner == fighter.index and versus.age >= rule.win_from and not cheered:
+		cheered = true
+		return rule.win
+	return rule.clip
 
 
 func _speed(play: String, rule: Dictionary) -> float:
@@ -124,4 +167,4 @@ func lowest() -> float:
 
 
 func snapshot() -> Array:
-	return [clip, time, _state_seen]
+	return [clip, time, _state_seen, rested, cheered]

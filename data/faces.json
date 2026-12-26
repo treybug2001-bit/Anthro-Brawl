@@ -30,17 +30,37 @@
 		"hurt_ground": "wince", "hurt_air": "wince", "launched": "pain", "tumble": "pain", "tech": "guard", "tech_forward": "guard", "tech_back": "guard", "wall_tech": "guard", "wall_tech_jump": "leap", "ceiling_tech": "guard",
 		"knockdown": "wince", "down": "out", "getup": "weary", "getup_forward": "guard", "getup_back": "guard", "getup_attack": "strike", "revive": "calm"
 	},
-	"_rules": "roar_damage: moves that do at least this much are shouted. small_damage: below it, half as loud. weary_percent: from here on he is tired when nothing happens. sag_frames: a hit face lasts at least this long.",
-	"rules": {"roar_damage": 14, "small_damage": 6, "weary_percent": 100, "sag_frames": 12},
+	"_moves": "The face for a move, [[from this frame, mood, how loud], ...]. Whoever has his own under fighters makes that one. A move without either goes by its hitboxes: windup, strike or roar, and back.",
+	"moves": {
+		"grab": [[1, "windup"], [6, "strike"], [14, "worry", 0.7], [24, "focus"]],
+		"getup_attack": [[1, "strain"], [15, "roar"], [28, "focus"]]
+	},
+	"_rules": "roar_damage: moves that do at least this much are shouted. small_damage: below it, half as loud. weary_percent: from here on he is tired when nothing happens. sag_frames: a hit face lasts at least this long. glad_frames: how long he grins about a blow that sent somebody tumbling, and glad_ko_frames about one that nobody comes back from.",
+	"rules": {"roar_damage": 14, "small_damage": 6, "weary_percent": 100, "sag_frames": 12, "glad_frames": 48, "glad_ko_frames": 100},
+	"_clips": "The faces for a clip that is only for show, the same way: antic when he passes the time, win when he has won.",
 	"_fighters": "Eyes, the mood of his portrait, how far his brows go in metres and his ears against the others, and moods in which he is not like the others.",
 	"fighters": {
 		"flak": {
 			"portrait": "grin", "iris": "#8a5320", "iris_size": 0.66, "brow_step": 0.022,
+			"moves": {
+				"shine": [[1, "roar", 0.8], [8, "grin"], [24, "focus"]], "nspecial": [[1, "focus"], [5, "grin", 0.6], [22, "focus"]],
+				"sspecial": [[1, "windup"], [14, "strike"], [32, "guard"]], "uspecial": [[1, "windup"], [8, "strain"], [43, "roar"], [74, "worry"]]
+			},
+			"clips": {
+				"antic": [[0, "focus"], [40, "guard", 0.6], [58, "grin"]], "win": [[0, "windup"], [11, "roar"], [30, "grin"]]
+			},
 			"moods": {"_about": "His scarf is in the way of a wider mouth.", "grin": {"jaw": 12}, "roar": {"jaw": 23}, "pain": {"jaw": 23}, "dread": {"jaw": 20}}
 		},
 		"halvard": {
 			"iris": "#d9a521", "iris_size": 0.60, "brow_step": 0.016, "ear_step": 0.6,
 			"slips": {"shades": {"move": [0.055, -0.062, 0.0], "pitch": -14, "roll": 10}},
+			"moves": {
+				"nspecial": [[1, "focus"], [8, "strain", 0.6]], "nspecial_cut": [[1, "strike"], [4, "roar"], [16, "focus"]],
+				"uspecial": [[1, "windup"], [5, "roar"], [20, "focus"]], "dspecial": [[1, "guard"], [6, "calm"], [38, "worry", 0.6]], "dspecial_hit": [[1, "strike"], [4, "roar"], [14, "grin"]]
+			},
+			"clips": {
+				"antic": [[0, "calm"], [28, "focus"], [64, "grin", 0.6]], "win": [[0, "calm"], [30, "focus"], [62, "calm"], [84, "grin"]]
+			},
 			"moods": {
 				"_about": "He keeps his cool: he bares his fangs, but only shouts when it counts.",
 				"focus": {"brow": -0.2, "slant": 7}, "strike": {"jaw": 11, "wide": 0.8}, "roar": {"jaw": 25}, "grin": {"jaw": 0, "smile": 0.7, "snarl": 0.5}
@@ -49,10 +69,25 @@
 		"talon": {
 			"iris": "#f7c51d", "iris_size": 0.68, "brow_step": 0.013,
 			"slips": {"cap": {"move": [-0.012, 0.030, 0.0], "pitch": 9, "roll": 7}, "crest": {"by": "ears", "move": [0.0, 0.0, 0.0], "pitch": -0.75}},
+			"moves": {
+				"nspecial": [[1, "windup"], [18, "strain"], [50, "roar"], [74, "focus"]], "sspecial": [[1, "windup"], [13, "rush"], [37, "worry", 0.7]],
+				"uspecial": [[1, "leap"], [11, "strike"], [38, "worry", 0.7]], "dspecial": [[1, "windup"], [14, "roar"], [38, "guard"]]
+			},
+			"clips": {
+				"antic": [[0, "calm"], [18, "focus"], [36, "calm"], [62, "guard", 0.6], [82, "focus"]], "win": [[0, "windup"], [18, "roar"], [42, "grin"], [86, "calm"]]
+			},
 			"moods": {"calm": {"slant": 13, "open": 27}, "focus": {"slant": 21, "open": 31, "brow": -0.5}, "strike": {"jaw": 22}, "roar": {"jaw": 34}, "weary": {"slant": 4}}
 		},
 		"yuzu": {
 			"iris": "#7a431a", "iris_size": 0.80, "brow_step": 0.007,
+			"moves": {
+				"nspecial": [[1, "focus"]], "nspecial_throw": [[1, "strike"], [14, "focus"]], "nspecial_air": [[1, "strike"], [14, "focus"]],
+				"sspecial_pull": [[1, "strain"], [14, "grin"]], "uspecial": [[1, "calm"], [8, "out"], [30, "focus"]],
+				"dspecial": [[1, "windup"], [10, "leap"]], "dspecial_bounce": [[1, "leap"], [24, "focus"]], "dspecial_bounce2": [[1, "leap"], [24, "focus"]]
+			},
+			"clips": {
+				"antic": [[0, "calm"], [16, "strain", 0.5], [27, "calm"], [36, "strain", 0.5], [48, "calm"], [62, "grin"], [80, "focus"]], "win": [[0, "windup"], [8, "roar"], [26, "focus"], [40, "calm"], [84, "out"], [98, "calm"]]
+			},
 			"moods": {
 				"_about": "A ninja fights in silence. His mouth stays under the bandage until something really hurts.",
 				"calm": {"open": 30}, "focus": {"open": 25, "low": 20}, "rush": {"jaw": 0}, "strike": {"jaw": 7, "open": 24, "low": 14}, "roar": {"jaw": 20, "open": 28}, "grin": {"jaw": 3, "open": 16, "low": 8}
@@ -60,9 +95,22 @@
 		},
 		"bruno": {
 			"portrait": "grin", "iris": "#a5561c", "iris_size": 0.66, "brow_step": 0.013,
+			"clips": {
+				"antic": [[0, "focus"], [16, "strain", 0.5], [27, "focus"], [37, "strain", 0.5], [50, "strike"], [78, "roar"], [92, "grin"]], "win": [[0, "windup"], [18, "roar"], [64, "grin"], [94, "roar", 0.7], [112, "focus"]]
+			},
 			"moods": {
 				"_about": "He plays to the crowd: everything is louder, and he grins while he holds on.",
 				"grip": {"smile": 0.8, "wide": 0.9}, "grin": {"jaw": 8}, "strike": {"jaw": 20}, "roar": {"jaw": 28}
+			},
+			"moves": {
+				"nspecial": [[1, "windup"], [10, "strain"]],
+				"nspecial_hit": [[1, "strain"], [7, "roar"], [17, "grin", 0.6], [34, "focus"]],
+				"sspecial": [[1, "windup"], [17, "roar"], [43, "strain"], [52, "worry"], [64, "focus"]],
+				"sspecial_slam": [[1, "grin"], [7, "strain"], [14, "grin"], [24, "roar"], [42, "grin"]],
+				"uspecial": [[1, "windup"], [5, "roar"], [33, "dizzy"]],
+				"dspecial": [[1, "windup"], [8, "strike"], [16, "grin"]],
+				"dspecial_drop": [[1, "grin"], [15, "roar"]],
+				"dspecial_land": [[1, "strain"], [16, "grin"], [36, "focus"]]
 			}
 		}
 	}

@@ -123,7 +123,8 @@ func test_back_up_tilt() -> void:
 ## No attack may leave the body where the hit is: on every active frame some of it is well away from head and body.
 func test_hits_clear_the_body() -> void:
 	for id in f.character.moves:
-		if f.character.moves[id].hitboxes.is_empty():
+		# A plunge breaks off without somebody in his hands. What it hits is the floor around it.
+		if f.character.moves[id].hitboxes.is_empty() or f.character.moves[id].has("plunge"):
 			continue
 		versus(80.0)
 		f._leave_ground()

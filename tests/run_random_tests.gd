@@ -137,7 +137,7 @@ func _fuzz_against(rival: String) -> void:
 	check("nobody ends up inside the stage", ok)
 	if g_moves(rival).has("nspecial"):
 		# Some only follow from others at the right moment. The tests of each fighter's specials look after those.
-		var rare := ["dspecial_bounce", "dspecial_kick2", "dspecial_bounce2", "dspecial_hit", "dspecial_land", "uspecial_throw"]
+		var rare := ["dspecial_bounce", "dspecial_kick2", "dspecial_bounce2", "dspecial_hit", "dspecial_land", "dspecial_drop", "uspecial_throw"]
 		var unused: Array = g_moves(rival).keys().filter(func(id): return id.contains("special") and not id in rare and not id.begins_with("sspecial_") and not moves_seen.has(id))
 		check("random play uses every special of %s" % rival, unused.is_empty(), unused)
 		var throws: bool = g_moves(rival).values().any(func(m): return m.has("needles") or m.has("shots"))

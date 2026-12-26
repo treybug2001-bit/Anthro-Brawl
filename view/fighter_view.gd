@@ -13,6 +13,7 @@ extends Node3D
 const ShieldShader := preload("res://view/shield.gdshader")
 const SwingTrail := preload("res://view/swing_trail.gd")
 const BladeLight := preload("res://view/blade_light.gd")
+const Steam := preload("res://view/steam.gd")
 const Wear := preload("res://view/skin.gd")
 const Face := preload("res://view/face.gd")
 const Flow := preload("res://view/flow.gd")
@@ -356,6 +357,9 @@ func jump() -> void:
 
 ## The clip has just put every bone in its place, so the face comes after it. He keeps an eye on the closest one.
 func _make_a_face() -> void:
+	for e in fighter.world.events:
+		if e.type == "hit" and e.attacker == fighter.index and e.victim != fighter.index and e.tumble:
+			face.enjoy(e.lethal)
 	var feeling: Array = face.feel(fighter)
 	var other = _opponent()
 	if other:
@@ -492,6 +496,10 @@ func _light_up() -> void:
 	elif blade_light and blade_light.power > 0.0:
 		tint = Color(0.50, 0.16, 1.0)
 		glow = 0.20 * blade_light.power * (0.7 + 0.3 * sin(_time * (0.9 if blade_light.power >= 1.0 else 0.45)))
+	elif fighter.move.has("wind") or fighter.special.fully_wound():
+		# Red with it, and he throbs as long as a full punch waits in his arm.
+		tint = Color(1.0, 0.40, 0.10)
+		glow = 0.13 * Steam.share_wound(fighter) * (0.55 + 0.45 * sin(_time * (0.22 if fighter.special.fully_wound() else 0.7)))
 	_overlay.albedo_color = Color(tint, glow)
 	for m in _meshes:
 		m.material_overlay = _overlay if glow > 0.0 else null

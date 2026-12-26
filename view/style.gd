@@ -75,3 +75,16 @@ static func forget() -> void:
 	_heavy = null
 	_plain = null
 	_bold = null
+
+
+## A pressure gauge for a punch that is wound up or put away. Full, it glows. Nothing to see while it is empty.
+static func gauge(on: CanvasItem, at: Vector2, share: float, frame: int) -> void:
+	if share <= 0.0:
+		return
+	var full := share >= 1.0
+	var beat := 0.5 + 0.5 * sin(frame * 0.16)
+	if full:
+		on.draw_circle(at, 11.0 + 2.0 * beat, Color(1.0, 0.42, 0.08, 0.35))
+	on.draw_circle(at, 8.5, Color(0.10, 0.10, 0.14))
+	on.draw_arc(at, 6.2, PI * 0.75, PI * 0.75 + PI * 1.5 * share, 20, Color(1.0, 0.55, 0.14).lerp(Color(1.0, 0.92, 0.62), beat if full else 0.0), 3.6, true)
+	on.draw_line(at, at + Vector2.from_angle(PI * 0.75 + PI * 1.5 * share) * 5.0, Color.WHITE, 1.4, true)

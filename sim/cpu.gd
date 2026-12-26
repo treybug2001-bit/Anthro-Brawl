@@ -22,6 +22,8 @@ const GROUND := {
 const AIR := {
 	"nair": [0.0, 0.0, 0, 0, Pad.ATTACK], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0],
 }
+## And those that are another move in the air than on the floor.
+const AIR_ONLY := {"dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL]}
 ## Half as wide and as tall as a fighter, for judging whether an attack will reach.
 const BODY := Vector2(3.0, 8.0)
 const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield", "shield_off"]
@@ -74,6 +76,9 @@ static func learn(data, character: Dictionary) -> Dictionary:
 	for name in AIR:
 		if character.moves.has(name):
 			_try_out(data, character, name, AIR[name], out.air, true)
+	for name in AIR_ONLY:
+		if character.moves.get(name, {}).has("air_move"):
+			_try_out(data, character, name, AIR_ONLY[name], out.air, true)
 	if character.moves.has("uspecial"):
 		var w = _empty_world(data, character, true)
 		var f = w.fighters[0]
@@ -107,14 +112,17 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 	var from := Vector2(f.x, f.y)
 	var began: float = f.x
 	var reach := Rect2()
-	var note := {"first": 0, "last": 0, "damage": 0.0, "kbg": 0.0, "bkb": 0.0, "end": 0, "grab": name == "grab", "reach": Rect2(), "carry": 0.0}
+	var note := {"first": 0, "last": 0, "damage": 0.0, "kbg": 0.0, "bkb": 0.0, "end": 0, "grab": name == "grab", "reach": Rect2(), "carry": 0.0, "takes": false, "also": []}
 	for i in 80:
 		w.step([press(how, 1) if i == 0 else Pad.new()])
 		if i == 0:
 			note.end = f.move.get("iasa", 0)
+		if f.move_id != name and f.move_id != "" and character.moves.get(name, {}).has("air_move") and not f.move_id in note.also:
+			# One press, but these are what gets stale.
+			note.also.append(f.move_id)
 		if f.move.is_empty() or i > 40 and note.first > 0 and f.hitboxes.is_empty():
 			break
-		if in_air:
+		if in_air and not name in AIR_ONLY:
 			from = Vector2(f.x, f.y)
 		for h in f.hitboxes:
 			var r: Vector2 = Vector2.ONE * h.box.radius
@@ -123,8 +131,12 @@ static func _try_out(data, character: Dictionary, name: String, how: Array, into
 			if note.first == 0:
 				note.first = i + 1
 			note.last = i + 1
-			# What feels its way to somebody counts as the blow that follows.
+			# What feels its way to somebody counts as the blow that follows, and a grab that goes straight on as its throw.
 			var blow: Dictionary = character.moves[f.move.strike.move].hitboxes[0] if h.box.get("touch", false) else h.box
+			if f.move.has("snatch") and h.box.get("grab", false):
+				blow = character.moves[f.move.snatch.move].throw
+				note.takes = true
+				note.also = [f.move.snatch.move]
 			if blow.get("damage", 0.0) > note.damage:
 				note.damage = blow.damage
 				note.kbg = blow.get("kbg", 0.0)
@@ -338,6 +350,10 @@ func _recover(w, f):
 	var low: float = f.y + f.vy - f.a.fall_speed * 0.7 * maxf(trip - 6.0, 0.0)
 	if f.vy < 0.0 and f.jumps_used < int(f.a.max_jumps) and (low < -14.0 or f.y < -8.0) and _judge("late %d" % f.state_count, lerpf(0.75, 1.0, _skill)):
 		return Pad.make(home, 0, Pad.JUMP_X if _last.buttons & Pad.JUMP_X == 0 else 0)
+	var charge: Dictionary = f.character.moves.get("sspecial", {})
+	if charge.has("snatch") and out > 34.0 and f.vy < 0.0 and f.y > -24.0 and f.jumps_used >= int(f.a.max_jumps) and not f.special.is_used_up("sspecial"):
+		# A long way out: his charge takes him most of it.
+		return Pad.make(home, 0, Pad.SPECIAL if _last.buttons & Pad.SPECIAL == 0 else 0)
 	if f.vy < 0.0 and f.jumps_used >= int(f.a.max_jumps) and (f.y < -rise * 0.55 or low < -rise * 0.8) and not f.special.is_used_up("uspecial") and f.character.moves.has("uspecial"):
 		# The stick then stays where it is, as some pick their way only as they go.
 		var to: Vector2 = Vector2(side * (_edge + 1.5), 1.0) - Vector2(f.x, f.y)
@@ -377,7 +393,22 @@ func _play(w, f, q, seen: Dictionary):
 func _keep_charging(f):
 	if f.move.has("stock") and f.special.needles < int(f.move.stock.most):
 		return Pad.make(0, 0, Pad.SPECIAL)
+	if f.move.get("wind", {}).get("keeps", false) and not f.special.fully_wound():
+		return _keep_winding(f)
 	return Pad.make(_last.sx / 80.0 if f.state == "jumpsquat" else 0.0, 0)
+
+
+## A punch that can be put away: winds on while nobody is near, throws it at whoever comes close, and puts it away
+## if there is no time for that.
+func _keep_winding(f):
+	var seen := _glimpse(target)
+	var off: Vector2 = seen.at - Vector2(f.x, f.y)
+	var coming: float = absf(off.x + seen.speed.x * 10.0)
+	if absf(off.x) > 40.0 or absf(off.y) > 26.0 and coming > 14.0:
+		return Pad.make(0, 0, Pad.SPECIAL)
+	if off.x * f.facing > 0.0 and coming < 17.0 and absf(off.y) < 12.0 and _judge("throw %d" % f.state_count, 0.6):
+		return Pad.new()
+	return Pad.make(0, 0, Pad.SHIELD_L)
 
 
 ## Blocks an attack it has seen start, and grabs out of the shield.
@@ -390,6 +421,10 @@ func _defend(w, f, seen: Dictionary) -> Variant:
 		var away: Vector2 = s.at - Vector2(f.x, f.y)
 		var threat: bool = s.state in ["attack", "air_attack"] and not s.move.is_empty() and absf(away.x) < 26.0 and absf(away.y) < 24.0
 		if threat and _judge("block %d %d" % [i, s.count], lerpf(0.05, 0.62, _skill)):
+			if s.move.has("snatch"):
+				# A shield does not stop that one. Over him, then.
+				_guard_until = 0
+				return _jump(0.0, true) if f.state in CAN_ACT and s.frame < 30 and away.x * s.facing < 0.0 else null
 			_guard_until = w.frame + 14
 	if w.frame >= _guard_until or f.shield_hp < 16.0:
 		if f.info().get("shield", false) and absf(off.x) < 11.0 and absf(off.y) < 8.0 and _rng.randf() < 0.7:
@@ -448,7 +483,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 	if _rng.randf() < lerpf(0.45, 0.04, _skill):
 		# Did not see the chance.
 		return null
-	var how: Array = GROUND[best] if f.grounded else AIR[best]
+	var how: Array = GROUND[best] if f.grounded else AIR_ONLY[best] if best in AIR_ONLY else AIR[best]
 	if f.grounded and best_side != f.facing and best in ["jab", "grab", "dtilt", "usmash", "dsmash", "nspecial", "dspecial"]:
 		# These do not turn him around, so he turns first.
 		_script.append(press(how, best_side))
@@ -459,6 +494,11 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 ## Damage, what it takes to do it, and whether it would finish him.
 func _worth(f, m: Dictionary, name: String, seen: Dictionary) -> float:
 	var worth: float = 6.0 + m.damage
+	if name == "nspecial" and f.special.fully_wound():
+		# Everything he has put into it.
+		var hit: Dictionary = f.character.moves[f.character.moves.nspecial.wind.move]
+		var all: float = hit.wound.damage[-1] + hit.hitboxes[0].damage
+		return 14.0 + all + (14.0 if Combat.knockback(seen.percent + all, all, 95.0, hit.hitboxes[0].kbg + hit.wound.kbg[-1], hit.hitboxes[0].bkb) > 125.0 else 0.0)
 	if m.grab:
 		worth = 24.0 if seen.state in ["shield", "shield_on", "shield_stun"] else 9.0
 	else:
@@ -473,9 +513,11 @@ func _worth(f, m: Dictionary, name: String, seen: Dictionary) -> float:
 			# Light and quick: the next one may connect too.
 			worth *= 1.35
 		if seen.state in ["shield", "shield_on", "shield_stun"]:
-			worth *= 0.35
+			worth *= 1.4 if m.takes else 0.35
 	worth *= 1.0 - 0.012 * m.first
 	worth *= 1.0 - 0.10 * f.stale.count(name)
+	for id in m.also:
+		worth *= 1.0 - 0.16 * mini(f.stale.count(id), 4)
 	return worth
 
 
@@ -514,6 +556,9 @@ func _move(w, f, seen: Dictionary):
 			if f.facing != toward:
 				return Pad.make(0.42 * toward, 0)
 			return _shoot(f)
+		"wind":
+			_plan_left = 0
+			return Pad.make(0.42 * toward, 0) if f.facing != toward else Pad.make(0, 0, Pad.SPECIAL)
 		"hop":
 			if absf(off.x) < 44.0 and f.state in ["wait", "walk", "dash", "run"]:
 				_plan_left = 0
@@ -527,6 +572,8 @@ func _make_plan(f, seen: Dictionary, off: Vector2) -> void:
 	var m: Dictionary = f.character.moves.get("nspecial", {})
 	if absf(off.x) > 45.0 and (m.has("shots") or m.has("stock")) and pick < 0.45 and seen.grounded:
 		_plan = "shoot"
+	elif absf(off.x) > 55.0 and m.get("wind", {}).get("keeps", false) and not f.special.fully_wound() and pick < 0.40:
+		_plan = "wind"
 	elif pick < lerpf(0.5, 0.10, _skill):
 		_plan = "wait"
 	elif pick < lerpf(0.6, 0.24, _skill):

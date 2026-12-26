@@ -12,7 +12,7 @@ beginners, a training mode with a dummy and every number on screen, a replay of 
 | Yuzu | Light, quick combo fighter, after Sheik in Melee | Capybara ninja |
 | Bruno | Heavy grappler, a mix of Bowser and Donkey Kong | Bull, masked champion of the ring |
 
-All five have full movesets, and all but Bruno, the newest, their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
+All five have full movesets and their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
 
 ## Play
 
@@ -212,9 +212,11 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_flak_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_bruno_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flow_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_pose_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_life_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_camera_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
@@ -294,7 +296,8 @@ wears what. The simulation knows nothing of it.
 
 Faces: `face_bones` and `Mouth` in `parts.py` give a model its jaw, lids, brows, lips and ears. The model is made with an open mouth
 and shut eyes, and `view/face.gd` sets the expression on every frame. All moods, which state gets which, and what is special about each
-fighter are in `data/faces.json`. The simulation never reads it.
+fighter are in `data/faces.json`. The simulation never reads it. `moves` there says which face a move gets from which frame on, for everybody or for
+one fighter, and `clips` does the same for a gesture and a victory. A move without an entry goes by its hitboxes.
 A new character's `.glb.import` needs `animation/fps=60`. Godot's default of 30 draws fast swings away from their hitboxes. The `.webp.import` files
 of new colors need the same settings as the old ones, above all `mipmaps/generate=true`, or the skin flickers from afar.
 
@@ -347,6 +350,10 @@ the roll, and `view/burner.gd` the fire. `view/war_eagle.gd` draws the golden ea
 around Talon in every move with `"effect": "eagle"`. A character without such a move does nothing on that button.
 `pull` in a chain says which hit hooks the target (`hit`), where it ends up (`to`, forward and up from him), in how many `frames`, how much
 knockback that counts as, how far DI can `steer` it in degrees, the `hop` it gets at the end, and the `move` he goes on with.
+Bruno's use `plunge` (a leap with somebody in his hands, which both steer, until they meet the floor), `whirl` (the stick slides him along while he spins),
+`"keeps"` in `wind` (shield puts a blow away for later), `air_angle`, `land_move` and `"quake"` in a `rush` (a dive that ends in another move and shakes the
+floor) and `"only_in_air"` in a `leap`. `draw` in a hitbox hauls whoever it hits to a spot next to him, so that the next hit of the move meets them too.
+`view/steam.gd` draws the steam from his nose, the dust and the cracks.
 `follow` with `"early": true` remembers a press made before its time, and `up` and `down` name the moves the stick can choose instead.
 `trail_frames` is how long the mark of a sword stays in sight.
 `blade` in a character file says where the sword is in his hand. `view/blade_light.gd` lights it. In a pose, `both` puts the left hand on it too.
@@ -361,6 +368,13 @@ Attacks work it out themselves from their first active frame. In `anims.py`, `fl
 springs (`LOOSE` and `FREE_HAND`), and once the last hit is out the trunk and the arm that struck swing past the pose and back (`TRUNK`, `STRIKER`).
 It reads from `data/moves` what hits and until when, and leaves that part alone till then. The arm with the sword, hands that hold somebody and hands
 that clap or are clasped stay where the pose puts them.
+
+`anims_life.py` holds what a fighter does when nobody hits him: `antic`, a gesture of his own, and `win`. Both begin and end in his stance. `sim/pose.gd`
+plays them in the state `wait`: the gesture after `after` frames of standing around and once while a match counts down, the victory when he has won and
+the match has been over for `win_from` frames. `camera_win_height` in `data/common.json` is how close the camera goes to the winner.
+Only fighters who are `restless` do it. Everybody in a match is, and you in training, but not the dummy, so practice stays exact.
+`hurt_up` and `hurt_down` are how a blow bends somebody who is sent steeply up or down. The angles are with `hurt_air` in `data/animations.json`.
+Out of a throw everybody flies as before. Hurtboxes follow all of these, like any other pose.
 
 A foot belongs under its knee. `ankle_turn` in `rig.py` turns a foot that points somewhere else than the bent knee above it, as far as it is more than an
 ankle can do, and `turn.L` and `turn.R` in a pose turn a foot outward by hand. `untangle` keeps the legs from crossing when the hips turn away from the feet:
@@ -725,7 +739,7 @@ Your table gives six values for each of the first three characters. Everything e
 
 **Bruno's moves**
 - You chose a bull in a wrestling mask, and Bowser mixed with Donkey Kong. The name, all numbers and all animations are mine.
-- He has no special moves yet. They come after your test, so for now only his second jump and the ledge bring him back.
+
 - Weight 117, the heaviest here (Talon 104). Run 1.7, a little slower than Yuzu, but he takes 6 frames to leave the ground, and turns, lands and shields slowly.
 - Jab is a shove with an open palm, forward tilt a backhand with the longest arm in the game, down tilt a sweep on one knee. Dash attack is a running lariat.
 - Up tilt follows the picture of Donkey Kong: bent low over his front knee, he sweeps one long arm over his head, from the floor in front
@@ -736,9 +750,8 @@ Your table gives six values for each of the first three characters. Everything e
   for 12, and nobody is hit by both.
 - He pulls them out in a puff of chalk, and they are gone when the move ends or somebody hits him. Each has its own sound: the crack of a bat, the
   clang of a chair, a heavy thud. In his other colors the hammer is painted to match.
-- They take as long as the dropkick, horn toss and belly flop they replace. The chair and the bat reach further than those did, and with the old
-  strength the computer's Bruno won 61 to 64% of his matches. So both do 2 less damage, the bat launches a little less, and he steps less far
-  into the chair. All his combos still work.
+- They take as long as the dropkick, horn toss and belly flop they replace. Now that he has special moves, all three launch less than before and hold
+  less armor. All his combos still work.
 - Neutral air is a double lariat, one whole turn. Forward air is a big chop that sends down if it hits late. Back air is a mule kick, and
   down air a stomp with both boots. Forward and down air can be canceled like any meteor here.
 - Up air follows the picture of Wario: his whole body sweeps up until he lies on his back in the air, while both hands spread wide, grow to nearly
@@ -750,15 +763,27 @@ Your table gives six values for each of the first three characters. Everything e
 - If he goes over the edge with somebody in his hands, both are out, and that knockout is his. If they get out up there, it still counts as his
   doing for the usual 5 seconds.
 - Back throw is a suplex (13), up throw an airplane spin, down throw a chokeslam. Pummel is a headbutt.
-- KO percents from mid-stage without DI, on Flak: forward smash 70, down smash 95, up smash 115, back air and forward air 100, back throw 115, forward tilt, neutral air
-  and dash attack 125, thrown from overhead 155. On Talon they are 10 to 30 higher.
+- KO percents from mid-stage without DI: forward smash 85 to 100, down smash 100 to 125, up smash 125 to 160, depending on who it hits. On Flak: forward air 100,
+  back throw 115, forward tilt, neutral air and dash attack 125, thrown from overhead 155.
 - What leads into what: down throw into tilts and jab at around 30%, up throw into neutral air early and up air later, the throw up from overhead into up tilt, neutral
   air or up air, down air from close above into nearly everything on the ground, and neutral air into a grab at around 30%.
 - What he pays for it: big, easy to hit and to combo, no projectile, and a missed smash leaves him open for more than half a second.
 - A few combos of the others do not reach him, as he flies less far: twelve follow-ups at certain percents, listed as `NOT_ON_BRUNO` in
   `tests/run_combo_tests.gd`. All the rest work on him, and nothing about the other four changed.
-- Computer against computer at level 9 he won 77 of 173 (44%) without any special move. With them I will balance him again.
 - His other colors: Jungle King after Donkey Kong, Fire King after Bowser, and my own Midnight Villain and Crowd Favorite.
+
+**Bruno's specials**
+- They mix Donkey Kong and Bowser like the rest of him. Names, numbers and animations are mine.
+- Haymaker (neutral, after Giant Punch): hold special to wind up, let go to punch. Shield puts it away for later, and fully wound he puts it away by himself.
+  A gauge next to his damage shows how much he has. A quick tap does little, half KOs at 90 to 110%, and all of it at 60 to 70%.
+- Stampede (side, after Flying Slam): he puts his horns down and charges. Weak hits do not stop him, and he grabs through shields. Then he leaps with you and
+  drives you into the floor for 14. Both can steer the leap. If it goes over the edge, both are out, and the knockout is his. A miss leaves him open for a long time.
+- Twister (up, after Spinning Kong and Whirling Fortress): both arms out and round. On the ground he slides along, in the air it is his way back.
+  Three light hits and one that launches. Afterwards he is dizzy, and in the air helpless.
+- Top Rope (down, after Bowser Bomb): from the ground a leap that hits, then he slaps his elbow and drops. The elbow does 15 early, and the landing shakes the
+  floor on both sides for 8. He can fall past the edge with it, so look first.
+- Computer against computer at level 9 he now wins 52% of his matches, in 244 of them. Without special moves it was 44%, with the first version of them 68%.
+  What brought it down: less launch and less armor on his smashes, and longer endings on Stampede and Top Rope.
 
 **Balance pass** (the four before Bruno)
 - You asked for a fairer cast that keeps its combos and gains new ones. The numbers changed are all in `data/moves/`: no weights, no speeds, no jumps.
@@ -824,6 +849,21 @@ Your table gives six values for each of the first three characters. Everything e
 - A controller can have a smash button too, like the keyboard's, but usually has none.
 - H in training now pauses and opens the Controls pages. Before, it laid the list over the game.
 - The icons for GameCube are a guess at how such a controller reports its buttons. None of the controllers could be tried for real, only their signals.
+
+**Gestures, victory and being hit**
+- You asked for a once-over with more expression. The attacks looked good after the last pass, so nearly all of the work went into what comes between them.
+- Standing, crouching, shielding, falling, hanging in a grab and hanging from a ledge all move more. Standing now takes two breaths and a shift of weight
+  before it repeats. Flak's open hand draws a slow circle, Bruno's hands circle each other, and Talon looks here and there the way birds do.
+- After five seconds of peace each has a gesture of his own, and also during the countdown of a match. Flak hops, wipes his nose and waves you closer, Halvard
+  sees to his tie, Talon tugs at his cap and coat and shakes his wings, Yuzu cracks his neck and looks at his claws, Bruno beats his chest and shouts.
+  Any button ends it at once.
+- Whoever wins a match shows it, on the stage and on the results: Flak jumps and salutes, Halvard raises his sword, lowers it and straightens his tie, Talon
+  spreads his wings, Yuzu somersaults and bows, and Bruno flexes for the crowd. Once the fire of the last knockout has burned down, the camera moves in on him.
+- On the fighter select everybody now greets you with his gesture instead of an attack.
+- A blow from below bends the victim back with his chin up, one from above drives him down with arms and legs left behind. Before, all of them folded forward.
+- Falling helpless is different for two of them: Flak paddles like a dog, and Bruno waves everything he has.
+- Everybody grins for a moment after sending somebody flying. Throws, grabs and special moves have faces of their own.
+- No timing, speed or combo changed. The test for frozen poses is new: in every pose somebody can stay in, something has to move.
 
 **Faces and skins** (`data/faces.json`)
 - Eighteen moods. He winds up with bared teeth, strikes with an open mouth, and shouts on anything of 14 damage or more. Below 6 damage
@@ -968,6 +1008,22 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
 
+**Bruno's specials**
+- [ ] Haymaker: wind it up, put it away with shield, and use it later. Is it clear when it is full? Is the punch worth the wait?
+- [ ] Stampede: catch somebody, also through a shield, and steer the leap. Can you follow what happens? Too strong, or too easy to avoid?
+- [ ] Take somebody over the edge with Stampede. Funny or unfair? The knockout should be yours.
+- [ ] Twister: does it bring him back from far enough? Do its hits hold together?
+- [ ] Top Rope from the ground and out of a jump. Does the elbow land where it looks like it, and can you dodge it?
+- [ ] His smashes launch a little less now. Do they still feel heavy?
+- [ ] Play a few matches with him and against him. Fair?
+
+**Gestures, victory and being hit**
+- [ ] Watch the countdown of a match, then stand still for five seconds with each fighter. Do the gestures fit them? Too often, or not often enough?
+- [ ] Win a match with each of them. Do you like what they do, on the stage and on the results?
+- [ ] Stand, crouch, shield and fall with everybody. Alive enough now, or too restless?
+- [ ] Hit somebody straight up, sideways and straight down. Can you tell the difference in his body?
+- [ ] Watch the faces on the cards at the bottom during throws, special moves and after hard hits.
+
 **Legs and follow-through**
 - [ ] Flak's stance, from both sides: does the rear leg look right now? Crouch, shield and walk too.
 - [ ] Go through every attack of each fighter in training, slowly too. Which one still looks stiff, and which one moves too much?
@@ -1003,9 +1059,9 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Go through his other attacks. Do they look like a wrestler who means it? Does any of them miss though it looks like a hit?
 - [ ] Grab and push forward: he lifts them. Walk, jump and throw in all four directions, on the ground and in the air.
 - [ ] Is it clear what to press while he carries somebody? Is the hold long enough for you, and fair for whoever is up there?
-- [ ] Walk off the edge with somebody at high damage. Funny, or too strong? He falls too, and has no way back yet.
+- [ ] Walk off the edge with somebody at high damage. Funny, or too strong? He falls too.
 - [ ] Let somebody jab him while he winds up a forward smash. Can you see and hear that he shrugs it off?
-- [ ] Forward smash KOs at about 65%. Too early, or right for something that slow?
+- [ ] Forward smash KOs at 85 to 100%. Too early, or right for something that slow?
 - [ ] Let the computer lift you: can you mash yourself free?
 - [ ] Go through his five colors. Do you recognize Donkey Kong and Bowser?
 - [ ] Play his combo in the lessons.

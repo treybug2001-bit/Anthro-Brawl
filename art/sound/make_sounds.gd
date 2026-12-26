@@ -210,5 +210,15 @@ func _initialize() -> void:
 		clatter = ring(clatter, 760.0 + at * 900.0, METAL, 0.07, 0.42 - at, at)
 	keep("chair_down", room(clatter, 0.2), 0.45)
 	keep("hammer_down", room(ring(hiss(thump(still(0.4), 120, 40, 0.17, 1.4), [700, 360, 180], 0.09, 1.1), 290, [1.0, 2.76], 0.12, 0.14), 0.2), 0.55)
+	# Bruno's specials: a hoof on concrete, his nostrils, a pressure gauge and its whistle, a hand on an elbow, and the floor
+	keep("scrape", crush(hiss(hiss(still(0.26), [420, 900, 300], 0.22, 1.2, 0.9, 0.0, true), [2600, 3600, 1500], 0.20, 0.5, 0.7, 0.02, true), 1.6), 0.5)
+	keep("snort", hiss(hiss(tone(still(0.42), 105, 62, 0.30, 0.45, 0.9, 0.0, 0.02), [1500, 2400, 700], 0.17, 1.0, 0.8, 0.0, true), [1300, 2100, 600], 0.18, 0.9, 0.8, 0.16, true), 0.6)
+	keep("pump", hiss(thump(still(0.20), 95, 165, 0.09, 1.1), [1800, 3400, 2400], 0.12, 0.40, 0.5, 0.03, true), 0.5)
+	var toot := still(0.62)
+	for hz in [932.0, 1109.0, 1397.0]:
+		toot = tone(toot, hz * 0.97, hz, 0.34, 0.35, 0.25, 0.02, 0.03)
+	keep("whistle", room(hiss(toot, [3200, 4600, 3000], 0.42, 0.55, 0.6, 0.0, true), 0.25), 0.5)
+	keep("slap", hiss(hiss(thump(still(0.14), 340, 170, 0.04, 0.6), [3900, 2400, 1300], 0.030, 1.5, 0.9), [1900, 1200, 800], 0.05, 0.7, 0.9, 0.006), 0.55)
+	keep("quake", room(crush(hiss(hiss(thump(thump(still(1.05), 150, 30, 0.55, 1.7), 74, 26, 0.7, 0.9, 0.03), [1700, 620, 180], 0.16, 1.3, 1.0), [420, 220, 110], 0.55, 0.8, 1.0), 2.4), 0.4), 0.95)
 	print("SOUNDS ", DirAccess.get_files_at("res://sounds").size())
 	quit()

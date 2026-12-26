@@ -67,6 +67,8 @@ var ky := 0.0
 var hitlag := 0
 var hitstun := 0
 var hitstun_total := 0
+## Where the last hit sent him, in degrees: 90 is up. His body bends with it.
+var struck_angle := 0.0
 ## {knockback, angle, side} between the hit and the end of its hitlag.
 var pending_launch: Dictionary = {}
 var _launched_now := false
@@ -951,7 +953,9 @@ func _move_in_air() -> void:
 			var s: Dictionary = world.surfaces[hit]
 			x = clampf(nx, s.left, s.right)
 			_stand_on(hit)
-			if special.lands_running():
+			if special.crash():
+				pass
+			elif special.lands_running():
 				_set_state("attack", state_frame)
 			elif info().has("lands_on"):
 				# A throw begun in the air goes on over the floor.
@@ -1097,6 +1101,8 @@ func _rebound(speed: float) -> float:
 ## An air dodge that is still carrying the fighter may grab on the way up too, and
 ## as soon as the feet are below the edge, or the wall would stop it just short.
 func _try_ledge_grab() -> void:
+	if holding >= 0:
+		return
 	var by_special: String = special.ledge_reach()
 	if (by_special == "" and not info().get("ledge_grab", false)) or ledge_cooldown > 0:
 		return
@@ -1295,13 +1301,20 @@ func _choose_special() -> bool:
 		# Tapping up starts a jump, so an up special has to be able to cut it short.
 		return false
 	if pad.y <= -c.special_y:
-		return _choose("shine") or (not special.is_used_up("dspecial") and _choose("dspecial"))
+		return _choose("shine") or _choose_here("dspecial")
 	var toward: int = facing if pad.x == 0.0 else signi(pad.raw.sx)
 	if pad.y >= c.special_y:
-		return _choose("uspecial", toward)
+		return _choose_here("uspecial", toward)
 	if absf(pad.x) >= c.special_x:
-		return _choose("sspecial", toward)
-	return _choose("nspecial")
+		return _choose_here("sspecial", toward)
+	return _choose_here("nspecial")
+
+
+## Some specials work once until he lands, and some are another move in the air: {"air_move": id}.
+func _choose_here(id: String, face := facing) -> bool:
+	if not character.moves.has(id) or special.is_used_up(id):
+		return false
+	return _choose(id if grounded else character.moves[id].get("air_move", id), face)
 
 
 func _start_move() -> void:
@@ -1666,7 +1679,7 @@ func release_grab() -> void:
 func armor() -> float:
 	for r in move.get("armor", []):
 		if state_frame >= r.active[0] and state_frame <= r.active[1]:
-			return r.holds
+			return r.holds + special.extra("armor")
 	return 0.0
 
 
@@ -1707,6 +1720,8 @@ func take_hit(knockback: float, angle: float, side: int, freeze: int, cancelable
 	_hitfall = false
 	meteor = cancelable and not grounded and Combat.points_down(angle)
 	facing = -side
+	# Out of a throw he flies the way he was let go.
+	struck_angle = 0.0 if thrown else angle
 	hitlag = maxi(hitlag, freeze)
 	hitstun = Combat.hitstun(knockback, c)
 	hitstun_total = hitstun
@@ -1714,7 +1729,8 @@ func take_hit(knockback: float, angle: float, side: int, freeze: int, cancelable
 	if not pull.is_empty():
 		pending_launch.pull = pull
 		facing = pull.facing
-		chained = 1
+		if not pull.has("drawn"):
+			chained = 1
 	# A stick that was already held is not a new input.
 	_sdi_from = _stick() if _stick().length() >= c.sdi_stick else Vector2.ZERO
 	sdi_count = 0
@@ -1989,7 +2005,7 @@ func clash(freeze: int) -> void:
 func snapshot() -> Array:
 	return [state, state_frame, x, y, vx, vy, facing, grounded, surface, jumps_used,
 		fast_falling, jump_from_stick, short_hop, hop_undecided, frames_since_jump, takeoff_y, drop_surface, ledge, ledge_cooldown,
-		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, pending_launch, _launched_now, _reeled, stale, weight_override,
+		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, struck_angle, pending_launch, _launched_now, _reeled, stale, weight_override,
 		tech_left, tech_lock, tech_sure, tech_plan, open_frames, chained,
 		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age, hit_by,
 		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, special.snapshot(), pose.snapshot(), pad.snapshot()]

@@ -9,8 +9,12 @@ const Face := preload("res://view/face.gd")
 const MOST := 4
 const HEAD_SIZE := Vector2i(160, 160)
 const BODY_SIZE := Vector2i(560, 620)
-## Played once when a fighter is picked, and when he has won.
-const SHOW := {"flak": "uspecial", "halvard": "nspecial_cut", "talon": "usmash", "yuzu": "fsmash", "bruno": "flex"}
+## Where the camera of a big picture stands, and where it stands for a winner, who needs more room for his arms.
+const NEAR := Vector3(0.0, 0.92, 4.7)
+const WIDE := Vector3(0.0, 1.0, 5.3)
+## What a fighter does when somebody picks him, and when he has won.
+const PICKED := "antic"
+const WON := "win"
 
 var main
 ## {fighter id: texture}, each in his own colours.
@@ -46,7 +50,7 @@ func _ready() -> void:
 		var set_ := _studio(BODY_SIZE)
 		set_.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		set_.camera.fov = 26.0
-		set_.camera.position = Vector3(0.0, 0.92, 4.7)
+		set_.camera.position = NEAR
 		_live.append(set_)
 
 
@@ -122,6 +126,8 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 	set_.color = color
 	var idle: Animation = set_.player.get_animation("idle")
 	idle.loop_mode = Animation.LOOP_LINEAR
+	for clip in [PICKED, WON]:
+		set_.player.set_blend_time(clip, "idle", 0.2)
 	set_.player.play("idle")
 	set_.player.advance(0.0)
 	# The model before him is freed at the end of the frame, and needs his eyes until then.
@@ -157,9 +163,11 @@ func _physics_process(delta: float) -> void:
 	for set_ in _live:
 		if set_.face and set_.view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			set_.player.advance(delta)
-			var showing: bool = set_.player.current_animation == SHOW.get(set_.id, "")
-			var t: float = set_.player.current_animation_position / set_.player.current_animation_length if showing else 1.0
-			set_.face.ease_to(("windup" if t < 0.22 else "roar") if t < 0.62 else set_.mood)
+			var face: Array = set_.face.showing(set_.player.current_animation, set_.player.current_animation_position * 60.0)
+			if face.is_empty():
+				set_.face.ease_to(set_.mood)
+			else:
+				set_.face.ease_to(face[0], face[1])
 
 
 ## The head on a player's card. It wears the face the fighter himself is making.
@@ -190,8 +198,9 @@ func _frame_head(set_: Dictionary) -> void:
 
 
 ## Puts a fighter in one of the big pictures, seen from the left or the right, and returns it.
-func live(slot: int, id: String, color := 0) -> Texture2D:
+func live(slot: int, id: String, color := 0, wide := false) -> Texture2D:
 	var set_: Dictionary = _live[slot]
+	set_.camera.position = WIDE if wide else NEAR
 	if set_.id != id:
 		_put(set_, id, color)
 	elif set_.color != color:
@@ -203,11 +212,11 @@ func live(slot: int, id: String, color := 0) -> Texture2D:
 
 
 ## Shows off once, then goes back to standing, in this mood.
-func show_off(slot: int, mood := "focus") -> void:
+func show_off(slot: int, clip := PICKED, mood := "grin") -> void:
 	var set_: Dictionary = _live[slot]
 	set_.mood = mood
-	if set_.player and set_.player.has_animation(SHOW.get(set_.id, "")):
-		set_.player.play(SHOW[set_.id], 0.08)
+	if set_.player and set_.player.has_animation(clip):
+		set_.player.play(clip, 0.15)
 		set_.player.queue("idle")
 
 

@@ -66,6 +66,10 @@ const PAGES := [
 		["{down} + {special}", "Bouncing Fish", "{attack} kicks sooner. After a hit, {attack} again"],
 	]},
 	{"name": "BRUNO", "id": "bruno", "rows": [
+		["Hold {special}", "Haymaker", "Winds up a punch. Let go to throw it, {shield} to keep it for later. Full, it keeps itself"],
+		["{side} + {special}", "Stampede", "Charges, grabs through shields and slams them. {move} steers the leap"],
+		["{up} + {special}", "Twister", "Spins. Slides with {move} on the ground, rises in the air"],
+		["{down} + {special}", "Top Rope", "Leaps, then drops elbow first and shakes the floor"],
 		["{grab},   {side}", "Lift", "Forward lifts them over his head. Walk, jump and turn around with them"],
 		["{move} + {attack}", "Throw from there", "The way you push. {attack} alone throws forward"],
 		["{jump},   {down} + {attack}", "Boot slam", "Drives them down. So does the end of his chop, {side} + {attack} in the air"],

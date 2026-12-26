@@ -27,6 +27,8 @@ var _rest := {}
 var _head: Transform3D
 var _age := 0
 var _blink_at := 90
+## How much longer he enjoys a blow that landed.
+var _glad_left := 0
 var _hurt_left := 0
 var _hurt_mood := "wince"
 var _look := Vector2.ZERO
@@ -114,13 +116,33 @@ func hold(posed := false) -> void:
 		_turn_eyes()
 
 
+## He has just sent somebody flying, maybe for good.
+func enjoy(for_good := false) -> void:
+	_glad_left = int(_rules.glad_ko_frames if for_good else _rules.glad_frames)
+
+
+## The face for this moment of a clip that is only for show, or an empty list: [mood, how loud].
+func showing(clip: String, frame: float) -> Array:
+	return _at(_own.get("clips", {}).get(clip, []), frame)
+
+
+## The last entry that has begun: [[from this frame, mood, how loud], ...]
+func _at(faces: Array, frame: float) -> Array:
+	for i in range(faces.size() - 1, -1, -1):
+		if frame >= float(faces[i][0]):
+			return [faces[i][1], faces[i][2] if faces[i].size() > 2 else 1.0]
+	return []
+
+
 ## What a fighter feels right now, and how loudly.
 func feel(f) -> Array:
 	var state: String = f.state
+	_glad_left = maxi(_glad_left - 1, 0)
 	if f.hitlag > 0 and not f.pending_launch.is_empty():
 		var hard: bool = f.pending_launch.get("knockback", 0.0) >= f.c.tumble_knockback
 		_hurt_mood = "wince"
 		_hurt_left = int(_rules.sag_frames)
+		_glad_left = 0
 		return ["wince", 1.25 if hard else 0.8]
 	if state in ["hurt_ground", "hurt_air"] and f.hitstun <= 0 and _hurt_left <= 0:
 		state = "fall"
@@ -130,7 +152,13 @@ func feel(f) -> Array:
 		_hurt_left -= 1
 		if state in ["wait", "fall", "landing"]:
 			return [_hurt_mood, 0.7]
+	if state == "wait":
+		var shown := showing(f.pose.clip, f.pose.time)
+		if not shown.is_empty():
+			return shown
 	var what: String = _states.get(state, "focus")
+	if what == "focus" and _glad_left > 0:
+		return ["grin", 1.0]
 	if what == "focus" and f.percent >= _rules.weary_percent:
 		# Out of breath: the jaw goes up and down with it.
 		return ["weary", 0.75 + 0.5 * sin(_age * 0.13)]
@@ -138,6 +166,10 @@ func feel(f) -> Array:
 
 
 func _while_attacking(f) -> Array:
+	# His own face for this move, if he has one, or the one everybody makes.
+	var mine := _at(_own.get("moves", {}).get(f.move_id, book().moves.get(f.move_id, [])), f.state_frame)
+	if not mine.is_empty() and f.charge == 0:
+		return ["grin", 1.0] if mine[0] == "focus" and _glad_left > 0 else mine
 	if f.charge > 0 and f.state_frame <= int(f.move.get("charge_frame", 999)):
 		return ["strain", 1.0]
 	var first := 9999
@@ -147,6 +179,10 @@ func _while_attacking(f) -> Array:
 		first = mini(first, int(h.active[0]))
 		last = maxi(last, int(h.active[1]))
 		most = maxf(most, float(h.get("damage", 0.0)))
+	if f.move.has("throw"):
+		# It is hard work until they are gone, and then it is fun.
+		var gone: int = f.move.throw.frame
+		return ["strain", 1.0] if f.state_frame < gone - 3 else ["strike", 1.0] if f.state_frame < gone + 9 else ["grin", 1.0]
 	if last == 0:
 		# Shots, counters and the like: he is concentrating.
 		return ["windup", 0.5]
@@ -156,7 +192,7 @@ func _while_attacking(f) -> Array:
 		if most >= _rules.roar_damage:
 			return ["roar", 1.0]
 		return ["strike", 0.55 if most < _rules.small_damage else 1.0]
-	return [_states.wait, 1.0]
+	return ["grin" if _glad_left > 0 else _states.wait, 1.0]
 
 
 ## Looks at a place, given as seen from the resting head: forward, up, and toward the right.

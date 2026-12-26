@@ -168,3 +168,16 @@ func test_ko_spot_stays_in_view() -> void:
 			look()
 			worst = maxf(worst, gap_to_edge({"x": at.x, "y": at.y}, 16.0 / 9.0))
 		check("...and stays right at the edge of the screen while it burns", worst < 1.0, worst)
+
+
+func test_the_winner_is_shown_large() -> void:
+	for px in [-60.0, 0.0, 70.0]:
+		begin(px, px + 20.0)
+		for i in 100:
+			rig.update(1.0 / 60.0, [CameraRig.subject(f, Vector2(f.x, f.y))], null, 16.0 / 9.0, true)
+		var seen: Rect2 = rig.view(16.0 / 9.0)
+		var feet: float = (f.y - seen.position.y) / seen.size.y
+		var head: float = (f.y + 18.0 - seen.position.y) / seen.size.y
+		check("the camera moves in on whoever has won at %d" % px, seen.size.y < 80.0, seen.size.y)
+		check("...who stands above the percents and below the word", feet > 0.135 and head < 0.5, [feet, head])
+		check("...and never shows what lies behind the blast lines", past_the_lines(seen, 16.0 / 9.0) < 0.01, past_the_lines(seen, 16.0 / 9.0))

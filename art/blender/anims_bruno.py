@@ -5,6 +5,7 @@ stay open, ready to take hold (fist.L and fist.R close them). Everything starts 
 the whole of him behind it. His eyes stay on the target (neck_limit in rig.py) in every attack but
 the ones that go behind him or right over."""
 import math
+from types import SimpleNamespace
 from rig import flow
 
 
@@ -247,13 +248,9 @@ def attacks(b):
     sweep = {**mod(crouched, hip=(0.04, 0, -0.56), hips=(18, -50, 0), spine=(14, -16, 0), head=(6, 0, 0), foot_L=(0.44, 0.28, 0), foot_R=(-0.44, 0.28, 0)), **spread(68, 1.62)}
     sweep_on = {**mod(sweep, hips=(18, -66, 0)), **spread(64, 1.36)}
 
-    # Only for show: both arms up, and then once more with everything he has.
-    flex_load = mod(ready, hip=(-0.02, 0, -0.16), hips=(14, 0, 0), spine=(20, 0, 0), head=(-4, 0, 0), hand_L=(0.42, 0.10, -0.42), hand_R=(0.42, 0.10, -0.42), foot_L=(0.10, 0.30, 0), foot_R=(-0.06, 0.32, 0), fist_L=1, fist_R=1)
-    flex = mod(flex_load, hip=(0.02, 0, 0.0), hips=(-6, 0, 0), spine=(-12, 0, 0), head=(-4, 0, 0), hand_L=(0.10, 0.62, 0.66), hand_R=(0.10, 0.62, 0.66))
-    flex.update({"pole.L": (0, 1, -0.3), "pole.R": (0, 1, -0.3)})
-    flex_more = mod(flex, hip=(0.02, 0, 0.03), spine=(-17, 0, 0), head=(4, 0, 0), hand_L=(0.06, 0.52, 0.62), hand_R=(0.06, 0.52, 0.62))
+    import anims_bruno_specials
     return {
-        "flex": cue(84, (0, ready), (10, flex_load), (20, flex), (32, mod(flex, hip=(0, 0, -0.05), spine=(-8, 0, 0))), (42, flex_more), (62, flex_more), (84, ready)),
+        **anims_bruno_specials.specials(b, SimpleNamespace(**locals())),
         "jab": cue(24, (0, ready), (3, palm_load), (5, palm), (7, mod(palm, arm_L=1.40)), (13, palm_back), (24, ready)),
         "ftilt": cue(38, (0, ready), (5, slap_load), (8, slap), (11, slapped), (16, slap_end), (26, mod(ready, hip=(0.14, 0, -0.22), hips=(6, -40, 0))), (38, ready)),
         "utilt": cue(38, (0, ready), (4, swat_load), (6, swat_front), (9, swat_top), (12, swat_back), (17, swat_end), (22, mod(ready, hip=(-0.02, 0, -0.30), hips=(4, -34, 0), hand_R=(-0.62, 0.86, -0.12), aim_R=1, arm_R=1.12)), (28, mod(ready, hip=(0, 0, -0.26))), (38, ready)),

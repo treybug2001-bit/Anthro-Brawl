@@ -9,6 +9,8 @@ const GOOD := Color(0.45, 1.0, 0.55)
 const HOT := Color(1.0, 0.45, 0.35)
 const FighterView := preload("res://view/fighter_view.gd")
 const Icons := preload("res://view/icons.gd")
+const Style := preload("res://view/style.gd")
+const Steam := preload("res://view/steam.gd")
 
 var main
 var show_state := true
@@ -251,6 +253,7 @@ func _draw_percents() -> void:
 		_on.draw_rect(Rect2(x - 75, size.y - 96, 150, 54), Color(0.04, 0.05, 0.09, 0.78))
 		_text(Vector2(x - 64, size.y - 78), all[i].character.name, DIM, 13)
 		_draw_needles(Vector2(x + 58, size.y - 61), all[i].special.needles)
+		Style.gauge(_on, Vector2(x + 60, size.y - 66), Steam.share_wound(all[i]), main.world.frame)
 		_text(Vector2(x - 64, size.y - 50), "%.1f%%" % p, Color(1.0, 1.0 - hot * 0.75, 1.0 - hot * 0.85), 26)
 		# The shield, as a bar that runs down.
 		var left: float = clampf(all[i].shield_hp / main.data.common.shield_max, 0.0, 1.0)

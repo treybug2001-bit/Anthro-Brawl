@@ -136,6 +136,29 @@ func test_attacks_and_blows_show() -> void:
 		check("...but it does hurt, and passes", jab.first in HURTS and _views[1].face.mood in ["focus", "wince"], [jab.first, _views[1].face.mood])
 
 
+func test_joy() -> void:
+	for id in CAST:
+		shown(id)
+		g.percent = 90.0
+		for i in 12:
+			show_frame()
+		show_frame(Pad.make(1, 0, A))
+		var moods := {}
+		for i in 170:
+			show_frame()
+			moods[_views[0].face.mood] = true
+		check("%s enjoys sending somebody flying" % id, moods.has("grin"), moods.keys())
+		check("...for a while", _views[0].face.mood == "focus", _views[0].face.mood)
+	shown("flak", 90.0)
+	f.pose.restless = true
+	var seen_ := {}
+	for i in int(w.data.animations.wait.after) + 100:
+		show_frame()
+		if f.pose.clip == "antic":
+			seen_[_views[0].face.mood] = true
+	check("a gesture has a face of its own", seen_.has("grin") and seen_.has("guard"), seen_.keys())
+
+
 func test_other_feelings() -> void:
 	shown("flak", 60.0)
 	g.percent = 140.0

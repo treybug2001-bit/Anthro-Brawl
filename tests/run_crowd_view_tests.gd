@@ -344,10 +344,11 @@ func _on_screen() -> void:
 		for i in 900:
 			await frames(1)
 			var view: Rect2 = main.camera_rig.view(main._aspect())
-			for f in main.world.fighters:
-				if not f.info().get("out_of_play", false) and not view.grow(1.0).has_point(Vector2(f.x, f.y + 8.0)):
-					lost.append([main.world.frame, f.index, f.x, f.y, view])
 			var b: Dictionary = main.world.blast
+			for f in main.world.fighters:
+				# Whoever goes out over the top has his head past the line before the rest of him.
+				if not f.info().get("out_of_play", false) and not view.grow(1.0).has_point(Vector2(f.x, minf(f.y + 8.0, b.top))):
+					lost.append([main.world.frame, f.index, f.x, f.y, view])
 			if view.position.x < b.left - 0.5 or view.end.x > b.right + 0.5 or view.position.y < b.bottom - 0.5 or view.end.y > b.top + 0.5:
 				lost.append(["past the line", main.world.frame, view])
 		check("...the camera has all %d in the picture, and never shows what is past the blast lines" % count, lost.is_empty(), lost.slice(0, 3))

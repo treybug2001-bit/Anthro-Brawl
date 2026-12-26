@@ -385,18 +385,24 @@ func _land_hit(hit: Dictionary) -> void:
 	var pull: Dictionary = {} if far else attacker.special.hook(victim)
 	if not pull.is_empty():
 		kb = pull.knockback
+	elif box.has("draw"):
+		kb = box.draw.knockback
 	if crouched:
 		kb *= c.crouch_knockback_mult
-	if pull.is_empty():
+	if pull.is_empty() and not box.has("draw"):
 		kb *= launch_rate
 	var angle := Combat.launch_angle(box.angle, kb, victim.grounded, c)
 	var side := _side_of(hit)
 	if not pull.is_empty():
-		pull = {"to": attacker.special.pull_to(victim, pull), "frames": int(pull.frames), "steer": pull.steer, "hop": pull.hop, "facing": -side}
+		pull = {"to": attacker.special.pull_to(victim, pull), "frames": int(pull.frames), "steer": pull.steer, "hop": pull.hop}
+	elif box.has("draw"):
+		pull = attacker.special.draw_to(victim, box.draw)
+	if not pull.is_empty():
+		pull.facing = -side
 		var way: Vector2 = pull.to - Vector2(victim.x, victim.y)
 		side = -side if way.x * side < 0.0 else side
 		angle = rad_to_deg(Vector2(absf(way.x), way.y).angle())
-	if pull.is_empty() and kb < victim.armor():
+	if (pull.is_empty() or pull.has("drawn")) and kb < victim.armor():
 		# It hurts, and both freeze, but he goes on with what he was doing.
 		victim.hitlag = maxi(victim.hitlag, freeze)
 		events.append({"type": "armor", "x": hit.spot.x, "y": hit.spot.y, "damage": hit.damage, "victim": victim.index})
