@@ -128,6 +128,9 @@ func test_swinging_parts_exist() -> void:
 		if id == "flak":
 			for bone in ["palm.L", "palm.R", "fist.L", "fist.R", "gun.R"]:
 				check("Flak has %s" % bone, skeleton.find_bone(bone) >= 0)
+		if id == "bruno":
+			for bone in ["palm.L", "palm.R", "fist.L", "fist.R", "grip.L", "grip.R", "bat.R", "chair.R", "hammer.R"]:
+				check("Bruno has %s" % bone, skeleton.find_bone(bone) >= 0)
 		model.free()
 	for i in FighterView.CLOTH.size():
 		check("somebody has %s to swing" % FighterView.CLOTH[i][0], found.has(i))

@@ -12,6 +12,9 @@ const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
 	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash"}
 
+## A blow with one of these sounds like what it is.
+const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"}
+
 var main
 var _streams := {}
 var _voices: Array = []
@@ -154,7 +157,11 @@ func _hear_hit(e: Dictionary) -> void:
 	var sword: bool = by != null and by.character.has("blade") and not e.move.ends_with("throw")
 	if e.electric:
 		_hear("hit_electric")
-	if sword:
+	var weapon: Dictionary = by.character.moves.get(e.move, {}).get("weapon", {}) if by != null else {}
+	if not weapon.is_empty():
+		# Where the thing itself did not meet them, it was still as heavy.
+		_hear(WEAPONS[weapon.is], clampf(e.damage * 0.3 - 5.0, -4.0, 1.0))
+	elif sword:
 		_hear("hit_tip" if e.sweet else "hit_slash", clampf(e.damage * 0.35 - 4.0, -4.0, 1.5))
 	else:
 		_hear("hit_light" if e.damage < 7.0 else "hit_medium" if e.damage < 13.0 else "hit_heavy", 0.0, 1.12 - minf(e.damage, 24.0) * 0.008)

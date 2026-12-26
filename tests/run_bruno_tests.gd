@@ -78,6 +78,61 @@ func test_hands_above_the_floor() -> void:
 		check("%s keeps his hands above the floor" % id, least > 0.4, least)
 
 
+# --- A bat, a steel chair and a sledgehammer ---
+
+const TOOLS := {"usmash": ["bat", "bat_mid"], "fsmash": ["chair", "chair_mid"], "dsmash": ["hammer", "haft"]}
+
+
+func test_tools_do_the_hitting() -> void:
+	for id in TOOLS:
+		var m: Dictionary = f.character.moves[id]
+		var on_it: Array = m.hitboxes.filter(func(b): return b.at == TOOLS[id][0])
+		check("%s hits with the %s" % [id, m.weapon.is], not on_it.is_empty() and m.weapon.is == TOOLS[id][0])
+		check("...hardest with the end of it", on_it[0].damage == m.hitboxes.map(func(b): return b.damage).max(), on_it[0].damage)
+		check("...which is out before it hits and away before he is free", m.weapon.out < m.charge_frame and m.weapon.away > m.hitboxes.map(func(b): return b.active[1]).max() and m.weapon.away <= m.iasa, m.weapon)
+		var low := INF
+		var feet := INF
+		for i in range(m.weapon.out, m.weapon.away):
+			low = minf(low, minf(pose_at(id, i, TOOLS[id][0]).y, pose_at(id, i, TOOLS[id][1]).y))
+			for part in ["toe.L", "toe.R", "ankle.L", "ankle.R"]:
+				feet = minf(feet, pose_at(id, i, part).y)
+		check("...and never goes through the floor", low > 0.4, low)
+		check("...nor do his feet", feet > 0.4, feet)
+
+
+func test_hammer_and_bat_reach_both_sides() -> void:
+	for id in ["dsmash", "usmash"]:
+		for target in CAST:
+			for side in [1.0, -1.0]:
+				versus(11.0 * side, target)
+				# Behind him the bat is over his head, for somebody in the air.
+				if id == "usmash" and side < 0.0:
+					g._leave_ground()
+					g._set_state("fall", 0)
+					g.y = 17.0
+					g.a = g.a.duplicate()
+					g.a.gravity = 0.0
+				f._chosen_move = id
+				f._chosen_facing = 1
+				f.change_state("attack")
+				for i in 40:
+					both(null, null)
+				check("%s hits %s %s him" % [id, target, "in front of" if side > 0.0 else "behind"], g.percent > 10.0, g.percent)
+
+
+## Somebody hit in the first turn is gone before the second. Nobody is hit twice by one swing.
+func test_hammer_hits_once() -> void:
+	for target in CAST:
+		for gap in [-14.0, -8.0, 8.0, 14.0]:
+			versus(gap, target)
+			f._chosen_move = "dsmash"
+			f._chosen_facing = 1
+			f.change_state("attack")
+			for i in 60:
+				both(null, null)
+			check("one hammer blow for %s at %d" % [target, gap], g.percent <= 17.0, g.percent)
+
+
 # --- Armor ---
 
 ## Hits him on this frame of the move with this much knockback, and gives back what happened.

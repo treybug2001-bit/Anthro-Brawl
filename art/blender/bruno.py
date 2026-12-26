@@ -1,4 +1,6 @@
 """Bruno: a bull of a man, or the other way round. Masked wrestler and champion of the ring. The heavy grappler."""
+import sys
+import props
 from parts import *
 from rig import Rig
 
@@ -11,6 +13,9 @@ BOOT, BOOT_D, SOLE, LACE = hexc("#efe6d2"), hexc("#a99b82"), hexc("#2a2426"), he
 PAD, PAD_E = hexc("#26262e"), hexc("#565966")
 STRAP, GOLD, GEM = hexc("#2b1d18"), hexc("#e6b340"), hexc("#c22a35")
 TAPE, TAPE_D, DIRT = hexc("#ebe3d2"), hexc("#a79a82"), hexc("#8a6a4c")
+# What he hits people with (props.py).
+WOOD, WOOD_D, HAFT = hexc("#d9a765"), hexc("#7d4d24"), hexc("#b98a55")
+STEEL, STEEL_L, RUST = hexc("#5f6670"), hexc("#b4bac2"), hexc("#7a4427")
 # Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
 THREAD, STRAP_T, BOOT_T, RUB = hexc("#7fd0d2"), hexc("#a87f55"), hexc("#b8a682"), hexc("#c7b797")
 
@@ -18,11 +23,45 @@ M = dict(hip=0.70, waist=0.84, chest=1.06, neck=1.36, head=1.46, top=1.94, sh_w=
          upper=0.295, fore=0.285, hand=0.185, hip_w=0.152, knee=0.405, ankle=0.14, foot=0.21, skull=(0.07, 1.63), snout=(0.31, 1.54), lying=0.30)
 BIG_HEAD = enlarge((0.02, 0, 1.44), 1.10, 1.30, 1.42)
 HAND = 1.78
+# The fist that holds something: its size, and the angle between the forearm and what it holds while the wrist is straight.
+GRIP, LEAN = 1.46, math.radians(62)
+TOOLS = ("bat", "chair", "hammer")
+
+
+def grip_at(r, side):
+    """The middle of a fist closed round a handle, at rest, and three directions: along the handle past his thumb, out over the knuckles, and out of the palm."""
+    w, d, e, n = arm_frame(r, side)
+    return w + d * 0.158 + n * 0.066, d * math.cos(LEAN) + e * math.sin(LEAN), d * math.sin(LEAN) - e * math.cos(LEAN), n
 
 
 def equip(r):
-    """The front of his horns, where the game hangs the hitboxes of his headbutts."""
+    """The front of his horns, where the game hangs the hitboxes of his headbutts, and everything about his tools: how his fists
+    hold them, and the places on them that hit."""
+    r.grip = {s: grip_at(r, s) for s in "LR"}
+    hold, h, x, n = r.grip["R"]
+    # A tool lies in the right fist: its length along h, the way it strikes along the palm.
+    r.tool_rest = np.stack([h, np.cross(n, h), n], axis=1)
+    r.tools = [(name + ".R", props.GRIPS[name]) for name in TOOLS]
+    r.lay = lambda name, p: hold + (np.asarray(p) - v(*props.GRIPS[name][0], 0)) @ r.tool_rest.T
     r.extra = {"horns": ("head", BIG_HEAD(v(0.115, 0, 1.900)))}
+    r.extra.update({point: (name + ".R", r.lay(name, v(far, 0, 0))) for point, (name, far) in props.POINTS.items()})
+
+
+def tool_hand(r, side):
+    """A fist closed round a handle: palm behind it, four fingers wrapped round it side by side, and the thumb laid over them.
+    Everything is placed on the handle itself, so nothing can stand off it or cut through it."""
+    w, d, e, _ = arm_frame(r, side)
+    hold, h, x, n = grip_at(r, side)
+    at = lambda a, b, c: hold + (x * a + n * b + h * c) * GRIP
+    rows = (-0.066, -0.0222, 0.0222, 0.066)
+    palm = add(0.022 * GRIP, *[cap(at(-0.036, -0.045, c), at(0.006, -0.045, c), 0.028 * GRIP) for c in rows])
+    palm = add(0.030 * GRIP, palm, path([w - d * 0.02, w + d * 0.045, at(-0.010, -0.044, 0.0)], [0.074, 0.072, 0.066]))
+    fingers = []
+    for i, c in enumerate(rows):
+        t = (0.92, 1.0, 1.04, 1.0)[i]
+        fingers.append(path([at(0.004, -0.048, c), at(0.036, -0.046, c), at(0.055 * t, -0.012, c), at(0.046 * t, 0.030, c), at(0.010, 0.047, c), at(-0.026, 0.035, c)], [q * GRIP for q in (0.0240, 0.0255, 0.0240, 0.0230, 0.0220, 0.0200)]))
+    thumb = path([at(-0.040, -0.030, 0.042), at(-0.054, 0.012, 0.076), at(-0.026, 0.060, 0.074), at(0.020, 0.071, 0.052)], [q * GRIP for q in (0.030, 0.027, 0.0245, 0.0215)])
+    return add(0.006, add(0.012, palm, add(0.002, *fingers)), thumb)
 
 
 def make():
@@ -32,13 +71,18 @@ def make():
     for s, k in SIDES:
         r.bone("ear." + s, BIG_HEAD(v(0.005, 0.150 * k, 1.665)), BIG_HEAD(v(-0.045, 0.300 * k, 1.625)), "head")
         # Two shapes for each hand: open to grab and to slap, and clenched.
-        for n in ("palm.", "fist."):
+        for n in ("palm.", "fist.", "grip."):
             r.bone(n + s, r.head["hand." + s], r.tail["hand." + s], "hand." + s)
+    hold, h, _, _ = grip_at(r, "R")
+    for n in TOOLS:
+        r.bone(n + ".R", hold, hold + h * 0.2, "hand.R")
     r.build()
+    equip(r)
     COAT = fur((-0.12, 0, -1), (-1, 0, -0.25), 78.0, 25.0, 0.55, 0.75)
     mats = {
         "fur": stuff("Fur", COAT), "mane": stuff("Mane", fleece(38.0, 1.5)), "mask": stuff("Mask", cloth(0.0105, 0.7, 0.7, 0.08, True)), "cloth": stuff("Cloth", cloth(0.0120, 0.6, 0.8, 0.08)),
         "tape": stuff("Tape", cloth(0.0110, 1.0, 0.8)), "leather": stuff("Leather", leather(60.0, 0.9, RUB, 0.45, 0.8)), "pad": stuff("Pad", leather(85.0, 0.6, PAD_E, 0.6, 0.5)),
+        "wood": stuff("Wood", plain(0.8)), "steel": stuff("Steel", metal(1.25, 1.0, 0.45), 0.5, 0.45),
         "gold": stuff("Gold", metal(1.3, 0.8, 0.45), 0.6, 0.4), "horn": stuff("Horn", horn((0.2, 0, 1))), "hide": stuff("Hide", hide(95.0)), "eye": stuff("Eye"), "tooth": stuff("Tooth", plain(0.6)), "nose": stuff("Nose", hide(105.0)),
     }
     shade = lambda c, p, n, d=0.6: mix(np.tile(c, (len(p), 1)), c * d, ramp(-n[:, 2], 0.0, 0.9))
@@ -301,8 +345,7 @@ def make():
             # Tape round the palm, dark nails, and wrinkles over the knuckles.
             c = mix(c, mix(np.tile(TAPE, (len(p), 1)), TAPE_D, ramp(np.sin(t * 330 + b_ * 40), 0.4, 1.0) * 0.6), ramp(0.054 - t, 0, 0.003) * ramp(t, -0.010, 0.0))
             return c, 0.0012 * np.sin(t * 420) * ramp(-n @ gn, 0.3, 0.6) * (t > 0.06) * (t < 0.12)
-        for shape, kind in (("palm.", {"spread": True}), ("fist.", {"fist": True})):
-            f = hand(r, s, HAND, **kind)
+        for shape, f in (("palm.", hand(r, s, HAND, spread=True)), ("fist.", hand(r, s, HAND, fist=True)), ("grip.", tool_hand(r, s))):
             r.attach(mesh("Hand" + shape[:-1] + s, f, w + v(-0.27, -0.14 if k > 0 else -0.42, -0.42), w + v(0.36, 0.42 if k > 0 else 0.14, 0.14), 0.0086, hand_color), shape + s, mats["fur"])
         nails = []
         for i, b_ in enumerate((-0.054, -0.018, 0.018, 0.054)):
@@ -485,6 +528,13 @@ def make():
     for s, k in SIDES:
         for i, at_ in enumerate((0.88, 1.62)):
             plate("BeltSide%d%s" % (i, s), at_ * k, 0.056, 0.054, 0.031, side_color(at_ * k, 0.056, 0.054), 0.0072)
+
+    # --- A bat, a chair and a sledgehammer ---
+    for n, kinds in (("bat", ("wood",)), ("chair", ("steel",)), ("hammer", ("wood", "steel"))):
+        for o, mat in zip(getattr(props, n)(sys.modules[__name__]), kinds):
+            # Painted as they lie in props.py, then put into his fist.
+            r.attach(move(o, lambda p, n=n: r.lay(n, p)), n + ".R", mats[mat])
+            skin.PARTS[o["paint"]]["dense"] = 0.85
 
     # --- Tail with a tuft ---
     pts = curved([r.head["tail1"] + v(0.05, 0, 0.0), r.head["tail2"], r.head["tail3"], r.tail["tail3"]])

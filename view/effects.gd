@@ -33,6 +33,8 @@ var _gales: Array = []
 var _eagles := {}
 ## {fighter index: which of his states was the last shine to flash}
 var _shone := {}
+## {fighter index: [which of his states it was, how many times something came or went]}, for moves with a "weapon".
+var _pulled := {}
 ## {fighter index: [nodes]}, circling the heads of dizzy fighters.
 var _dizzy := {}
 ## The hovering pads that bring fighters back in a match: {fighter index: {node, away}}
@@ -241,6 +243,8 @@ func tick() -> void:
 		if f.move_id == "shine" and f.state_frame in [1, 2, 3, 4, 5, 6] and f.pose.updated == main.world.frame and _shone.get(f.index, -1) != f.state_count:
 			_shone[f.index] = f.state_count
 			_spawn("shine", Vector2(f.x, f.y + 7.0), f.move.hitboxes[0].radius + 1.0, 9)
+		if f.move.has("weapon"):
+			_conjure(f)
 	_circle_stars()
 	_burn_around()
 	_blow()
@@ -369,6 +373,20 @@ func _burn_around() -> void:
 		if index >= main.world.fighters.size() or _burners[index].heat <= 0.0:
 			_burners[index].queue_free()
 			_burners.erase(index)
+
+
+## What he hits with comes out of nowhere in a small cloud, and leaves the same way.
+func _conjure(f) -> void:
+	var seen: Array = _pulled.get(f.index, [-1, 0])
+	if seen[0] != f.state_count:
+		seen = [f.state_count, 0]
+	var due := int(f.state_frame >= f.move.weapon.out) + int(f.state_frame >= f.move.weapon.away)
+	if due > seen[1]:
+		# Chalk off his hands.
+		var hands: Vector2 = (f.pose.point("hand.L") + f.pose.point("hand.R")) / 2.0
+		_puff(Vector2(f.x + hands.x * f.facing, f.y + hands.y), 4.0, 14, 0.4, -0.75)
+		_puffs[-1].tint(Color("8f8778"), Color("d6cebd"), Color("fffaf0"))
+	_pulled[f.index] = [seen[0], maxi(due, seen[1])]
 
 
 func _puff(at: Vector2, radius: float, life: int, flash: float, depth: float) -> void:

@@ -36,7 +36,8 @@ var _legs: Array = []
 ## Bones that grow and shrink with a stretched limb, all that ever change size, and the hand that must not.
 var _sizes: Array = []
 var _sized: Array = []
-## Open hands, fists and a pistol trade places by growing and shrinking to nothing.
+## Open hands, fists and whatever they hold trade places by growing and shrinking to nothing.
+const TRADES := ["palm", "fist", "grip", "gun", "bat", "chair", "hammer"]
 var _shapes: Array = []
 var _steady := -1
 
@@ -121,9 +122,12 @@ func _init(of: Skeleton3D, library: AnimationLibrary) -> void:
 			if _clips[clip].sizes.has(_bones[k]):
 				_sized.append(k)
 				break
-		if _names[k].begins_with("palm") or _names[k].begins_with("fist") or _names[k].begins_with("gun"):
+		if _names[k].get_basename() in TRADES:
 			_shapes.append(k)
-	if _sized.has(_names.find("hand.R")):
+	# A sword hand is always the same size. Hands that only hold something now and then change with the clip.
+	if _sized.has(_names.find("hand.L")):
+		_sizes.append_array([_names.find("hand.L"), _names.find("hand.R")])
+	elif _sized.has(_names.find("hand.R")):
 		_steady = _names.find("hand.R")
 	_now.assign(_rest)
 	_was.assign(_rest)

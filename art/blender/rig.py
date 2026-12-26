@@ -272,6 +272,11 @@ STAND = {
     # swing_twist rolls the fist round the arm, so that a backhand cut leads with the other edge: 0 thumb toward 90, 180 knuckles toward 90.
     "both": 0, "both_at": -0.06,    # 1 puts the left hand on the sword too, this far up from the right one, in tens of game units. That arm stretches as it must
     "swing": 0, "swing_at": 0, "swing_roll": 0, "swing_pitch": 0, "swing_yaw": 0, "swing_follow": 1, "swing_reach": 1, "swing_bank": 0, "swing_tilt": 1, "swing_twist": 0,
+    # Something held in both fists (props.py). It leads, and the arms follow it: tool 1 takes both of them over. tool_is is its place in rig.tools, tool_size 1 shows it.
+    # Hands and tool each have their place on a circle round the shoulders, in degrees: 0 down, 90 ahead, 180 up, 270 behind. tool_on is where the hands are,
+    # tool_reach arm lengths away, and tool_point is where it points. tool_lean tips the circle until 0 points out to his right: 90 is flat. tool_yaw turns it left,
+    # and with tool_follow it turns with his hips. tool_roll rolls it round its own length. tool_off moves the hands: forward, left, up.
+    "tool": 0, "tool_is": 0, "tool_size": 0, "tool_on": 90, "tool_point": 90, "tool_reach": 1, "tool_lean": 0, "tool_yaw": 0, "tool_follow": 0, "tool_roll": 0, "tool_off": (0, 0, 0),
 }
 
 
@@ -280,6 +285,58 @@ def swing_frame(s):
     follow, tip = float(s["swing_follow"]), math.radians(s["swing_roll"])
     f = rot(s["swing_bank"], 0, 0) @ rot(0, s["tilt"] * follow * s["swing_tilt"], 0) @ rot(0, 0, s["hips"][1] * follow + s["swing_yaw"]) @ rot(0, s["swing_pitch"], 0)
     return f @ v(1, 0, 0), f @ v(0, -math.sin(tip), math.cos(tip))
+
+
+def turn_about(axis, degrees):
+    return np.array(Matrix.Rotation(math.radians(degrees), 3, Vector(np.asarray(axis).tolist())))
+
+
+def twist_of(r, axis):
+    """How far this rotation turns about the axis, in degrees."""
+    q = Matrix(r.tolist()).to_quaternion()
+    return math.degrees(2 * math.atan2(q.x * axis[0] + q.y * axis[1] + q.z * axis[2], q.w))
+
+
+def tool_frame(rig, s, shoulders):
+    """Where the middle of a tool's grip is, its axes (along it, across it, the way it strikes), and which way 90 degrees more is."""
+    arm, tip = rig.m["upper"] + rig.m["fore"], math.radians(s["tool_lean"])
+    f = rot(0, 0, s["hips"][1] * s["tool_follow"] + s["tool_yaw"])
+    down, ahead = f @ v(0, -math.sin(tip), -math.cos(tip)), f @ v(1, 0, 0)
+    way = lambda d: down * math.cos(math.radians(d)) + ahead * math.sin(math.radians(d))
+    along, strikes = way(s["tool_point"]), way(s["tool_point"] + 90)
+    r = turn_about(along, s["tool_roll"])
+    return shoulders + way(s["tool_on"]) * s["tool_reach"] * arm + f @ v(*s["tool_off"]) * arm, np.stack([along, r @ np.cross(strikes, along), r @ strikes], axis=1), strikes
+
+
+def close_round(rig, side, tool, on, middle, fore, shoulder, pole, size):
+    """An arm whose fist holds the tool at its place. The wrist stays as straight as it can, and the arm grows if it has to.
+    Returns the target of the wrist, the turn of the hand, and the size of the arm."""
+    m, H, arm = rig.m, rig.head, rig.m["upper"] + rig.m["fore"]
+    grip, h, x, n = rig.grip[side]
+    at = middle + tool[:, 0] * fore[0] + tool[:, 1] * fore[1]
+    along, handed = tool[:, 0], np.sign(n @ np.cross(h, x))
+    wrist, size = at, float(size)
+    for _ in range(6):
+        size_now = max(size, min(1.75, float(np.linalg.norm(wrist - shoulder)) / arm * 1.01))
+        elbow, end = solve_joint(shoulder, wrist, m["upper"] * size_now, m["fore"] * size_now, pole)
+        f = (end - elbow) / np.linalg.norm(end - elbow)
+        # The knuckles face where the forearm points. In line with it they face down from the thumb, as in any fist round a handle.
+        f = f - on * 0.22
+        f = f - along * (along @ f)
+        f = f / np.linalg.norm(f)
+        turn = np.stack([along, f, handed * np.cross(along, f)], axis=1) @ np.stack([h, x, n], axis=1).T
+        wrist = at - turn @ (grip - H["hand." + side])
+    return wrist, turn, size_now
+
+
+def held(rig, pose):
+    """How far the hands are shut round a tool, 0 to 1. Such hands do not grow with their arms, or they would let go."""
+    return min(1.0, max(0.0, float(pose.get("tool") or 0))) if getattr(rig, "tools", None) else 0.0
+
+
+def hand_size(rig, pose, size, side):
+    """The size of a hand in the world, whatever its arm does."""
+    return 1 + (size["arm." + side] - 1) * (1 - held(rig, pose))
 
 
 def pose_bones(rig, pose):
@@ -313,6 +370,10 @@ def pose_bones(rig, pose):
     D["neck"] = D["chest"] @ half(D["chest"].T @ look)
     fk("head", look)
     ahead, top = swing_frame(s)
+    grasp = held(rig, s)
+    if grasp:
+        middle, tool, on = tool_frame(rig, s, P["chest"] + D["chest"] @ ((H["upper_arm.L"] + H["upper_arm.R"]) / 2 - H["chest"]))
+        fists = rig.tools[int(round(s["tool_is"]))][1]
     # A left hand that joins in has to know where the sword is.
     for side, k in SIDES if not s["both"] else SIDES[::-1]:
         f = v(1, k, 1)
@@ -324,6 +385,8 @@ def pose_bones(rig, pose):
         at = math.radians(s["swing_at"])
         arc = (ahead * math.cos(at) + top * math.sin(at)) * s["swing_reach"]
         lift = max(0.0, goal[2] * (1 - swung) + arc[2] * swung + 0.2) * 22
+        if grasp:
+            lift += (max(0.0, min(1.2, (middle - P["shoulder." + side])[2] / arm) + 0.2) * 22 - lift) * grasp
         D["shoulder." + side] = D["chest"] @ rot(lift * k, 0, 0)
         P[up] = P["shoulder." + side] + D["shoulder." + side] @ (H[up] - H["shoulder." + side])
         # A punch aims at the world, whichever way the chest has turned.
@@ -338,7 +401,12 @@ def pose_bones(rig, pose):
             hilt = hilt - reach / np.linalg.norm(reach) * 0.5 * m["hand"]
             target = target + (hilt - target) * float(s["both"])
             size["arm.L"] = max(size["arm.L"], min(1.6, float(np.linalg.norm(target - P[up])) / arm * 1.01))
-        mid, end = solve_joint(P[up], target, m["upper"] * size["arm." + side], m["fore"] * size["arm." + side], D["chest"] @ (v(*s["pole." + side]) * f))
+        pole = D["chest"] @ (v(*s["pole." + side]) * f)
+        if grasp:
+            wrist, shut, grown = close_round(rig, side, tool, on, middle, fists[0 if side == "R" else 1], P[up], pole, s["arm." + side])
+            target = target + (wrist - target) * grasp
+            size["arm." + side] += (grown - size["arm." + side]) * grasp
+        mid, end = solve_joint(P[up], target, m["upper"] * size["arm." + side], m["fore"] * size["arm." + side], pole)
         D[up] = between(D["chest"] @ rig.dir(up), mid - P[up]) @ D["chest"]
         P[fo] = mid
         D[fo] = between(D[up] @ rig.dir(fo), end - mid) @ D[up]
@@ -356,13 +424,23 @@ def pose_bones(rig, pose):
             if much > 0.01:
                 D[ha] = mix_rot(D[ha], between(D[ha] @ rig.dir(ha), point / np.linalg.norm(point)) @ D[ha], much)
             D[ha] = roll_to(D[ha], rig.dir(ha), v(*s["thumb." + side]) * f)
+            if grasp:
+                D[ha] = mix_rot(D[ha], shut, grasp)
+                # The forearm turns half the way with the hand, as its two bones do.
+                D[fo] = D[fo] @ turn_about(rig.dir(fo), twist_of(D[fo].T @ D[ha], rig.dir(fo)) * 0.5 * grasp)
         th, sh, ft = "thigh." + side, "shin." + side, "foot." + side
         P[th] = P["hips"] + D["hips"] @ (H[th] - H["hips"])
         off = v(*s["foot." + side]) * f * leg
         # Feet are placed on the ground, or carried by the hips, or somewhere between.
         carried = float(s.get("carry." + side, s.get("feet_follow")) or 0)
         yaw = mix_rot(rot(0, 0, s["hips"][1]), D["hips"], carried)
-        target = (1 - carried) * (H[ft] + off) + carried * (P["hips"] + D["hips"] @ (H[ft] - H["hips"] + off))
+        standing = H[ft] + off
+        if s.get("feet_turn"):
+            # He steps round with his hips and his soles stay on the floor, however far he leans.
+            about = v(1, 1, 0) * P["hips"]
+            turned = (s["hips"][1] + 180) % 360 - 180
+            standing = about + rot(0, 0, turned * s["feet_turn"]) @ (standing - v(1, 1, 0) * H["hips"])
+        target = (1 - carried) * standing + carried * (P["hips"] + D["hips"] @ (H[ft] - H["hips"] + off))
         l1 = np.linalg.norm(H[sh] - H[th]) * size["leg." + side]
         l2 = np.linalg.norm(H[ft] - H[sh]) * size["leg." + side]
         mid, end = solve_joint(P[th], target, l1, l2, yaw @ (v(*s["knee." + side]) * f))
@@ -371,6 +449,10 @@ def pose_bones(rig, pose):
         D[sh] = between(D[th] @ rig.dir(sh), end - mid) @ D[th]
         P[ft] = end
         D[ft] = yaw @ rot(0, s["toe." + side], 0)
+    for name, places in getattr(rig, "tools", None) or ():
+        # Every tool sits in the right fist, the one in use the way it was asked to point.
+        P[name] = P["hand.R"] + D["hand.R"] @ (H[name] - H["hand.R"]) * hand_size(rig, s, size, "R")
+        D[name] = mix_rot(D["hand.R"], tool @ rig.tool_rest.T, grasp) if grasp else D["hand.R"]
     for n in rig.order:
         if n in D:
             continue
@@ -408,10 +490,19 @@ def key_pose(rig, frame, pose):
             # The arm may stretch, but the sword and the hand that holds it never change size.
             pb.scale = [1 / size["arm.R"]] * 3
             pb.keyframe_insert("scale", frame=frame)
-        if n[:-2] in ("palm", "fist", "gun"):
+        tools = [q for q, _ in getattr(rig, "tools", None) or ()]
+        if tools and n[:-2] == "hand":
+            pb.scale = [hand_size(rig, pose, size, n[-1]) / size["arm" + n[-2:]]] * 3
+            pb.keyframe_insert("scale", frame=frame)
+        shown = float(pose.get("tool_size") or 0) if tools else 0.0
+        if n in tools:
+            pb.scale = [max(0.001, shown if tools.index(n) == int(round(pose.get("tool_is") or 0)) else 0.0)] * 3
+            pb.keyframe_insert("scale", frame=frame)
+        elif n[:-2] in ("palm", "fist", "gun", "grip"):
             # Shapes that swap places: the one in use is full size, the others are too small to see.
-            much = float(pose.get("gun" if n[0] == "g" else "fist" + n[-2:]) or 0)
-            pb.scale = [1.0 if (much >= 0.5) != (n[0] == "p") else 0.001] * 3
+            much = float(pose.get("gun" if n[:3] == "gun" else "fist" + n[-2:]) or 0)
+            use = shown >= 0.3 if n[:4] == "grip" else ((much >= 0.5) != (n[0] == "p")) and not (shown >= 0.3 and n[:3] != "gun")
+            pb.scale = [1.0 if use else 0.001] * 3
             pb.keyframe_insert("scale", frame=frame)
         if n == "hips":
             pb.location = Vector(R.T @ (P["hips"] - rig.head["hips"]))
@@ -496,6 +587,8 @@ def pose_points(rig, pose):
     simulation hangs hurtboxes and hitboxes on these."""
     D, P, size = pose_bones(rig, pose)
     at = lambda bone, rest, k=1: P[bone] + D[bone] @ (rest - rig.head[bone]) * k
+    if getattr(rig, "tools", None):
+        size = {**size, **{"arm." + side: hand_size(rig, pose, size, side) for side in "LR"}}
     if getattr(rig, "armed", False):
         size = {**size, "arm.R": 1.0}  # what the hand does to itself in key_pose()
     out = {n: at("head", v(rig.m[n][0], 0, rig.m[n][1])) for n in ("skull", "snout")}

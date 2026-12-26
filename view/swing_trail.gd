@@ -6,7 +6,14 @@ extends MeshInstance3D
 const KEEP := 7
 const SMOOTH := 4
 ## The inner edge of the ribbon follows the next joint up the limb, or the middle of a blade.
-const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand", "horns": "skull"}
+const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand", "horns": "skull", "bat": "", "chair": "", "hammer": ""}
+## Bruno's tools go round him, so their ribbons have depth and hang on what is drawn. The bone that holds each, and the outer and inner edge
+## in that bone's own space (POINTS in art/blender/props.py, seen from the fist).
+const WEAPONS := {
+	"bat": ["bat.R", Vector3(0, 0.668, 0), Vector3(0, 0.288, 0)],
+	"chair": ["chair.R", Vector3(0.088, 0.68, -0.234), Vector3(0.088, 0.24, -0.234)],
+	"hammer": ["hammer.R", Vector3(0, 0.766, 0), Vector3(0, 0.326, 0)],
+}
 ## A sword cuts a dark purple swath that gets lighter toward the point. Across the ribbon, from hilt to point: [place, colour].
 const SWORD := [[0.0, Color(0.10, 0.0, 0.26, 0.0)], [0.22, Color(0.12, 0.0, 0.32, 0.90)], [0.66, Color(0.20, 0.0, 0.48, 0.96)], [0.90, Color(0.50, 0.20, 0.88, 0.97)], [1.0, Color(0.88, 0.72, 1.0, 1.0)]]
 ## Three claws leave three bright scratches with a haze between them, in a pinker violet than the sword.
@@ -16,7 +23,8 @@ const CLAWS := [[0.0, Color(0.72, 0.04, 0.80, 0.0)], [0.08, Color(0.86, 0.10, 0.
 
 var main
 var fighter
-## {limb point: [{tip, root}]}, newest first.
+var bones: Skeleton3D
+## {limb point: [{tip, root}]} in the 3D world, newest first.
 var _paths := {}
 var _mesh := ImmediateMesh.new()
 var _tint := Color.WHITE
@@ -53,10 +61,13 @@ func tick() -> void:
 	for limb in live:
 		if not _paths.has(limb):
 			_paths[limb] = []
+		if limb in WEAPONS:
+			_paths[limb].push_front({"tip": held(limb, 1), "root": held(limb, 2)})
+			continue
 		var root := _at(_joint(limb))
 		if limb == "tip":
 			root = root.lerp(_at("hand.R"), 0.6)
-		_paths[limb].push_front({"tip": _at(limb), "root": root})
+		_paths[limb].push_front({"tip": _world(_at(limb)), "root": _world(root)})
 	for limb in _paths.keys():
 		if not limb in live or _paths[limb].size() > fighter.move.get("trail_frames", KEEP):
 			_paths[limb].pop_back()
@@ -81,7 +92,7 @@ func _joint(limb: String) -> String:
 	return JOINT[limb.get_basename()] + ("." + side if side else "")
 
 
-## Limbs that are hitting now, or about to. A sword or claws hide the hand behind them.
+## Limbs that are hitting now, or about to. A sword, claws or a tool hide the hand behind them.
 func _swinging() -> Array:
 	var out := []
 	for box in fighter.move.get("hitboxes", []):
@@ -90,8 +101,9 @@ func _swinging() -> Array:
 			continue
 		if fighter.state_frame >= box.active[0] - 2 and fighter.state_frame <= box.active[1]:
 			out.append(limb)
-	if "tip" in out:
-		out = ["tip"]
+	for held_thing in ["tip"] + WEAPONS.keys():
+		if held_thing in out:
+			out = [held_thing]
 	for limb in out.duplicate():
 		if limb.get_basename() == "claw":
 			out.erase("hand." + limb.get_extension())
@@ -107,8 +119,15 @@ func _at(point: String) -> Vector2:
 	return Vector2(fighter.x + p.x * fighter.facing, fighter.y + p.y)
 
 
+## Where the outer (1) or inner (2) edge of a tool is right now, as it is drawn.
+func held(tool: String, edge: int) -> Vector3:
+	var bone := bones.find_bone(WEAPONS[tool][0])
+	return bones.global_transform * (bones.get_bone_global_pose(bone) * WEAPONS[tool][edge])
+
+
 func _draw_ribbons() -> void:
 	_mesh.clear_surfaces()
+	var unit: float = main.world_scale()
 	# A blow that was wound up leaves a broader mark.
 	var heavy := 0.0
 	if fighter.move.has("wound"):
@@ -119,7 +138,7 @@ func _draw_ribbons() -> void:
 			continue
 		var sword: bool = limb == "tip"
 		var claws: bool = limb.get_basename() == "claw"
-		var bands: Array = SWORD if sword else CLAWS if claws else [[0.0, Color(_tint, 0.0)], [1.0, Color(_tint, 0.55)]]
+		var bands: Array = SWORD if sword else CLAWS if claws else [[0.0, Color(_tint, 0.0)], [1.0, Color(_tint, 0.80 if limb in WEAPONS else 0.55)]]
 		var whole := minf(float(path.size()) / KEEP * 1.5, 1.0)
 		var steps := (path.size() - 1) * SMOOTH
 		var rows := []
@@ -130,7 +149,7 @@ func _draw_ribbons() -> void:
 			var root := _curve(path, "root", t)
 			var tip := _curve(path, "tip", t)
 			var along := (tip - root).normalized()
-			tip += along * (1.6 + 1.6 * heavy)
+			tip += along * (1.6 + 1.6 * heavy) * unit
 			rows.append([root, tip, fade * whole * _sweep(path, t, along)])
 		_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _paint if sword or claws else _glow)
 		for i in steps:
@@ -139,7 +158,7 @@ func _draw_ribbons() -> void:
 					var row: Array = rows[i + corner[0]]
 					var band: Array = bands[j + corner[1]]
 					_mesh.surface_set_color(Color(band[1], band[1].a * row[2]))
-					_mesh.surface_add_vertex(_world(row[0].lerp(row[1], band[0])))
+					_mesh.surface_add_vertex(row[0].lerp(row[1], band[0]))
 		_mesh.surface_end()
 
 
@@ -148,17 +167,17 @@ func _world(p: Vector2) -> Vector3:
 
 
 ## 0 to 1: how fast the limb moves sideways here. A straight thrust leaves no ribbon.
-func _sweep(path: Array, t: float, along: Vector2) -> float:
+func _sweep(path: Array, t: float, along: Vector3) -> float:
 	var i := mini(int(t), path.size() - 2)
-	var moved: Vector2 = path[i].tip - path[i + 1].tip
-	return clampf((absf(moved.cross(along)) - 0.6) / 2.0, 0.0, 1.0)
+	var moved: Vector3 = (path[i].tip - path[i + 1].tip) / main.world_scale()
+	return clampf((moved.slide(along).length() - 0.6) / 2.0, 0.0, 1.0)
 
 
 ## Smooth curve through the recorded points.
-func _curve(path: Array, key: String, t: float) -> Vector2:
+func _curve(path: Array, key: String, t: float) -> Vector3:
 	var i := mini(int(t), path.size() - 2)
-	var a: Vector2 = path[maxi(i - 1, 0)][key]
-	var b: Vector2 = path[i][key]
-	var c: Vector2 = path[i + 1][key]
-	var d: Vector2 = path[mini(i + 2, path.size() - 1)][key]
+	var a: Vector3 = path[maxi(i - 1, 0)][key]
+	var b: Vector3 = path[i][key]
+	var c: Vector3 = path[i + 1][key]
+	var d: Vector3 = path[mini(i + 2, path.size() - 1)][key]
 	return b.cubic_interpolate(c, a, d, t - i)

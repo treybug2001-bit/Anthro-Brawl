@@ -111,7 +111,7 @@ func point(name: String) -> Vector2:
 
 
 ## Points on a held weapon, which may dip below the floor.
-const CARRIED := ["blade", "tip", "muzzle"]
+const CARRIED := ["blade", "tip", "muzzle", "bat", "bat_mid", "chair", "chair_mid", "hammer", "haft"]
 
 
 ## How high the lowest body point is above the feet mark. Below zero when it hangs under it.

@@ -270,3 +270,79 @@ func test_feet_stay_above_the_floor() -> void:
 				var now := body()
 				low = minf(low, minf(now[5].y, now[6].y) - floor_)
 		check("%s keeps his feet on the floor" % id, low > -1.0, low)
+
+
+# --- What Bruno pulls out for his smashes ---
+
+const TOOLS := {"usmash": "bat", "fsmash": "chair", "dsmash": "hammer"}
+
+
+func _shown(tool: String) -> float:
+	return view.bone(tool + ".R").basis.get_scale().x
+
+
+func test_tools_come_and_go() -> void:
+	var seen := {}
+	for id in GameData.load_character("bruno").moves:
+		var m: Dictionary = GameData.load_character("bruno").moves[id]
+		enter("bruno")
+		var clip: Dictionary = f.character.poses.clips.get(m.get("clip", id), {})
+		if clip.is_empty() or id in ["fthrow", "bthrow", "uthrow", "dthrow", "pummel", "grab", "dash_grab"] or not m.has("hitboxes") or m.hitboxes.is_empty():
+			continue
+		f._chosen_move = id
+		f._chosen_facing = 1
+		f.change_state("attack")
+		for i in int(m.frames) - 2:
+			step()
+			for tool in TOOLS.values():
+				if _shown(tool) > 0.05:
+					seen[id] = [tool] if not seen.has(id) or tool in seen[id] else seen[id] + [tool]
+	check("he holds the right thing in each smash, and nothing in any other attack", seen == {"usmash": ["bat"], "fsmash": ["chair"], "dsmash": ["hammer"]}, seen)
+
+
+## The hitboxes are where the thing is drawn, and so is the streak behind it, whichever way he faces.
+func test_tools_are_drawn_where_they_hit() -> void:
+	for id in TOOLS:
+		for side in [1, -1]:
+			enter("bruno")
+			f.facing = side
+			for i in 20:
+				step()
+			f._chosen_move = id
+			f._chosen_facing = side
+			f.change_state("attack")
+			var m: Dictionary = f.character.moves[id]
+			var off := 0.0
+			var gap := 0.0
+			for i in int(m.weapon.away) - 6:
+				step()
+				if f.state_frame < m.weapon.out + 5:
+					continue
+				var p: Vector2 = f.pose.point(TOOLS[id])
+				var there: Vector3 = view._trail.held(TOOLS[id], 1) * 10.0 - Vector3(f.x, f.y, 0.0)
+				if f.state_frame >= m.hitboxes[0].active[0] and f.state_frame <= m.hitboxes[0].active[1]:
+					off = maxf(off, Vector2(there.x * side, there.y).distance_to(p))
+				# The right fist is closed round it.
+				gap = maxf(gap, view.bone("bat.R").origin.distance_to(view.bone("fist.R").origin) * 10.0)
+			# He is drawn turned toward the camera a little, so what he swings toward it looks further along.
+			check("%s, facing %d: the hitbox is on the thing itself" % [id, side], off < 4.5, off)
+			check("...and it stays in his fist", gap < 4.0, gap)
+
+
+## Struck in the middle of it, he does not go flying with a chair in his hand.
+func test_tools_are_dropped_when_he_is_hit() -> void:
+	for id in TOOLS:
+		enter("bruno")
+		f._chosen_move = id
+		f._chosen_facing = 1
+		f.change_state("attack")
+		for i in 24:
+			step()
+		var before := _shown(TOOLS[id])
+		f.take_hit(130.0, 45.0, 1, 6)
+		step()
+		while f.hitlag > 0:
+			step()
+		for i in 5:
+			step()
+		check("struck during his %s he lets go of it" % id, before > 0.9 and _shown(TOOLS[id]) < 0.05, [before, _shown(TOOLS[id]), f.state])

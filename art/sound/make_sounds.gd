@@ -199,5 +199,16 @@ func _initialize() -> void:
 	keep("menu_ok", tone(tone(still(0.2), 520, 520, 0.05, 0.7, 0.4), 780, 780, 0.11, 0.8, 0.4, 0.045), 0.45)
 	keep("menu_back", tone(tone(still(0.18), 560, 560, 0.05, 0.7, 0.3), 370, 370, 0.09, 0.8, 0.3, 0.045), 0.38)
 	keep("menu_pick", room(crush(ring(hiss(thump(still(0.5), 230, 60, 0.22, 1.3), [3800, 1700, 700], 0.09, 1.1), 880, [1.0, 1.5, 2.0], 0.3, 0.18), 1.9), 0.3), 0.8)
+	# What Bruno hits people with: ash, sheet steel and twenty pounds of iron
+	keep("hit_bat", room(crush(hiss(ring(ring(thump(still(0.42), 260, 74, 0.13, 1.3), 640, [1.0, 2.42, 3.9], 0.10, 0.75), 1510, [1.0, 1.7], 0.045, 0.6), [6800, 3600, 1300], 0.035, 1.7, 1.0), 2.4), 0.28), 0.95)
+	keep("hit_chair", room(crush(hiss(ring(ring(thump(still(0.85), 210, 60, 0.18, 1.2), 430, METAL, 0.42, 0.42), 1130, [1.0, 1.37, 1.93, 2.71], 0.30, 0.26), [5600, 2600, 900], 0.07, 1.4, 0.9), 2.1), 0.32), 0.95)
+	keep("hit_hammer", room(crush(hiss(ring(thump(thump(still(0.95), 170, 36, 0.42, 1.7), 88, 32, 0.5, 0.7, 0.02), 236, [1.0, 2.76, 5.4], 0.34, 0.34), [2600, 900, 260], 0.15, 1.4, 1.0), 2.6), 0.42), 1.0)
+	var rattle := ring(hiss(still(0.32), [2400, 3400, 1800], 0.05, 0.6), 880, METAL, 0.10, 0.5)
+	keep("chair_up", ring(rattle, 1210, METAL, 0.09, 0.6, 0.075), 0.32)
+	var clatter := ring(hiss(thump(still(0.6), 170, 80, 0.08, 0.8), [3600, 2200, 900], 0.05, 0.8), 520, METAL, 0.26, 0.6)
+	for at in [0.07, 0.125, 0.168, 0.2]:
+		clatter = ring(clatter, 760.0 + at * 900.0, METAL, 0.07, 0.42 - at, at)
+	keep("chair_down", room(clatter, 0.2), 0.45)
+	keep("hammer_down", room(ring(hiss(thump(still(0.4), 120, 40, 0.17, 1.4), [700, 360, 180], 0.09, 1.1), 290, [1.0, 2.76], 0.12, 0.14), 0.2), 0.55)
 	print("SOUNDS ", DirAccess.get_files_at("res://sounds").size())
 	quit()

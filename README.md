@@ -314,6 +314,13 @@ circle, the other `swing_` fields in `rig.py` tip the circle over, and `swing_tw
 The colours of his trail are in `SWORD` in `view/swing_trail.gd`. His clips are blended with `flow` in `rig.py`: parts keep their
 speed through the poses of a swing and only slow down where they turn back, so a cut is one motion.
 
+Bruno's bat, steel chair and sledgehammer are in `props.py`: `GRIPS` says where his fists close round each, `POINTS` where the hitboxes hang
+(`bat`, `chair`, `hammer`, and `bat_mid`, `chair_mid`, `haft` further in). While `tool` is 1 in a pose the tool leads and both arms follow it, so the
+fists cannot come off: `tool_on` is where it is held on a circle round his chest, `tool_point` where it points, `tool_reach` how far out, and the other
+`tool_` fields in `rig.py` tip and turn it. `feet_turn` lets his feet step round with a spin and stay on the floor. In `data/moves/bruno.json`
+`weapon` says what he holds in a move and from when to when. That is for the chalk and the sound of the hit, and changes nothing in the simulation.
+In `view/swing_trail.gd` the streaks behind the three hang on the model itself, so the hammer's goes round behind him.
+
 `head` in a pose is an angle in the world, not against the chest: `(0, 0, 0)` looks straight at the target however the body turns.
 With `neck_limit` 1, as in all attacks of Halvard, Talon, Yuzu and Bruno, the head gets as close to that as a neck can (`NECK` in `rig.py`: 72 degrees to
 a side, 58 up, 46 down, 26 tipped).
@@ -709,7 +716,15 @@ Your table gives six values for each of the first three characters. Everything e
 - Weight 117, the heaviest here (Talon 104). Run 1.7, a little slower than Yuzu, but he takes 6 frames to leave the ground, and turns, lands and shields slowly.
 - Jab is a shove with an open palm, forward tilt a backhand with the longest arm in the game, up tilt a swat over his head from floor to floor,
   down tilt a sweep on one knee. Dash attack is a running lariat.
-- Forward smash is a dropkick with both boots (22 damage), up smash tosses them on his horns, down smash is a belly flop that shakes the floor on both sides.
+- His smashes use what you chose. Forward smash is a folded steel chair, brought down from over his head with both hands (20 damage at the end of it, 16 to 18
+  nearer his hands, 12 if they walk into it afterwards). Up smash is a baseball bat, swung from the floor in front of him right over to behind his head
+  (15 to 18), and then he watches it go. Down smash is a sledgehammer that takes him round twice. The first turn hits for 17 in front and then behind, the second
+  for 12, and nobody is hit by both.
+- He pulls them out in a puff of chalk, and they are gone when the move ends or somebody hits him. Each has its own sound: the crack of a bat, the
+  clang of a chair, a heavy thud. In his other colors the hammer is painted to match.
+- They take as long as the dropkick, horn toss and belly flop they replace. The chair and the bat reach further than those did, and with the old
+  strength the computer's Bruno won 61 to 64% of his matches. So both do 2 less damage, the bat launches a little less, and he steps less far
+  into the chair. All his combos still work.
 - Neutral air is a double lariat, one whole turn. Forward air is a big chop that sends down if it hits late. Back air is a mule kick, up air a clap over his
   horns, and down air a stomp with both boots. Forward and down air can be canceled like any meteor here.
 - Armor: during the start of forward smash, up smash and dash attack, weak and medium hits do their damage but do not stop him. Strong hits and grabs do.
@@ -719,14 +734,14 @@ Your table gives six values for each of the first three characters. Everything e
 - If he goes over the edge with somebody in his hands, both are out, and that knockout is his. If they get out up there, it still counts as his
   doing for the usual 5 seconds.
 - Back throw is a suplex (13), up throw an airplane spin, down throw a chokeslam. Pummel is a headbutt.
-- KO percents from mid-stage without DI, on Flak: forward smash 65, down smash 90, up smash 95, back air and forward air 100, back throw 115, forward tilt, neutral air
+- KO percents from mid-stage without DI, on Flak: forward smash 70, down smash 95, up smash 115, back air and forward air 100, back throw 115, forward tilt, neutral air
   and dash attack 125, thrown from overhead 155. On Talon they are 10 to 30 higher.
 - What leads into what: down throw into tilts and jab at around 30%, up throw into neutral air early and up air later, the throw up from overhead into up tilt, neutral
   air or up air, down air from close above into nearly everything on the ground, and neutral air into a grab at around 30%.
 - What he pays for it: big, easy to hit and to combo, no projectile, and a missed smash leaves him open for more than half a second.
 - A few combos of the others do not reach him, as he flies less far: twelve follow-ups at certain percents, listed as `NOT_ON_BRUNO` in
   `tests/run_combo_tests.gd`. All the rest work on him, and nothing about the other four changed.
-- Computer against computer at level 9 he won 69 of 164 (42%) without any special move. With them I will balance him again.
+- Computer against computer at level 9 he won 77 of 173 (44%) without any special move. With them I will balance him again.
 - His other colors: Jungle King after Donkey Kong, Fire King after Bowser, and my own Midnight Villain and Crowd Favorite.
 
 **Balance pass** (the four before Bruno)
@@ -937,7 +952,11 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 **Bruno**
 - [ ] Look at him from all sides in training and on the fighter select. Do you like the bull, the mask, the belt and the name?
 - [ ] Walk, run and jump with him. Heavy, but not a pain to play? Is he too slow, or not slow enough?
-- [ ] Go through all his attacks. Do they look like a wrestler who means it? Does any of them miss though it looks like a hit?
+- [ ] Forward smash: does the chair look and sound like a chair shot? Does it reach as far as it looks?
+- [ ] Up smash: a real swing of a bat? Try it on somebody in front of him, above him and behind him.
+- [ ] Down smash: two turns with the hammer. Does it hit on both sides, and is it too easy, or too easy to punish?
+- [ ] Look at his hands in all three, in slow motion too. Does anything go through him?
+- [ ] Go through his other attacks. Do they look like a wrestler who means it? Does any of them miss though it looks like a hit?
 - [ ] Grab and push forward: he lifts them. Walk, jump and throw in all four directions, on the ground and in the air.
 - [ ] Is it clear what to press while he carries somebody? Is the hold long enough for you, and fair for whoever is up there?
 - [ ] Walk off the edge with somebody at high damage. Funny, or too strong? He falls too, and has no way back yet.

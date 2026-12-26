@@ -72,29 +72,65 @@ def attacks(b):
     gate_on = mod(gate, tilt=12, hip=(0.42, 0, -0.22), hips=(6, 18, 0), spine=(2, 14, 0), hand_R=(0.96, 0.24, 0.20), arm_R=1.46, foot_L=(0.36, 0.14, 0.20), toe_L=0, foot_R=(-0.66, 0.14, 0.24), toe_R=60)
     gate_stop = mod(crouched, hip=(0.12, 0, -0.44), hips=(10, -30, 0), spine=(18, -20, 0), head=(4, 0, 0), hand_R=(0.30, 0.90, -0.05), hand_L=(-0.40, 0.70, -0.20), foot_L=(0.66, 0.22, 0), foot_R=(-0.46, 0.24, 0.05), toe_R=26)
 
-    # Forward smash: the dropkick. Sinks, springs, lies flat in the air and puts both boots through them. Then he has to get up.
-    kick_load = mod(coil, hip=(-0.30, 0, -0.50), hips=(28, -10, 0), spine=(30, 0, 0), head=(-4, 0, 0), hand_L=(-0.55, 0.50, -0.30), hand_R=(-0.55, 0.50, -0.30), foot_L=(0.16, 0.18, 0), foot_R=(-0.16, 0.18, 0))
-    kick_hold = mod(kick_load, hip=(-0.38, 0, -0.60), hips=(32, -10, 0), hand_L=(-0.74, 0.44, 0.0), hand_R=(-0.74, 0.44, 0.0))
-    kick_up = mod(drop, hip=(-0.04, 0, 0.36), hips=(-46, 0, 0), spine=(34, 0, 0), head=(4, 0, 0), foot_L=(0.44, 0.08, 0.94), foot_R=(0.40, 0.08, 0.90), hand_L=(0.20, 0.80, 0.10), hand_R=(0.10, 0.84, 0.05))
-    kick = mod(drop, hip=(0.18, 0, 0.62), hips=(-82, 0, 0), spine=(4, 0, 0), head=(26, 0, 0), foot_L=leg(88, 1.72, -0.02), foot_R=leg(84, 1.72, -0.02), toe_L=-84, toe_R=-80, leg_L=1.52, leg_R=1.52, knee_L=(1, 0.1, 0.4), knee_R=(1, 0.1, 0.4), hand_L=(-0.10, 0.92, 0.30), hand_R=(-0.20, 0.92, 0.26))
-    kick_on = mod(kick, hip=(0.20, 0, 0.44), leg_L=1.40, leg_R=1.40)
-    flat = mod(kick, grounded=1, hip=(0.10, 0, -0.60), hips=(-78, 0, 0), spine=(20, 0, 0), head=(20, 0, 0), foot_L=(1.10, 0.16, 0.50), foot_R=(1.00, 0.20, 0.30), toe_L=-40, toe_R=-30, leg_L=1.05, leg_R=1.05, hand_L=(-0.30, 0.90, -0.20), hand_R=(-0.30, 0.90, -0.20))
+    # What he brings to his smashes (props.py) leads, and both fists follow it. on is where his hands are on a circle round his shoulders,
+    # point where the thing points: 0 down, 90 ahead, 180 up, 270 behind. The point runs ahead of the hands on the way up and stays behind them on the way down.
+    BAT, CHAIR, HAMMER = 0, 1, 2
+
+    def wield(which, pose, on, point, reach=0.9, size=1.0, hold=1, **kw):
+        return {**pose, "aim.L": 0, "aim.R": 0, "fist.L": 1, "fist.R": 1, "pole.L": (-0.2, 1.0, -0.5), "pole.R": (-0.2, 1.0, -0.5), "tool": hold, "tool_is": which, "tool_size": size,
+                "tool_on": on, "tool_point": point, "tool_reach": reach, **{"tool_" + k: x for k, x in kw.items()}}
+
+    def bare(which, pose, like):
+        """The same with empty hands, before he has it and after he has let it go."""
+        return {**pose, **{k: x for k, x in like.items() if k.startswith("tool")}, "tool": 0, "tool_size": 0}
+
+    # Forward smash: the steel chair. Up over his head with the flat of it turned to the crowd, a long step, and down on them with his whole back.
+    chair_take = wield(CHAIR, mod(ready, hip=(-0.10, 0, -0.34), hips=(10, -34, 0), spine=(14, -10, 0), head=(4, 0, 0), foot_L=(0.24, 0.24, 0), foot_R=(-0.34, 0.26, 0)), 80, 146, 1.16, roll=-30)
+    chair_up = wield(CHAIR, mod(ready, hip=(-0.18, 0, -0.18), hips=(0, -34, 0), spine=(0, -12, 0), head=(6, 0, 0), foot_L=(0.30, 0.22, 0.04), foot_R=(-0.40, 0.26, 0)), 140, 184, 1.58, roll=-40)
+    chair_load = wield(CHAIR, mod(ready, hip=(-0.26, 0, -0.18), hips=(-10, -34, 0), spine=(-8, -12, 0), head=(10, 0, 0), foot_L=(0.36, 0.22, 0.14), toe_L=-12, foot_R=(-0.42, 0.26, 0)), 204, 230, 1.42, roll=-46)
+    chair_back = wield(CHAIR, mod(chair_load, hip=(-0.34, 0, -0.20), hips=(-18, -38, 0), spine=(-16, -14, 0), head=(10, 0, 0), foot_L=(0.42, 0.22, 0.34), toe_L=-20), 214, 252, 1.40, roll=-42)
+    chair_over = wield(CHAIR, mod(ready, hip=(0.10, 0, -0.10), hips=(-2, -16, 0), spine=(-6, -6, 0), head=(12, 0, 0), foot_L=(0.80, 0.22, 0.10), toe_L=-14, foot_R=(-0.44, 0.24, 0.10), toe_R=34), 168, 204, 1.56, roll=-36)
+    chair_hit = wield(CHAIR, mod(ready, hip=(0.36, 0, -0.34), hips=(20, -4, 0), spine=(18, -2, 0), head=(6, 0, 0), foot_L=(0.92, 0.22, 0), foot_R=(-0.52, 0.24, 0.16), toe_R=50), 104, 124, 1.34, roll=-32)
+    chair_down = wield(CHAIR, mod(chair_hit, hip=(0.38, 0, -0.46), hips=(34, 0, 0), spine=(30, 0, 0), head=(12, 0, 0)), 60, 80, 1.22, roll=-30)
+    chair_floor = wield(CHAIR, mod(chair_down, hip=(0.36, 0, -0.50), hips=(38, 0, 0), spine=(34, 0, 0)), 52, 78, 1.16, roll=-28)
+    chair_ring = wield(CHAIR, mod(chair_down, hip=(0.32, 0, -0.46), hips=(32, -4, 0), spine=(28, -2, 0)), 56, 86, 1.12, roll=-30)
+    chair_drop = wield(CHAIR, mod(ready, hip=(0.14, 0, -0.28), hips=(12, -12, 0), spine=(14, -6, 0), head=(4, 0, 0), foot_L=(0.60, 0.22, 0), foot_R=(-0.40, 0.24, 0.04), toe_R=18), 60, 84, 1.16, roll=-40)
     sit_up = mod(crouched, grounded=1, hip=(0.02, 0, -0.62), hips=(-20, 0, 0), spine=(40, 0, 0), head=(6, 0, 0), foot_L=(0.56, 0.24, 0), foot_R=(0.30, 0.26, 0), hand_L=(0.40, 0.60, -0.40), hand_R=(-0.40, 0.70, -0.60))
 
-    # Up smash: the toss. The horns go down to the floor in front of him, then everything he has throws them up and over his back.
-    gore_load = mod(crouched, hip=(-0.10, 0, -0.58), hips=(58, -8, 0), spine=(40, 0, 0), head=(50, 0, 0), hand_L=(-0.40, 0.70, -0.10), hand_R=(-0.40, 0.70, -0.10), foot_L=(0.34, 0.28, 0), foot_R=(-0.40, 0.28, 0.04), **{"fist_L": 1, "fist_R": 1})
-    gore_low = mod(gore_load, hip=(-0.16, 0, -0.66), hips=(66, -8, 0), head=(56, 0, 0))
-    gore_front = mod(gore_load, hip=(0.24, 0, -0.20), hips=(30, -6, 0), spine=(16, 0, 0), head=(38, 0, 0), hand_L=(-0.70, 0.60, 0.0), hand_R=(-0.70, 0.60, 0.0), foot_L=(0.34, 0.26, 0), foot_R=(-0.40, 0.26, 0.08), toe_R=30)
-    gore_top = mod(gore_load, hip=(0.08, 0, 0.42), hips=(-10, 0, 0), spine=(-18, 0, 0), head=(-6, 0, 0), hand_L=(-0.40, 0.80, -0.50), hand_R=(-0.40, 0.80, -0.50), foot_L=(0.14, 0.18, 0.36), foot_R=(-0.20, 0.18, 0.44), toe_L=60, toe_R=66)
-    gore_back = mod(gore_top, hip=(0.20, 0, 0.30), hips=(-34, 0, 0), spine=(-34, 0, 0), head=(-44, 0, 0), hand_L=(0.10, 0.92, -0.30), hand_R=(0.10, 0.92, -0.30), foot_L=(0.34, 0.18, 0.40), foot_R=(0.0, 0.20, 0.40), toe_L=36, toe_R=50)
-    gore_land = mod(coil, hip=(0.0, 0, -0.46), hips=(10, 0, 0), spine=(14, 0, 0), head=(0, 0, 0), hand_L=(0.10, 0.90, 0.0), hand_R=(0.10, 0.90, 0.0), foot_L=(0.28, 0.26, 0), foot_R=(-0.28, 0.26, 0))
+    # Up smash: the baseball bat. A batter's stance with the front knee up, then a home run straight into the sky: from low in front of him,
+    # over his horns, and down behind his back. The same on both sides.
+    def batter(on, point, reach, lean, size=1.0, off=(0, 0, 0), pole=(-0.2, 1.0, -0.5), **kw):
+        return {**wield(BAT, mod(ready, **kw), on, point, reach, size, lean=lean, off=off), "pole.R": pole}
+    under = (-0.3, 0.6, -1.0)
+    bat_take = batter(-94, -154, 1.02, 32, off=(0, -0.30, 0), pole=under, hip=(-0.10, 0, -0.22), hips=(6, -58, 0), spine=(6, -14, 0), head=(0, 0, 0), foot_L=(0.28, 0.20, 0.04), foot_R=(-0.34, 0.22, 0))
+    bat_load = batter(-96, -158, 1.02, 30, off=(0, -0.30, 0), pole=under, hip=(-0.20, 0, -0.26), hips=(4, -76, 0), spine=(2, -22, 0), head=(-4, 0, 0), foot_L=(0.24, 0.12, 0.40), toe_L=20, foot_R=(-0.32, 0.22, 0))
+    bat_drop = batter(-50, -88, 1.12, 58, off=(0, -0.20, 0), hip=(-0.06, 0, -0.44), hips=(12, -56, 0), spine=(12, -20, 0), head=(-6, 0, 0), foot_L=(0.46, 0.22, 0.04), foot_R=(-0.36, 0.22, 0))
+    bat_low = batter(8, -14, 1.02, 58, hip=(0.04, 0, -0.44), hips=(12, -34, 0), spine=(10, -10, 0), head=(-10, 0, 0), foot_L=(0.46, 0.22, 0), foot_R=(-0.36, 0.22, 0.06), toe_R=24)
+    bat_front = batter(66, 74, 1.24, 24, hip=(0.10, 0, -0.24), hips=(2, -8, 0), spine=(-2, 2, 0), head=(-22, 0, 0), foot_L=(0.42, 0.22, 0), foot_R=(-0.36, 0.22, 0.12), toe_R=42)
+    bat_top = batter(172, 190, 1.56, 2, hip=(0.04, 0, 0.10), hips=(-10, 14, 0), spine=(-14, 10, 0), head=(-26, 0, 0), foot_L=(0.28, 0.20, 0.10), foot_R=(-0.24, 0.20, 0.16), toe_L=34, toe_R=54)
+    bat_behind = batter(204, 274, 1.62, 6, hip=(0.08, 0, -0.02), hips=(-20, 24, 0), spine=(-20, 14, 0), head=(-14, 0, 0), foot_L=(0.36, 0.22, 0.04), foot_R=(-0.26, 0.20, 0.14), toe_L=8, toe_R=50)
+    bat_round = batter(208, 298, 1.60, 8, hip=(0.08, 0, -0.10), hips=(-18, 26, 0), spine=(-18, 16, 0), head=(-14, 0, 0), foot_L=(0.38, 0.22, 0), foot_R=(-0.28, 0.20, 0.12), toe_R=46)
+    # Back past his right horn onto the shoulder. He stays and watches it go.
+    bat_past = batter(176, 262, 1.52, 0, off=(0, -0.55, 0), hip=(0.05, 0, -0.10), hips=(-10, 2, 0), spine=(-12, -2, 0), head=(-20, 0, 0), foot_L=(0.38, 0.22, 0), foot_R=(-0.28, 0.20, 0.10), toe_R=36)
+    bat_down = batter(126, 238, 1.10, -20, off=(0, -0.80, 0), hip=(0.02, 0, -0.10), hips=(-8, -14, 0), spine=(-10, -8, 0), head=(-24, 0, 0), foot_L=(0.37, 0.22, 0), foot_R=(-0.29, 0.21, 0.07), toe_R=28)
+    bat_watch = batter(86, 218, 0.74, -30, off=(0, -0.62, -0.10), pole=under, hip=(0.0, 0, -0.10), hips=(-6, -30, 0), spine=(-8, -14, 0), head=(-26, 0, 0), foot_L=(0.36, 0.22, 0), foot_R=(-0.30, 0.22, 0.04), toe_R=20)
 
-    # Down smash: the splash. Up on his toes with both arms high, then flat on his belly, and the floor jumps on both sides of him.
-    flop_load = {**mod(ready, hip=(-0.06, 0, -0.48), hips=(16, 0, 0), spine=(16, 0, 0), head=(0, 0, 0), foot_L=(0.20, 0.24, 0), foot_R=(-0.20, 0.24, 0)), **both(-30, 1.0, 0.40)}
-    flop_high = {**mod(drop, hip=(-0.04, 0, 0.62), hips=(10, 0, 0), spine=(-14, 0, 0), head=(14, 0, 0), foot_L=(-0.10, 0.12, 0.40), foot_R=(-0.26, 0.14, 0.50), toe_L=60, toe_R=66), **both(160, 1.2, 0.36)}
-    flop = mod(drop, grounded=1, hip=(0.0, 0, -0.60), hips=(88, 0, 0), spine=(-6, 0, 0), head=(30, 0, 0), feet_follow=1, hand_L=(0.98, 0.16, -0.14), aim_L=1, arm_L=1.62, hand_R=(0.98, 0.16, -0.14), aim_R=1, arm_R=1.62, foot_L=(0.02, 0.16, -0.62), foot_R=(0.06, 0.20, -0.60), toe_L=70, toe_R=70, leg_L=1.60, leg_R=1.60)
-    flop_on = mod(flop, hip=(0.0, 0, -0.50), spine=(-14, 0, 0), arm_L=1.44, arm_R=1.44, leg_L=1.40, leg_R=1.40, foot_L=(0.02, 0.16, -0.42), foot_R=(0.06, 0.20, -0.40))
-    flop_up = mod(b.press, leg_L=1.0, leg_R=1.0)
+    # Down smash: the sledgehammer. It lies on the floor behind him, he heaves it round, and then it pulls him: two whole turns, low and wide.
+    # He leans away from it all the while, and in the end its head stops on the floor in front of him.
+    def heft(round_, lead, on=70, point=80, reach=1.56, size=1.0, **kw):
+        """round_ is where the hammer is, in degrees to the left of straight ahead. His hips are lead degrees further."""
+        pose = dict(hip=(-0.04, 0, -0.50), spine=(2, 0, 0), head=(14, 0, 0), head_follows=1, feet_turn=1, foot_L=(0.24, 0.26, 0), foot_R=(-0.24, 0.26, 0))
+        pose.update(kw)
+        lean_ = pose.pop("lean", -24)
+        return wield(HAMMER, mod(ready, hips=(lean_, round_ + lead, 0), **pose), on, point, reach, size, follow=1, yaw=-lead, roll=90)
+    still = dict(head_follows=0, feet_turn=0, foot_L=(0.48, 0.26, 0), foot_R=(-0.14, 0.24, 0))
+    heave_take = heft(-126, 78, 46, 70, 1.28, lean=14, hip=(-0.06, 0, -0.34), spine=(18, -20, 0), head=(4, 0, 0), **still)
+    heave_low = heft(-146, 74, 46, 71, 1.40, lean=18, hip=(-0.10, 0, -0.42), spine=(20, -30, 0), head=(4, 0, 0), **still)
+    heave_pull = heft(-128, 88, 52, 76, 1.50, lean=6, hip=(0.04, 0, -0.42), spine=(14, -18, 0), head=(6, 0, 0), **{**still, "feet_turn": 0.4})
+    turning = lambda at, lead=14, lift=0.0, **kw: heft(at, lead, foot_L=(0.26, 0.26, 0.10 * (1 - lift)), foot_R=(-0.26, 0.26, 0.10 * lift), toe_L=16 * (1 - lift), toe_R=16 * lift, **kw)
+    planted = heft(702, -14, 56, 68, 1.20, lean=20, hip=(0.0, 0, -0.40), spine=(24, 0, 0), head=(16, 0, 0), foot_L=(0.36, 0.26, 0), foot_R=(-0.36, 0.26, 0), head_follows=0, feet_turn=0)
+    leaning = heft(702, -12, 58, 62, 1.12, lean=16, hip=(0.0, 0, -0.30), spine=(18, 0, 0), head=(10, 0, 0), foot_L=(0.36, 0.26, 0), foot_R=(-0.36, 0.26, 0), head_follows=0, feet_turn=0)
+    ready_round = mod(ready, hips=(ready["hips"][0], ready["hips"][1] + 720, ready["hips"][2]))
 
     # --- In the air. The feet mark stays put; the body leans and turns around it. ---
     # Neutral air: the double lariat. Both arms straight out, one whole turn.
@@ -214,9 +250,10 @@ def attacks(b):
         "utilt": cue(38, (0, ready), (4, swat_load), (6, swat_front), (9, swat_top), (12, swat_back), (17, swat_end), (28, mod(ready, hip=(0, 0, -0.26))), (38, ready)),
         "dtilt": cue(32, (0, crouched), (4, mow_load), (7, mow), (10, mown), (18, mod(mown, arm_R=1.0, hip=(0.04, 0, -0.56))), (32, crouched)),
         "dash_attack": cue(46, (0, b.push), (4, gate_load), (8, gate), (13, mod(gate, hip=(0.42, 0, -0.20))), (18, gate_on), (28, gate_stop), (46, ready)),
-        "fsmash": cue(66, (0, ready), (8, kick_load), (13, kick_hold), (16, kick_up), (19, kick), (23, kick_on), (30, flat), (42, mod(flat, spine=(26, 0, 0))), (53, sit_up), (66, ready)),
-        "usmash": cue(54, (0, ready), (7, gore_load), (10, gore_low), (12, gore_front), (15, gore_top), (19, gore_back), (29, gore_land), (38, crouched), (54, ready)),
-        "dsmash": cue(60, (0, ready), (6, flop_load), (11, flop_high), (15, flop), (18, flop_on), (32, mod(flop_on, spine=(-6, 0, 0), arm_L=1.1, arm_R=1.1, leg_L=1.1, leg_R=1.1, foot_L=(0.02, 0.16, -0.10), foot_R=(0.06, 0.20, -0.08))), (42, flop_up), (51, crouched), (60, ready)),
+        "fsmash": cue(66, (0, bare(CHAIR, ready, chair_take)), (2, bare(CHAIR, mod(ready, hip=(-0.06, 0, -0.28)), chair_take)), (5, chair_take), (7, chair_up), (9, chair_load), (15, chair_back), (17, chair_over), (19, chair_hit), (22, chair_down), (24, chair_floor), (28, chair_ring), (40, mod(chair_ring, hip=(0.30, 0, -0.42))), (52, chair_drop), (56, bare(CHAIR, mod(ready, hip=(0.10, 0, -0.24), foot_L=(0.52, 0.22, 0), foot_R=(-0.36, 0.24, 0)), chair_drop)), (66, bare(CHAIR, ready, chair_drop))),
+        "usmash": cue(54, (0, bare(BAT, ready, bat_take)), (2, bare(BAT, mod(ready, hip=(-0.05, 0, -0.22), hand_L=(0.74, -0.36, 0.16), hand_R=(0.10, 0.90, 0.20)), bat_take)), (5, bat_take), (8, bat_load), (10, bat_drop), (11, bat_low), (12.5, bat_front), (15, bat_top), (18, bat_behind), (22, bat_round), (26, bat_past), (30, bat_down), (34, bat_watch), (42, mod(bat_watch, hip=(0.0, 0, -0.16), hips=(0, -30, 0), spine=(0, -12, 0), head=(-10, 0, 0))), (46, bare(BAT, mod(ready, hip=(0.0, 0, -0.22)), bat_watch)), (54, bare(BAT, ready, bat_watch))),
+        # Like the lariat in the air, it lingers where it points to both sides of him, and whips round in between.
+        "dsmash": cue(60, (0, bare(HAMMER, ready, heave_take)), (2, bare(HAMMER, mod(ready, hip=(-0.04, 0, -0.30)), heave_take)), (4, heave_take), (7, heave_low), (10, heave_pull), (13, turning(-32, 22)), (16, turning(34, 14, 1)), (18, turning(146, 14, 0.5)), (21, turning(214, 14, 0)), (23, turning(326, 14, 0.5)), (26, turning(394, 14, 1)), (28, turning(506, 12, 0.5)), (31, turning(572, 10, 0)), (36, heft(672, 0, 62, 74, 1.34, lean=2)), (41, planted), (50, leaning), (54, bare(HAMMER, mod(ready_round, hip=(0, 0, -0.26)), leaning)), (60, bare(HAMMER, ready_round, leaning))),
         # He lingers where his arms reach out to both sides, and whips round where they point at the camera and away from it.
         "nair": cue(48, (0, drop), (4, whirl_load), (7, whirl(-58, 1.50)), (10, whirl(-118, 1.50)), (12, whirl(-238, 1.50)), (16, whirl(-302, 1.46)), (18, whirl(-418, 1.44)), (23, whirl(-486, 1.40)), (34, whirl_rest), (48, mod(drop, hips=(10, -740, 0), head_follows=1))),
         "fair": cue(48, (0, drop), (6, chop_load), (9, chop_high), (11, chop_up), (13, chopped), (16, chop_down), (24, mod(chop_down, arm_R=1.1)), (36, drop), (48, drop)),

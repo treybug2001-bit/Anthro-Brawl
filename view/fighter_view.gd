@@ -146,6 +146,7 @@ func _ready() -> void:
 	add_child(_shield)
 	_trail.main = main
 	_trail.fighter = fighter
+	_trail.bones = _skeleton
 	_trail.top_level = true
 	add_child(_trail)
 	if fighter.character.has("blade"):
@@ -304,9 +305,9 @@ func tick() -> void:
 		_posed = true
 	else:
 		_play(begins, fade, traded)
-	_trail.tick()
 	_slide_there(changed and not jumped and not held_pose, frozen)
 	_place()
+	_trail.tick()
 
 	if _cloth and jumped:
 		_cloth.reset()
