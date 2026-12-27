@@ -151,6 +151,24 @@ that to work, the simulation may only depend on its own state and the pads: no `
 - `data/music.json` says which songs the menus have, how loud music is against sounds, how far it steps back in the pause menu, and how much each hit
   pushes it down. Each stage names its song in `"music"`. `view/music.gd` plays them.
 
+## Voices
+
+Flak barks, yelps and bays, Halvard growls, Talon screams over the chest of a large man, Yuzu hisses, chirps and clucks, and Bruno bellows.
+Each has 13 cries: three for quick attacks, two for strong ones, two for a hit, two for a hit that sends him flying, and one each for a broken
+shield, a knockout, his gesture and his victory.
+
+- Nothing is recorded or borrowed. `art/sound/voices/throat.py` is a throat: cords that buzz, a mouth that shapes vowels, breath, growl and hoarseness.
+  `cries.py` says what each of them does with his. To make them again, or only his:
+
+      python art/sound/voices/make_voices.py flak
+      Godot_console.exe --headless --path . --import
+
+  Any Python with numpy will do. The one that comes with Blender has it (`5.3/python/bin/python.exe` in its folder).
+- `art/sound/voices/check.py` measures length, loudness, tone and brightness of all of them, and draws them as pictures if you name a folder.
+- **Your own voices:** put a recording in `voices/` in place of ours, with the same name, and import. `.wav`, `.ogg` and `.mp3` work, but only one of
+  each name. `flak_light_4.wav` would be one more for his quick attacks, and is found by itself.
+- `data/voices.json` says when they cry out, how often, how loud and what goes before what. `view/voices.gd` does it.
+
 ## Controls
 
 - Every prompt shows icons of what you are holding: keycaps, or the buttons of your controller. Touch the other one and they switch.
@@ -188,6 +206,7 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`). His other colors are the `.webp` files |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
+| `voices/`, `art/sound/voices/` | What the fighters shout, and the throat they do it with |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, and matches between computers to judge the balance |
@@ -230,6 +249,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_stage_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_stage_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_music_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_voice_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_cpu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combo_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_recording_tests.gd
@@ -924,6 +944,18 @@ Your table gives six values for each of the first three characters. Everything e
 - The pause menu makes it quieter and duller. Rules and options leave the song as it is.
 - Sound and Music in the options are now separate. Sound used to be everything.
 
+**Voices** (`data/voices.json`)
+- I cannot listen to these either. Tone, length, loudness and how far they stand out of a fight are measured. Whether Flak sounds like a dog is for you to say.
+- They are animals, not people: no words, no names called out.
+- Smashes and all blows of 14 damage or more are shouted, the same ones he opens his mouth wide for. Quick attacks only now and then, jabs of less
+  than 5 damage never. In a match between two computers each cries out about 19 to 33 times a minute: Bruno the most, Yuzu the least.
+- Halvard keeps his cool and Yuzu his silence, so those two shout less often. Bruno plays to the crowd.
+- Everybody has one throat: pain cuts off a shout, and the last cry cuts off everything. Whoever falls without having been hit is heard from further off.
+- War Eagle and Dive Bomb have no shout, because the burning eagle already screams.
+- Two of the same fighter have voices of a different pitch.
+- Voices have their own volume in the options, 7 to begin with. If you had turned Sound down before, Voices starts just as low.
+- Picking a fighter on the select screen lets him be heard too.
+
 **Online** (`data/net.json`)
 - Codes have five letters and digits: 33 million different ones. The friend asks for the lobby at once and then more and more rarely, and hears
   after about 7 seconds that there is none.
@@ -1007,6 +1039,12 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Voices**
+- [ ] Does each of them sound like his animal, and like himself? Which cry is wrong, silly or annoying?
+- [ ] Do they shout too often, or not often enough? Listen to a whole match, also with four.
+- [ ] Can you hear them over hits and music without being shouted at? There is a volume for them in the options.
+- [ ] Break a shield, knock somebody out, let somebody fall, and win with everybody.
 
 **Bruno's specials**
 - [ ] Haymaker: wind it up, put it away with shield, and use it later. Is it clear when it is full? Is the punch worth the wait?

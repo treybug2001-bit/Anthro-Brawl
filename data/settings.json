@@ -12,6 +12,7 @@
 	"ko_slow_motion": true,
 	"volume": 7,
 	"music_volume": 7,
+	"voice_volume": 7,
 	"online_delay_frames": -1,
 	"icons": "auto",
 	"rumble": 7,

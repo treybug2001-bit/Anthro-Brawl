@@ -231,6 +231,7 @@ func _be_host() -> void:
 	check("our own wait as long as the line asks for", o.roll.delay in [3, 4], o.roll.delay)
 	check("the two games never differed", o.roll.epoch == 0, o.roll.epoch)
 	check("sounds are heard", sound_is_fine(), main.sounds.played)
+	check("and so are the fighters", main.sounds.voices.said.any(func(n): return "gesture" in n[0]), main.sounds.voices.said)
 	print("        rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.ping_ms()])
 	# Off the stage, until it is over.
 	var left: int = main.controls.key_code(main.controls.names("keyboard", "left")[0])

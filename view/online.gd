@@ -753,7 +753,7 @@ func _show() -> void:
 		if what is Dictionary:
 			events.append(what)
 		else:
-			main.sounds.play(what[0], what[1], what[2])
+			main.sounds.play_note(what)
 	main.world.events = events
 	main.replays.note(events, roll.known)
 	if _again:

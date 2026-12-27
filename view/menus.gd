@@ -425,6 +425,10 @@ func rows() -> Array:
 				{"text": "SOUND", "value": "Off" if s.volume == 0 else str(int(s.volume)), "turn": func(by):
 					s.volume = clampi(int(s.volume) + by, 0, 10)
 					main.sounds.set_volume(s.volume), "hint": "Hits, steps and menus, 0 to 10"},
+				{"text": "VOICES", "value": "Off" if s.voice_volume == 0 else str(int(s.voice_volume)), "turn": func(by):
+					s.voice_volume = clampi(int(s.voice_volume) + by, 0, 10)
+					main.sounds.voices.set_volume(s.voice_volume)
+					main.sounds.voices.show_off(picks[0].id, "heavy"), "hint": "What the fighters shout, 0 to 10"},
 				{"text": "MUSIC", "value": "Off" if s.music_volume == 0 else str(int(s.music_volume)), "turn": func(by):
 					s.music_volume = clampi(int(s.music_volume) + by, 0, 10)
 					main.music.set_volume(s.music_volume), "hint": "0 to 10"},
@@ -1002,6 +1006,7 @@ func _act_in_select(who: int, what: String) -> void:
 				_sound("pick")
 				main.portraits.live(side, p.id, p.color)
 				main.portraits.show_off(side)
+				main.sounds.voices.show_off(p.id, "gesture", side)
 		"back":
 			_sound("back")
 			_step_back(who, side)

@@ -1,0 +1,54 @@
+{
+	"_about": "When the fighters cry out. Only heard: nothing in the simulation reads this. The cries are in voices/<fighter>_<kind>_<number>.wav, made by art/sound/voices/make_voices.py. Any of them can be replaced by a recording of the same name, and one more number is found by itself.",
+	"_kinds": "rank: a cry cuts off his last one if it is at least as important. loud: dB. chance: how often he bothers, 0 to 1. rest: so many frames after a cry of the same importance or more he has no breath for this one.",
+	"kinds": {
+		"light": {"rank": 1, "loud": -5.0, "chance": 0.35, "rest": 70},
+		"gesture": {"rank": 1, "loud": -4.0},
+		"heavy": {"rank": 2, "loud": -1.0, "chance": 0.75, "rest": 40},
+		"hurt": {"rank": 3, "loud": -3.0, "chance": 0.8, "rest": 28},
+		"dizzy": {"rank": 3, "loud": -4.0},
+		"hard": {"rank": 4, "loud": 0.0, "chance": 0.85, "rest": 30},
+		"win": {"rank": 5, "loud": 0.0},
+		"out": {"rank": 6, "loud": 1.0, "rest": 60}
+	},
+	"_rules": "level_db: how loud all of them are against the sounds. heavy_damage: blows of at least this much, and all smashes, are shouted, the same number as roar_damage in faces.json. light_damage: below it he saves his breath. hurt_damage: below it he does not mind. ahead: so many frames before the blow. fallen_db: how much quieter somebody who drops out without a blow is. count_db: the same for gestures while a match counts down, when everybody makes one. twins: the pitch of the first, second, third and fourth of the same fighter.",
+	"rules": {"level_db": 2.0, "heavy_damage": 14, "light_damage": 5, "hurt_damage": 4, "ahead": 3, "fallen_db": -5.0, "count_db": -5.0, "twins": [1.0, 0.92, 1.08, 0.86]},
+	"_states": "What a state sounds like as it begins.",
+	"states": {"held_hit": "hurt", "dizzy": "dizzy"},
+	"_fighters": "kinds: what is different for him. moves: [[on this frame, kind], ...] instead of what the damage says, or an empty list for silence. clips: the same for a clip that is only for show, at the moment his face does it in faces.json.",
+	"fighters": {
+		"flak": {
+			"moves": {"shine": [], "nspecial": [], "sspecial": [[19, "light"]], "uspecial": [[42, "heavy"]]},
+			"clips": {"antic": [[58, "gesture"]], "win": [[10, "win"]]}
+		},
+		"halvard": {
+			"_about": "He keeps his cool.",
+			"kinds": {"light": {"chance": 0.25}, "heavy": {"chance": 0.65}},
+			"moves": {
+				"nspecial_cut": [[2, "heavy"]], "sspecial_4": [[8, "heavy"]], "sspecial_4_up": [[7, "heavy"]], "sspecial_4_down": [[6, "heavy"]],
+				"uspecial": [[3, "heavy"]], "dspecial_hit": [[2, "heavy"]]
+			},
+			"clips": {"antic": [[64, "gesture"]], "win": [[84, "win"]]}
+		},
+		"talon": {
+			"_about": "In War Eagle and Dive Bomb the eagle on fire does the screaming.",
+			"moves": {"nspecial": [], "sspecial_hit": [[2, "heavy"]], "sspecial_spike": [[2, "heavy"]], "uspecial": [[9, "light"]], "uspecial_throw": [[2, "light"]], "dspecial": [], "dspecial_land": []},
+			"clips": {"antic": [[56, "gesture"]], "win": [[17, "win"]]}
+		},
+		"yuzu": {
+			"_about": "A ninja fights in silence, or nearly.",
+			"kinds": {"light": {"chance": 0.2, "loud": -7.0}, "heavy": {"chance": 0.55, "loud": -2.0}},
+			"moves": {"nspecial_throw": [[1, "light"]], "nspecial_air": [[1, "light"]], "sspecial": [[10, "light"]], "dspecial": [[9, "light"]], "dspecial_kick": [[2, "heavy"]], "dspecial_kick2": [[2, "heavy"]]},
+			"clips": {"antic": [[60, "gesture"]], "win": [[7, "heavy"], [76, "win"]]}
+		},
+		"bruno": {
+			"_about": "He plays to the crowd.",
+			"kinds": {"light": {"chance": 0.5}, "heavy": {"chance": 0.85}},
+			"moves": {
+				"nspecial": [], "nspecial_hit": [[6, "heavy"]], "sspecial": [[16, "heavy"]], "sspecial_slam": [[23, "heavy"]], "uspecial": [[4, "heavy"]],
+				"dspecial": [[7, "light"]], "dspecial_drop": [[14, "heavy"]], "dspecial_land": []
+			},
+			"clips": {"antic": [[76, "gesture"]], "win": [[17, "win"], [96, "heavy"]]}
+		}
+	}
+}

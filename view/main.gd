@@ -66,7 +66,7 @@ const SIGHT_DRIFT := 9.0
 ## What the players chose last time: rules, options and fighters. Tests set it to "" to leave it alone.
 var choices_path := "user://choices.json"
 const OLD_NAME := "Platform Fighter Prototype"
-const KEPT_OPTIONS := ["volume", "music_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons", "online_delay_frames", "rumble",
+const KEPT_OPTIONS := ["volume", "music_volume", "voice_volume", "input_buffer_frames", "tap_jump", "ko_slow_motion", "interpolate_rendering", "icons", "online_delay_frames", "rumble",
 	"picture", "picture_found", "sharpness", "edges", "shadows", "light", "frame_limit", "vsync", "show_frame_rate", "full_screen"]
 
 var data = GameData.new()
@@ -529,6 +529,9 @@ func _recall_choices() -> void:
 	for key in kept.get("options", {}):
 		if key in KEPT_OPTIONS and typeof(kept.options[key]) == typeof(data.settings[key]):
 			data.settings[key] = kept.options[key]
+	if kept.get("options") is Dictionary and not kept.options.has("voice_volume"):
+		# From before they had voices. Whoever plays without sound does not want to be shouted at.
+		data.settings.voice_volume = data.settings.volume
 	if kept.get("stage") is String and kept.stage in data.settings.stages + [""]:
 		stage_choice = kept.stage
 	controls.recall(kept.get("controls"))

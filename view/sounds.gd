@@ -3,6 +3,7 @@ extends Node
 ## doing. Decoration only. The files are made by art/sound/make_sounds.gd.
 
 const Music := preload("res://view/music.gd")
+const Voices := preload("res://view/voices.gd")
 
 const VOICES := 24
 ## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true.
@@ -16,6 +17,8 @@ const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landi
 const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"}
 
 var main
+## What comes out of the fighters themselves.
+var voices = Voices.new()
 var _streams := {}
 var _voices: Array = []
 var _next := 0
@@ -39,6 +42,8 @@ func _ready() -> void:
 		add_child(voice)
 		_voices.append(voice)
 	set_volume(main.data.settings.volume)
+	voices.main = main
+	add_child(voices)
 
 
 ## 0 to 10. Each step sounds about as big as the one before it.
@@ -84,11 +89,14 @@ func tick() -> void:
 	hear_events()
 	for f in main.world.fighters:
 		_listen_to(f)
+	voices.tick()
 
 
 func hear_events() -> void:
 	for e in main.world.events:
 		_hear_event(e)
+		if e.type == "ko":
+			voices.fallen(e.victim)
 
 
 # --- For matches online, where frames are played again ---
@@ -96,24 +104,33 @@ func hear_events() -> void:
 var _notes = null
 
 
-## What the fighters can be heard doing on this frame: [[name, loudness, pitch]]. Plays nothing.
+## What the fighters can be heard doing on this frame: [[name, loudness, pitch]], and whose voice it is if it is one. Plays nothing.
 func overhear() -> Array:
 	_notes = []
 	for f in main.world.fighters:
 		_listen_to(f)
 	var out: Array = _notes
 	_notes = null
-	return out
+	return out + voices.listen()
+
+
+## Plays one of those.
+func play_note(note: Array) -> void:
+	if note.size() > 3:
+		voices.say(note)
+	else:
+		play(note[0], note[1], note[2])
 
 
 ## What it knows about the frames before, to be able to go back to them.
 func memory() -> Array:
-	return [_seen.duplicate(), _walked.duplicate()]
+	return [_seen.duplicate(), _walked.duplicate(), voices.memory()]
 
 
 func remember(kept: Array) -> void:
 	_seen = kept[0].duplicate()
 	_walked = kept[1].duplicate()
+	voices.remember(kept[2])
 
 
 func _hear_event(e: Dictionary) -> void:

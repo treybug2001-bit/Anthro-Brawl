@@ -4,6 +4,7 @@ extends SceneTree
 
 const Menus := preload("res://view/menus.gd")
 const KEYS := -1
+const OLD_CHOICES := "user://test_old_choices.json"
 
 var main
 var m
@@ -355,6 +356,40 @@ func _sounds() -> void:
 	main.sounds.set_volume(0)
 	check("volume 0 is silence", AudioServer.is_bus_mute(AudioServer.get_bus_index("Sounds")))
 	main.sounds.set_volume(main.data.settings.volume)
+	await _voices()
+
+
+## The fighters have a volume of their own, and let themselves be heard when they are picked.
+func _voices() -> void:
+	var v = main.sounds.voices
+	main.to_title()
+	await frames(2)
+	m.go_to("options")
+	var row: Array = m.rows().filter(func(r): return r.text == "VOICES")
+	check("the options have the voices", row.size() == 1 and "voice_volume" in main.KEPT_OPTIONS)
+	v.said.clear()
+	row[0].turn.call(-10)
+	check("they can be turned off", main.data.settings.voice_volume == 0 and AudioServer.is_bus_mute(AudioServer.get_bus_index("Voices")) and m.rows().filter(func(r): return r.text == "VOICES")[0].value == "Off")
+	row[0].turn.call(7)
+	check("...and whoever turns them up hears one", main.data.settings.voice_volume == 7 and v.said.size() == 2 and "heavy" in v.said[1][0], v.said)
+	main.to_title()
+	m.pick_fighters("versus")
+	await frames(2)
+	v.said.clear()
+	m.act(KEYS, "ok")
+	check("a fighter says something when he is picked", v.said.size() == 1 and v.said[0][0] == m.picks[0].id + "_gesture", v.said)
+	var file := FileAccess.open(OLD_CHOICES, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"options": {"volume": 0}}))
+	file.close()
+	main.choices_path = OLD_CHOICES
+	main._recall_choices()
+	check("whoever played without sound before there were voices is not shouted at", main.data.settings.voice_volume == 0)
+	main.data.settings.voice_volume = 7
+	main.data.settings.volume = 7
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(OLD_CHOICES))
+	main.choices_path = ""
+	main.to_title()
+	await frames(2)
 
 
 ## A charge that connects, or a dive that lands, on its very first frame is in another move before it is drawn.
