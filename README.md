@@ -159,7 +159,7 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | Halvard | Serious, a lone wolf | "No partners. No mistakes." |
 | Marshal Talon | A military man who always follows his orders | "Nobody ordered a retreat!" |
 | Yuzu | A ninja determined to win, no matter what | "Again! Until I win!" |
-| Bruno | Dumb, and only cares about his muscles | "Thank you, biceps!" |
+| Bruno | A huge brute, dumb as a rock, and only cares about his muscles | "Thank you, biceps!" |
 
 Everybody has 34 to 40 lines, shouts and groans: when he is picked, before a match, after a knockout, when he comes back, when he wins, for his
 special moves, and for blows he deals and takes. His mouth moves with them.
@@ -175,6 +175,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
   The top of `make_voices.py` says what it needs. On this computer that is in `D:/AI/Code/voice-tools`, and `env/Scripts/python.exe` in there is the
   Python to use. Every line is said eight times. The take with the right words, the right length and the most of his voice is kept.
 - `art/sound/voices/people/` holds how each of them talks, shouts and suffers. All lines are said with those voices. `cast_voices.py` makes up new ones.
+  `body` in `people.json` makes a man bigger than any real one: Bruno is about 40% bigger, a little slower, and rougher.
 - **Real people:** record a line, give it the name of ours in `voices/` (`flak_ko_2.wav`, also `.ogg` or `.mp3`, but only one of each name) and import.
   `flak_ko_4.wav` would be one more remark after a knockout, and is found by itself.
 - `data/voices.json` says when they speak, how often, how loud and what goes before what. `view/voices.gd` does it.
@@ -956,6 +957,7 @@ Your table gives six values for each of the first three characters. Everything e
 
 **Voices** (`data/voices.json`)
 - You gave the personalities. The lines are mine.
+- Bruno is the kind of brute the Juggernaut is: huge, rough and slow in the head. His voice is made up all the same, no actor was copied.
 - I cannot listen to these either. A second program wrote down what it heard, and pitch, loudness, length and likeness to the same man were measured.
   Whether they act well is for you to say.
 - Two do not talk at the same time: a sentence waits until the other one has finished, and is dropped if that takes too long. Shouts and pain do not wait.

@@ -106,9 +106,50 @@ func test_all_are_there() -> void:
 			most = maxi(most, absi(bytes.decode_s16(i * 2)))
 		var ends := maxi(absi(bytes.decode_s16(0)), absi(bytes.decode_s16((n - 1) * 2)))
 		var long := float(n) / wav.mix_rate
-		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 5000 and most < 32000 and ends < 200 and long > 0.05 and long < 3.6, [most, ends, long])
+		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 5000 and most < 32000 and ends < 200 and long > 0.05 and long < 4.2, [most, ends, long])
 		var shape: String = v._mouths.get(cry, "")
 		check("...and his mouth knows how to move to it", absf(shape.length() - long * 60.0) < 2.0 and "9" in shape, [shape.length(), long * 60.0])
+
+
+## How high he speaks, in Hz: how soon the wave looks like itself again, in the middle of all moments with a tone in them.
+func height(names: Array) -> float:
+	var found := []
+	for cry in names:
+		var wav := AudioStreamWAV.load_from_file("res://voices/%s.wav" % cry)
+		var x := PackedFloat32Array()
+		# 4000 a second are enough for this, each the average of six.
+		for i in range(0, wav.data.size() / 2 - 6, 6):
+			var sum := 0.0
+			for k in 6:
+				sum += wav.data.decode_s16((i + k) * 2)
+			x.append(sum / 196608.0)
+		for at in range(0, x.size() - 260, 500):
+			var best := 0.0
+			var lag := 0
+			for shift in range(11, 90):
+				var ab := 0.0
+				var aa := 0.0001
+				var bb := 0.0001
+				for i in range(at, at + 160, 2):
+					ab += x[i] * x[i + shift]
+					aa += x[i] * x[i]
+					bb += x[i + shift] * x[i + shift]
+				# Twice as long fits as well, so the shortest that is nearly as good counts.
+				if aa > 0.2 and ab / sqrt(aa * bb) > best + 0.04:
+					best = ab / sqrt(aa * bb)
+					lag = shift
+			if best > 0.7:
+				found.append(4000.0 / lag)
+	found.sort()
+	return found[found.size() / 2] if found.size() > 5 else 0.0
+
+
+func test_bruno_is_the_biggest() -> void:
+	begin()
+	var how_high := {}
+	for id in CAST:
+		how_high[id] = height(["pick", "gesture", "back", "win"].reduce(func(all, k): return all + v.cries(id, k), []))
+	check("Bruno has the deepest voice of all", CAST.all(func(id): return id == "bruno" or how_high.bruno < how_high[id]) and how_high.bruno > 40.0, how_high)
 
 
 func test_the_script() -> void:

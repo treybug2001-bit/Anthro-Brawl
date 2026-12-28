@@ -126,10 +126,6 @@ class Studio:
                 out += [t.strip() for t in self.reader.batch_decode(self.ear.generate(f, max_new_tokens=50), skip_special_tokens=True)]
         return out
 
-    def tone(self, x):
-        f, voiced, _ = self.librosa.pyin(x.astype(np.float32), fmin=55, fmax=700, sr=sound.RATE, frame_length=2048, hop_length=1024)
-        return float(np.median(f[voiced])) if voiced.any() else 0.0
-
 
 def judge(studio, who, name, line, x, heard):
     """[points, what there is to know]. The highest wins."""
@@ -140,7 +136,10 @@ def judge(studio, who, name, line, x, heard):
     if np.sqrt(np.mean(x ** 2)) < 0.012:
         return -9.0, 1.0, long, "(silence)"
     points = 2.0 * studio.like(x, who, line["mood"])
-    points -= 2.0 * max(studio.tone(x) / PEOPLE["tone"][who][line["mood"]] - 1.0, 0)
+    points -= 2.0 * max(sound.tone(x) / PEOPLE["tone"][who][line["mood"]] - 1.0, 0)
+    # A shout that is only said is none. Calm voices are at -10, real shouts at 0 and more.
+    if line["mood"] == "shout":
+        points += 0.05 * np.clip(sound.force(x), -10, 4)
     off = 0.0
     if is_noise(say):
         lo, hi = line.get("long") or LONG.get(kind, (0.2, 1.6))
@@ -191,15 +190,16 @@ if __name__ == "__main__":
                 marks = [judge(studio, who, n, line, takes[j], heard[j]) for j in mine]
                 order = sorted(range(args.takes), key=lambda j: -marks[j][0])
                 best = marks[order[0]]
-                x = sound.finish(takes[mine[order[0]]])
+                body = PEOPLE["body"].get(who, {}).get(line["mood"], {})
+                x = sound.finish(sound.giant(takes[mine[order[0]]], **body))
                 name = "%s_%s" % (who, n)
                 sound.write(os.path.join(args.out, name + ".wav"), x)
                 made[name] = sound.mouth(x)
                 if args.keep:
                     os.makedirs(args.keep, exist_ok=True)
                     for r, j in enumerate(order):
-                        sound.write(os.path.join(args.keep, "%s__%d.wav" % (name, r)), sound.finish(takes[mine[j]]))
-                print("VOICE %-22s %5.2f  %.1f s  %3.0f Hz  like him %.2f  %s  %s" % (name, best[0], len(x) / sound.RATE, studio.tone(x),
+                        sound.write(os.path.join(args.keep, "%s__%d.wav" % (name, r)), sound.finish(sound.giant(takes[mine[j]], **body)))
+                print("VOICE %-22s %5.2f  %.1f s  %3.0f Hz  like him %.2f  %s  %s" % (name, best[0], len(x) / sound.RATE, sound.tone(x),
                     studio.like(takes[mine[order[0]]], who, line["mood"]), "      " if best[1] == 0 else "WRONG ", best[3][:60]), flush=True)
             shapes = json.load(open(shapes_at)) if os.path.exists(shapes_at) else {}
             shapes.update(made)

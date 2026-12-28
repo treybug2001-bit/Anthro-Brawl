@@ -1,5 +1,5 @@
 {
-	"_about": "How each fighter talks, shouts in a fight and cries out in pain, in his own voice, and the words he says in each recording (<fighter>_<mood>.wav). make_voices.py copies the voice from these. tone: how high his voice should be at most in each mood, in Hz. self: how much of who he is comes from his talking voice when he shouts, 1 if left out. Less gives more force.",
+	"_about": "How each fighter talks, shouts in a fight and cries out in pain, in his own voice, and the words he says in each recording (<fighter>_<mood>.wav). make_voices.py copies the voice from these. tone: how high his voice should be at most in each mood, in Hz. self: how much of who he is comes from his talking voice when he shouts, 1 if left out. Less gives more force. body: what sound.giant() does to him at the end. size: he is so many times as big, so his voice is that much lower. slow: he takes so many times as long. gravel: how rough, 0 to 1.",
 	"tone": {
 		"flak": {
 			"talk": 200,
@@ -22,13 +22,20 @@
 			"pain": 380
 		},
 		"bruno": {
-			"talk": 160,
-			"shout": 240,
-			"pain": 260
+			"talk": 105,
+			"shout": 190,
+			"pain": 190
 		}
 	},
 	"self": {
 		"talon": 0.5
+	},
+	"body": {
+		"bruno": {
+			"talk": {"size": 1.35, "slow": 1.15, "gravel": 0.35},
+			"shout": {"size": 1.4, "slow": 1.12, "gravel": 0.35},
+			"pain": {"size": 1.4, "slow": 1.12, "gravel": 0.35}
+		}
 	},
 	"fighters": {
 		"flak": {
@@ -52,8 +59,8 @@
 			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
 		},
 		"bruno": {
-			"talk": "Look at my muscles! This one is my favorite. And, uh, this one is also my favorite.",
-			"shout": "Big punch! Smash! Elbow! Look out! Here come the muscles!",
+			"talk": "Uh, look at me. I'm the biggest. This arm is big. And this arm is, uh, big too. Nobody stops me.",
+			"shout": "Smash! Out of my way! Big punch! Nobody stops me! Rraaargh!",
 			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
 		}
 	}

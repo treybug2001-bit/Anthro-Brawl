@@ -23,7 +23,7 @@ import numpy as np
 import sound
 
 HOW = {
-    "talk": "",
+    "talk": " Calm, never shouting.",
     "shout": " Shouting loudly in the middle of a fight, full of force and energy.",
     "pain": " Crying out in pain while being beaten, short hurt grunts and yells, no words.",
 }
