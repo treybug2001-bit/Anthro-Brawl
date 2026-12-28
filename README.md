@@ -153,21 +153,31 @@ that to work, the simulation may only depend on its own state and the pads: no `
 
 ## Voices
 
-Flak barks, yelps and bays, Halvard growls, Talon screams over the chest of a large man, Yuzu hisses, chirps and clucks, and Bruno bellows.
-Each has 13 cries: three for quick attacks, two for strong ones, two for a hit, two for a hit that sends him flying, and one each for a broken
-shield, a knockout, his gesture and his victory.
+| | Personality | Says things like |
+|---|---|---|
+| Flak | Confident and snarky | "Wait, were you trying?" |
+| Halvard | Serious, a lone wolf | "No partners. No mistakes." |
+| Marshal Talon | A military man who always follows his orders | "Nobody ordered a retreat!" |
+| Yuzu | A ninja determined to win, no matter what | "Again! Until I win!" |
+| Bruno | Dumb, and only cares about his muscles | "Thank you, biceps!" |
 
-- Nothing is recorded or borrowed. `art/sound/voices/throat.py` is a throat: cords that buzz, a mouth that shapes vowels, breath, growl and hoarseness.
-  `cries.py` says what each of them does with his. To make them again, or only his:
+Everybody has 34 to 40 lines, shouts and groans: when he is picked, before a match, after a knockout, when he comes back, when he wins, for his
+special moves, and for blows he deals and takes. His mouth moves with them.
 
-      python art/sound/voices/make_voices.py flak
+- **The voices are made by a computer**, with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), whose license (Apache 2.0) allows this. They were made
+  up from a description of each fighter and are not copies of a real person. If you publish the game somewhere that asks about generated content, say so.
+- `art/sound/voices/lines.json` is the script: every line, how it is meant, and a description of each voice. After changing a line, have it said again
+  (`flak`, `ko` and `flak_ko_2` all work, or nothing for all of it), then import:
+
+      python art/sound/voices/make_voices.py flak_ko_2
       Godot_console.exe --headless --path . --import
 
-  Any Python with numpy will do. The one that comes with Blender has it (`5.3/python/bin/python.exe` in its folder).
-- `art/sound/voices/check.py` measures length, loudness, tone and brightness of all of them, and draws them as pictures if you name a folder.
-- **Your own voices:** put a recording in `voices/` in place of ours, with the same name, and import. `.wav`, `.ogg` and `.mp3` work, but only one of
-  each name. `flak_light_4.wav` would be one more for his quick attacks, and is found by itself.
-- `data/voices.json` says when they cry out, how often, how loud and what goes before what. `view/voices.gd` does it.
+  The top of `make_voices.py` says what it needs. On this computer that is in `D:/AI/Code/voice-tools`, and `env/Scripts/python.exe` in there is the
+  Python to use. Every line is said eight times. The take with the right words, the right length and the most of his voice is kept.
+- `art/sound/voices/people/` holds how each of them talks, shouts and suffers. All lines are said with those voices. `cast_voices.py` makes up new ones.
+- **Real people:** record a line, give it the name of ours in `voices/` (`flak_ko_2.wav`, also `.ogg` or `.mp3`, but only one of each name) and import.
+  `flak_ko_4.wav` would be one more remark after a knockout, and is found by itself.
+- `data/voices.json` says when they speak, how often, how loud and what goes before what. `view/voices.gd` does it.
 
 ## Controls
 
@@ -206,7 +216,7 @@ shield, a knockout, his gesture and his victory.
 | `models/` | Characters and stage, exported from Blender. Each fighter has a painted skin (`_skin.png`) and its relief (`_relief.png`). His other colors are the `.webp` files |
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
-| `voices/`, `art/sound/voices/` | What the fighters shout, and the throat they do it with |
+| `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
 | `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, and matches between computers to judge the balance |
@@ -945,16 +955,19 @@ Your table gives six values for each of the first three characters. Everything e
 - Sound and Music in the options are now separate. Sound used to be everything.
 
 **Voices** (`data/voices.json`)
-- I cannot listen to these either. Tone, length, loudness and how far they stand out of a fight are measured. Whether Flak sounds like a dog is for you to say.
-- They are animals, not people: no words, no names called out.
-- Smashes and all blows of 14 damage or more are shouted, the same ones he opens his mouth wide for. Quick attacks only now and then, jabs of less
-  than 5 damage never. In a match between two computers each cries out about 19 to 33 times a minute: Bruno the most, Yuzu the least.
-- Halvard keeps his cool and Yuzu his silence, so those two shout less often. Bruno plays to the crowd.
-- Everybody has one throat: pain cuts off a shout, and the last cry cuts off everything. Whoever falls without having been hit is heard from further off.
-- War Eagle and Dive Bomb have no shout, because the burning eagle already screams.
+- You gave the personalities. The lines are mine.
+- I cannot listen to these either. A second program wrote down what it heard, and pitch, loudness, length and likeness to the same man were measured.
+  Whether they act well is for you to say.
+- Two do not talk at the same time: a sentence waits until the other one has finished, and is dropped if that takes too long. Shouts and pain do not wait.
+- Everybody has one throat: pain cuts off a sentence, and the last cry cuts off everything. He does not grunt into his own sentence.
+- Smashes and all blows of 14 damage or more are shouted, most of the time. Quick attacks only now and then, jabs of less than 5 damage never.
+- "War Eagle!" is always shouted, and "Eagle" lands with the punch. The words for other special moves come at most every seven seconds, or Flak
+  would never stop saying "Coming through!". In between it is an ordinary shout.
+- Hit hard, he groans. Now and then he has something to say about it ("Not the muscles!"), at most every 25 seconds.
+- Halvard says the least. Flak and Bruno nearly always have something to say after a knockout, and Yuzu always swears to go on when he comes back.
+- In training and in lessons nobody makes remarks. What they shout with a blow, or when they take one, stays.
 - Two of the same fighter have voices of a different pitch.
 - Voices have their own volume in the options, 7 to begin with. If you had turned Sound down before, Voices starts just as low.
-- Picking a fighter on the select screen lets him be heard too.
 
 **Online** (`data/net.json`)
 - Codes have five letters and digits: 33 million different ones. The friend asks for the lobby at once and then more and more rarely, and hears
@@ -1041,9 +1054,11 @@ Not in yet: teams, computer fighters online, watching a match online, and findin
 These need your eyes, ears and hands. What can be measured is in the automated tests.
 
 **Voices**
-- [ ] Does each of them sound like his animal, and like himself? Which cry is wrong, silly or annoying?
-- [ ] Do they shout too often, or not often enough? Listen to a whole match, also with four.
+- [ ] Does each of them sound like his personality, and always like the same man? Which line is badly acted, silly in the wrong way or hard to understand?
+- [ ] The words themselves, in `art/sound/voices/lines.json`: which would he never say?
+- [ ] Do they talk too often, or not often enough? Listen to a whole match, also with four.
 - [ ] Can you hear them over hits and music without being shouted at? There is a volume for them in the options.
+- [ ] Watch their mouths on the cards at the bottom while they speak.
 - [ ] Break a shield, knock somebody out, let somebody fall, and win with everybody.
 
 **Bruno's specials**

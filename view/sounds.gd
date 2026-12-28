@@ -96,7 +96,7 @@ func hear_events() -> void:
 	for e in main.world.events:
 		_hear_event(e)
 		if e.type == "ko":
-			voices.fallen(e.victim)
+			voices.fallen(e.victim, e.by)
 
 
 # --- For matches online, where frames are played again ---

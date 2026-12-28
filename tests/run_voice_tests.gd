@@ -1,5 +1,5 @@
 extends "res://tests/combat_base.gd"
-## The voices of the fighters: that all cries are there and clean, and that everybody opens his mouth at the right moment. Run:
+## The voices of the fighters: that all lines are there and clean, and that everybody says the right thing at the right moment. Run:
 ##   Godot --headless --path . --script res://tests/run_voice_tests.gd
 
 const Versus := preload("res://sim/versus.gd")
@@ -8,8 +8,7 @@ const Face := preload("res://view/face.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
-const KINDS := {"light": 3, "heavy": 2, "hurt": 2, "hard": 2, "out": 1, "dizzy": 1, "gesture": 1, "win": 1}
-const OPEN := ["strike", "roar", "grin", "leap", "grip", "strain"]
+const KINDS := {"light": 3, "heavy": 5, "hurt": 3, "hard": 3, "protest": 1, "out": 2, "dizzy": 1, "pick": 2, "gesture": 3, "ko": 3, "back": 3, "win": 3}
 
 var v
 var stage
@@ -27,15 +26,35 @@ func begin(one := "flak", two := "talon", gap := 8.0) -> void:
 	if v == null:
 		stage = Stage.new()
 		stage.data = w.data
+		stage.world = w
 		v = Voices.new()
 		v.main = stage
 		root.add_child(v)
 		if v.how.is_empty():
 			v._ready()
+	# A match puts them on its marks. They are wanted where they were.
+	var stood: Array = [f, g].map(func(q): return [q.x, q.y, q.facing])
+	w.versus = Versus.new(w, w.data.rules.duplicate())
+	w.versus.phase = "play"
+	for i in 2:
+		var q = [f, g][i]
+		q.x = stood[i][0]
+		q.y = stood[i][1]
+		q.prev_x = q.x
+		q.prev_y = q.y
+		q.facing = stood[i][2]
 	stage.world = w
+	hush()
 	v.said.clear()
 	v.listen()
 	v.salt = 1
+
+
+## Everybody has finished what he was saying.
+func hush() -> void:
+	for pair in v._throats:
+		for player in pair:
+			player.stop()
 
 
 ## So that nobody holds his tongue by chance.
@@ -45,6 +64,11 @@ func talkative() -> void:
 	for one in v.how.fighters.values():
 		for k in one.get("kinds", {}).values():
 			k.erase("chance")
+
+
+## Is this somebody's kind of thing to say? The words for one special move are not among the kinds.
+func can_say(id: String, kind: String) -> bool:
+	return KINDS.has(kind) or not v.cries(id, kind).is_empty()
 
 
 ## What is said in so many frames: [[frame, name, whose], ...]
@@ -82,7 +106,26 @@ func test_all_are_there() -> void:
 			most = maxi(most, absi(bytes.decode_s16(i * 2)))
 		var ends := maxi(absi(bytes.decode_s16(0)), absi(bytes.decode_s16((n - 1) * 2)))
 		var long := float(n) / wav.mix_rate
-		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 6000 and most < 32000 and ends < 200 and long > 0.05 and long < 2.0, [most, ends, long])
+		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 5000 and most < 32000 and ends < 200 and long > 0.05 and long < 3.6, [most, ends, long])
+		var shape: String = v._mouths.get(cry, "")
+		check("...and his mouth knows how to move to it", absf(shape.length() - long * 60.0) < 2.0 and "9" in shape, [shape.length(), long * 60.0])
+
+
+func test_the_script() -> void:
+	begin()
+	var book: Dictionary = GameData.load_json("res://art/sound/voices/lines.json").fighters
+	var written := []
+	for id in CAST:
+		for name in book[id].lines:
+			written.append("%s_%s" % [id, name])
+			check("%s_%s says how it is meant" % [id, name], book[id].lines[name].say != "" and book[id].lines[name].how != "" and book[id].lines[name].mood in ["talk", "shout", "pain"])
+	check("every line that is written is spoken", written.all(func(n): return v._cries.has(n)), written.filter(func(n): return not v._cries.has(n)))
+	check("...and nobody says anything else", v._cries.keys().all(func(n): return n in written), v._cries.keys().filter(func(n): return not n in written))
+	for id in CAST:
+		var used: Array = KINDS.keys()
+		for all in v.how.fighters[id].moves.values():
+			used += all.map(func(n): return n[1])
+		check("%s has a use for all of his" % id, v._kinds[id].keys().all(func(k): return k in used), v._kinds[id].keys().filter(func(k): return not k in used))
 
 
 func test_the_file_fits_the_game() -> void:
@@ -98,23 +141,16 @@ func test_the_file_fits_the_game() -> void:
 				wrong.append(move)
 				continue
 			for n in own.moves[move]:
-				if not KINDS.has(n[1]) or n[0] < 1 or n[0] >= all[move].frames:
+				if not can_say(id, n[1]) or n[0] < 1 or n[0] >= all[move].frames:
 					wrong.append([move, n])
-				var faced: Array = faces.fighters[id].get("moves", {}).get(move, [])
-				var open: bool = faced.is_empty() or range(int(n[0]), int(n[0]) + 9).any(func(t): return faced.filter(func(x): return x[0] <= t)[-1][1] in OPEN if faced[0][0] <= t else false)
-				if not open:
-					wrong.append([move, n, "with his mouth shut"])
 		for clip in own.clips:
 			var frames: int = GameData.load_character(id).poses.clips[clip].frames
 			for n in own.clips[clip]:
-				var faced: Array = faces.fighters[id].clips[clip]
 				if not KINDS.has(n[1]) or n[0] >= frames - 10:
 					wrong.append([clip, n])
-				if not range(int(n[0]), int(n[0]) + 30).any(func(t): return faced.filter(func(x): return x[0] <= t)[-1][1] in OPEN + ["out", "guard"]):
-					wrong.append([clip, n, "with his mouth shut"])
-		check("%s: every move and clip in the file exists, and his mouth is open for it" % id, wrong.is_empty(), wrong)
+		check("%s: every move and clip in the file exists" % id, wrong.is_empty(), wrong)
 		for kind in own.get("kinds", {}):
-			check("...and so does the kind %s" % kind, v.how.kinds.has(kind), kind)
+			check("...and so does the kind %s" % kind, can_say(id, kind), kind)
 
 
 # --- When ---
@@ -129,6 +165,7 @@ func test_attacks() -> void:
 			var s: Array = v.shouts(id, smash, all[smash])
 			var first: int = all[smash].hitboxes.map(func(h): return int(h.active[0])).min()
 			check("%s shouts on %s, after he has charged and before it hits" % [id, smash], s.size() == 1 and s[0][1] == "heavy" and s[0][0] > all[smash].charge_frame and s[0][0] < first + 2, [s, first])
+		check("%s has words for a special move of his" % id, v.how.fighters[id].moves.values().any(func(s): return s.any(func(n): return not KINDS.has(n[1]))))
 		for move in all:
 			var s: Array = v.shouts(id, move, all[move])
 			if not s.all(func(n): return n[0] >= 1 and n[0] < all[move].frames):
@@ -151,7 +188,7 @@ func test_once_for_a_blow() -> void:
 		for note in v.listen():
 			heard.append([i, note[0], note[3]])
 	check("a smash that lands is shouted once, however long the hit freezes him", kinds(heard, 0).count("heavy") == 1, heard)
-	check("...and the other one is heard too", kinds(heard, 1).size() == 1 and kinds(heard, 1)[0] in ["hurt", "hard", "out"], heard)
+	check("...and the other one is heard too", kinds(heard, 1).size() == 1 and kinds(heard, 1)[0] in ["hurt", "hard", "protest", "out"], heard)
 
 
 func test_being_hit() -> void:
@@ -161,7 +198,14 @@ func test_being_hit() -> void:
 		begin()
 		w.events.assign([hit(q[0])])
 		var got: Array = v.listen().map(func(n): return n[0].get_slice("_", 1))
-		check("hit with %s he says %s" % [q[0], q[1]], got == q[1], got)
+		check("hit with %s he says %s" % [q[0], q[1]], got == q[1] or got == ["protest"] and q[1] == ["hard"], got)
+	begin()
+	var words := 0
+	for i in 40:
+		w.frame += 60
+		w.events.assign([hit({"tumble": true})])
+		words += int("protest" in v.listen()[0][0])
+	check("he has words for it now and then, and mostly none", words in [1, 2], words)
 	begin()
 	w.events.assign([hit()])
 	v.listen()
@@ -173,7 +217,7 @@ func test_being_hit() -> void:
 	g._set_state("dizzy", 0)
 	w.frame += 200
 	w.events.clear()
-	check("without a shield his head spins", v.listen().map(func(n): return n[0]) == ["%s_dizzy" % g.character.id], v._notes)
+	check("without a shield his head spins", v.listen().map(func(n): return n[0]) == ["%s_dizzy_1" % g.character.id], v._notes)
 
 
 func test_one_thing_at_a_time() -> void:
@@ -186,10 +230,11 @@ func test_one_thing_at_a_time() -> void:
 	v._want(0, "heavy")
 	check("whoever cries with pain does not shout at the same time", v._notes.size() == 1, v._notes)
 	v._want(0, "out")
-	check("...but the last cry goes before everything", v._notes.size() == 2 and v._notes[1][0] == "flak_out", v._notes)
+	check("...but the last cry goes before everything", v._notes.size() == 2 and "flak_out" in v._notes[1][0], v._notes)
+	var last: String = v._notes[1][0]
 	for note in v._notes:
 		v.say(note)
-	check("one throat, one voice: the first is cut off", v._throats[0][0].stream == v._cries.flak_out.stream and v._throats[0][1].stream == v._cries[v._notes[0][0]].stream)
+	check("one throat, one voice: the first is cut off", v._throats[0][0].stream == v._cries[last].stream and v._throats[0][1].stream == v._cries[v._notes[0][0]].stream)
 	w.frame = 0
 	v._want(0, "light")
 	check("going back in a replay does not leave him speechless", v._notes.size() == 3, v._notes)
@@ -202,10 +247,31 @@ func test_one_thing_at_a_time() -> void:
 	check("he never says the same thing twice in a row", range(1, 12).all(func(i): return names[i] != names[i - 1]) and names.count(names[0]) < 9, names)
 
 
+func test_no_parrots() -> void:
+	begin()
+	talkative()
+	check("a special move has its word", v._want(0, "roll"))
+	w.frame += 100
+	check("...but not again right away", not v._want(0, "roll"))
+	w.frame += 600
+	check("...only when it has been a while", v._want(0, "roll"))
+	begin("talon", "flak")
+	check("War Eagle always has it", v._want(0, "eagle"))
+	w.frame += 100
+	check("...every time", v._want(0, "eagle"))
+	begin("flak", "talon", 40.0)
+	talkative()
+	var heard := []
+	for i in 3:
+		both(Pad.make(1, 0, B))
+		heard += hear(100)
+	check("what he shouts instead is an ordinary shout", kinds(heard, 0).count("roll") == 1 and "heavy" in kinds(heard, 0), heard)
+
+
 func test_falling() -> void:
 	begin()
 	v.fallen(1)
-	check("whoever falls without a blow is heard, further off", v.said.size() == 1 and v.said[0][0] == "talon_out" and v.said[0][1] < 0.0, v.said)
+	check("whoever falls without a blow is heard, further off", v.said.size() == 1 and "talon_out" in v.said[0][0] and v.said[0][1] < 0.0, v.said)
 	begin()
 	w.events.assign([hit({"tumble": true, "doomed": true})])
 	v.tick()
@@ -226,6 +292,47 @@ func test_shows() -> void:
 		g._leave_ground()
 		heard = hear(150)
 		check("...and the winner lets everybody know", "win" in kinds(heard, 0), heard)
+	begin("flak", "talon", 40.0)
+	w.versus = null
+	check("whoever trains is not talked at", hear(700) == [], v._notes)
+	begin("flak", "talon", 40.0)
+	check("in a match somebody says something when it is quiet", kinds(hear(500)) == ["gesture", "gesture"])
+	check("...but not all the time", kinds(hear(500)) == [])
+
+
+## Remarks after a knockout. They wait for nothing in the simulation, so only their own clock counts.
+func test_remarks() -> void:
+	begin()
+	talkative()
+	v.fallen(1, 0)
+	v.converse(v.how.rules.ko_after - 5)
+	check("after a knockout there is a moment of silence", v.said.size() == 1, v.said)
+	hush()
+	v.converse(10)
+	check("...then the one who did it has something to say", v.said.size() == 2 and "flak_ko" in v.said[1][0], v.said)
+	hush()
+	v.converse(400)
+	check("...once", v.said.size() == 2, v.said)
+	g._set_state("revive", 0)
+	v.converse(1)
+	v.converse(v.how.rules.back_after + 1)
+	check("and whoever comes back has an answer", v.said.size() == 3 and "talon_back" in v.said[2][0], v.said)
+	begin()
+	v.fallen(1)
+	hush()
+	v.converse(300)
+	check("nobody boasts about somebody who just fell off", v.said.size() == 1, v.said)
+	begin()
+	w.versus.phase = "over"
+	v.fallen(1, 0)
+	hush()
+	v.converse(300)
+	check("the last knockout is left to his victory", v.said.size() == 1, v.said)
+	begin()
+	v.fallen(1, 0)
+	v.main.world = World.new(w.data)
+	v.converse(300)
+	check("a new match does not hear remarks about the last one", v.said.size() == 1, v.said)
 
 
 # --- Online and in replays ---
@@ -278,6 +385,7 @@ func test_a_new_match() -> void:
 func test_how_loud() -> void:
 	begin()
 	var at := AudioServer.get_bus_index(Voices.BUS)
+	check("a closed mouth when he says nothing", v.mouth(0) == -1.0, v.mouth(0))
 	check("voices go their own way to the speaker", at > 0 and v._throats.all(func(p): return p.all(func(x): return x.bus == Voices.BUS)))
 	v.set_volume(0)
 	check("volume 0 is silence", AudioServer.is_bus_mute(at))

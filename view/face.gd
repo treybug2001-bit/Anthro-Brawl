@@ -5,6 +5,8 @@ extends RefCounted
 const GameData := preload("res://sim/game_data.gd")
 ## The model is made with the mouth this far open and the eyes shut. JAW_OPEN in parts.py.
 const JAW_OPEN := 22.0
+## A word opens his mouth this much of the way to a roar.
+const TALK := 0.8
 const NUMBERS := ["brow", "slant", "open", "low", "jaw", "smile", "wide", "snarl", "pupil", "iris", "ears", "slip", "shake"]
 const HURT := ["wince", "pain"]
 const BLINK := [0.55, 0.05, 0.0, 0.30, 0.75]
@@ -73,6 +75,10 @@ func knows(what: String) -> bool:
 	return _moods.has(what)
 
 
+## How far his voice opens his mouth right now, 0 to 1, or -1 if he says nothing.
+var talk := -1.0
+
+
 ## Takes on a mood at once, without easing into it.
 func put_on(what: String) -> void:
 	mood = what
@@ -88,6 +94,7 @@ func copy(other) -> void:
 	_age = other._age
 	_blink_at = other._blink_at
 	_look = other._look
+	talk = other.talk
 	_apply(bool(_moods[mood].blink))
 
 
@@ -217,7 +224,11 @@ func _apply(may_blink := false) -> void:
 	else:
 		_blink_at = maxi(_blink_at, _age + 25)
 	var tremble: float = now.shake * sin(_age * 2.6)
-	_move("jaw", Vector3.ZERO, Basis(Vector3.BACK, deg_to_rad(JAW_OPEN - maxf(now.jaw + tremble * 1.6, 0.0))))
+	var jaw: float = now.jaw
+	if talk >= 0.0:
+		# The words move his mouth, and the mood is what is left of it in between.
+		jaw = maxf(jaw * 0.3, talk * float(_moods.roar.jaw) * TALK)
+	_move("jaw", Vector3.ZERO, Basis(Vector3.BACK, deg_to_rad(JAW_OPEN - maxf(jaw + tremble * 1.6, 0.0))))
 	var ears: float = now.ears * _own.get("ear_step", 1.0)
 	for side in ["L", "R"]:
 		# His left is toward -Z.

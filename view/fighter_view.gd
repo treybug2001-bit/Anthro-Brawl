@@ -361,6 +361,8 @@ func _make_a_face() -> void:
 		if e.type == "hit" and e.attacker == fighter.index and e.victim != fighter.index and e.tumble:
 			face.enjoy(e.lethal)
 	var feeling: Array = face.feel(fighter)
+	var sounds = main.get("sounds")
+	face.talk = sounds.voices.mouth(fighter.index) if sounds else -1.0
 	var other = _opponent()
 	if other:
 		var head := bone("head")

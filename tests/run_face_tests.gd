@@ -77,6 +77,22 @@ func test_everyone_has_a_face() -> void:
 		check("...stands there with his eyes open and his mouth shut", turned(_views[0], "lid_up.L") > 15.0 and mouth(_views[0]) < 1.0, [turned(_views[0], "lid_up.L"), mouth(_views[0])])
 
 
+func test_mouths_move_with_words() -> void:
+	for id in CAST:
+		shown(id)
+		for i in 30:
+			show_frame()
+		var face = _views[0].face
+		var shut := mouth(_views[0])
+		face.talk = 1.0
+		face._apply()
+		var open := mouth(_views[0])
+		face.talk = 0.0
+		face._apply()
+		var between := mouth(_views[0])
+		check("%s opens his mouth when he speaks, and shuts it between the words" % id, open > shut + 8.0 and between < open - 8.0, [shut, open, between])
+
+
 func test_every_state_has_a_mood() -> void:
 	shown("flak")
 	var face = _views[0].face

@@ -1,0 +1,60 @@
+{
+	"_about": "How each fighter talks, shouts in a fight and cries out in pain, in his own voice, and the words he says in each recording (<fighter>_<mood>.wav). make_voices.py copies the voice from these. tone: how high his voice should be at most in each mood, in Hz. self: how much of who he is comes from his talking voice when he shouts, 1 if left out. Less gives more force.",
+	"tone": {
+		"flak": {
+			"talk": 200,
+			"shout": 340,
+			"pain": 380
+		},
+		"halvard": {
+			"talk": 110,
+			"shout": 230,
+			"pain": 240
+		},
+		"talon": {
+			"talk": 170,
+			"shout": 260,
+			"pain": 270
+		},
+		"yuzu": {
+			"talk": 230,
+			"shout": 330,
+			"pain": 380
+		},
+		"bruno": {
+			"talk": 160,
+			"shout": 240,
+			"pain": 260
+		}
+	},
+	"self": {
+		"talon": 0.5
+	},
+	"fighters": {
+		"flak": {
+			"talk": "Okay, listen up. I'm the best pilot you will ever meet. You can try to keep up, but honestly? I wouldn't bother.",
+			"shout": "Here I come! Gotcha! Boom! Full throttle! Oh yeah! Coming through!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"halvard": {
+			"talk": "I work alone. I always have. Partners slow you down, and they talk too much. Give me the target, and stay out of my way.",
+			"shout": "Enough! Fall! Out of my way! Not yet! It ends here!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"talon": {
+			"talk": "Marshal Talon, reporting for duty. I have my orders, and I will carry them out to the letter. No questions. No excuses. That is what discipline means.",
+			"shout": "Attack! Charge! Forward, men! Hold the line! War Eagle!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"yuzu": {
+			"talk": "I have trained for this my whole life. I will not lose. Not here, not today. No matter what it takes, I will win!",
+			"shout": "Take this! I must win! I will not lose! You're mine!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"bruno": {
+			"talk": "Look at my muscles! This one is my favorite. And, uh, this one is also my favorite.",
+			"shout": "Big punch! Smash! Elbow! Look out! Here come the muscles!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		}
+	}
+}

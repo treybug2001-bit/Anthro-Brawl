@@ -163,6 +163,7 @@ func _physics_process(delta: float) -> void:
 	for set_ in _live:
 		if set_.face and set_.view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			set_.player.advance(delta)
+			set_.face.talk = main.sounds.voices.mouth_of(set_.id)
 			var face: Array = set_.face.showing(set_.player.current_animation, set_.player.current_animation_position * 60.0)
 			if face.is_empty():
 				set_.face.ease_to(set_.mood)
