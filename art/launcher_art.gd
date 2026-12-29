@@ -14,6 +14,7 @@ const HERO := {
 		"halvard": ["dash_attack", 14, Vector3(2.45, 0.0, 1.9), 196.0, "strike", Vector3(0, 0, 1)],
 		"talon": ["nspecial", 62, Vector3(-1.15, 0.0, 0.8), -52.0, "roar"],
 		"yuzu": ["fair", 8, Vector3(1.95, 1.62, 0.6), 208.0, "strike"],
+		"bruno": ["antic", 50, Vector3(-2.62, 0.0, 1.2), -55.0, "roar"],
 	},
 }
 const ICON := {
