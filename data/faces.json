@@ -95,7 +95,7 @@
 			}
 		},
 		"trotter": {
-			"portrait": "grin", "portrait_far": 1.22, "iris": "#120d0e", "white": "#120d0e", "iris_size": 1.3, "eye_tall": 1.5, "brow_step": 0.012,
+			"portrait": "grin", "iris": "#120d0e", "white": "#120d0e", "iris_size": 1.3, "eye_tall": 1.5, "brow_step": 0.012,
 			"moods": {
 				"_about": "The friendliest face in the game: he smiles at them until it hurts, and his eyes are two tall black buttons that are open or shut.",
 				"calm": {"open": 60, "low": 44, "jaw": 5, "smile": 0.8, "wide": 0.4, "slant": 0}, "focus": {"open": 56, "low": 42, "jaw": 3, "smile": 0.55, "wide": 0.35, "slant": 6, "brow": -0.2}, "rush": {"open": 56, "low": 40, "jaw": 9, "smile": 0.5, "snarl": 0},

@@ -12,10 +12,11 @@ THREAD, SCRUB_T, SHOE_RUB, SPOT, HOLES = hexc("#cfcbd8"), hexc("#a9cbf5"), hexc(
 SAME = {"LAPEL": "COAT_L", "TROUSERS": "SCRUB", "TROUSERS_D": "SCRUB_D", "SPOT": "PINK"}
 LAPEL, TROUSERS, TROUSERS_D = COAT_L, SCRUB, SCRUB_D
 
-M = dict(hip=0.515, waist=0.60, chest=0.71, neck=0.885, head=0.945, top=1.50, sh_w=0.200, sh_z=0.822,
-         upper=0.190, fore=0.185, hand=0.135, hip_w=0.122, knee=0.325, ankle=0.135, foot=0.20, skull=(0.0, 1.197), snout=(0.294, 1.147), lying=0.25)
+M = dict(hip=0.515, waist=0.60, chest=0.71, neck=0.885, head=0.945, top=1.36, sh_w=0.200, sh_z=0.822,
+         upper=0.190, fore=0.185, hand=0.135, hip_w=0.122, knee=0.325, ankle=0.135, foot=0.20, skull=(0.0, 1.139), snout=(0.205, 1.105), lying=0.25)
 HAND, GUM = 1.30, hexc("#7c1f2c")
-BIG_HEAD = enlarge((0.0, 0, 1.42), 1.09, 0.83, 0.94)
+# His head is modelled larger than he wears it: this brings it down onto the neck, to a bit under a third of his height like the others'.
+BIG_HEAD = enlarge((0.0, 0, 0.90), 0.76, 0.83, 0.94)
 C = v(0.0, 0, 1.215)            # the middle of his head
 EYE, GAZE, EYE_R, TALL = v(0.196, 0.100, 1.318), v(1, 0.40, 0.26), 0.045, 1.55
 

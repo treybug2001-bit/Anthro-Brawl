@@ -100,7 +100,9 @@ func float_up(q, y: float, vy: float) -> void:
 # Where to start each opener from, so that it hits. A few that differ.
 func setups(s: String) -> Array:
 	var out := []
+	var more := []
 	var seen := {}
+	var boxes := {}
 	var spots := []
 	if s in THROWS: spots = [[8.0, 0.0]]
 	elif s == "dash_attack": spots = [[30.0, 8.0], [36.0, 10.0], [42.0, 12.0], [50.0, 14.0]]
@@ -119,10 +121,15 @@ func setups(s: String) -> Array:
 		if r.is_empty(): r = _last_hit
 		# Aerials: one that lands soon after, and one early
 		var key := "%d/%s" % [r.box, r.at] if not s in AERIALS else "%d" % clampi(int(r.y / 7.0), 0, 2)
-		if seen.has(key): continue
+		if seen.has(key) or out.size() == 2:
+			# Two will do, and one more that hits with another part of the move
+			if not boxes.has(r.box): more.append(spot)
+			boxes[r.box] = true
+			continue
 		seen[key] = true
+		boxes[r.box] = true
 		out.append(spot)
-	return out.slice(0, 2)
+	return out + more.slice(0, 1)
 
 
 # Plays the opener. Leaves the world one frame before he is free, or returns {} when it did not hit.

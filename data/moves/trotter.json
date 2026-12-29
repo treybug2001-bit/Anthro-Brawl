@@ -134,7 +134,7 @@
 	"fair": {
 		"name": "Forward air", "frames": 50, "iasa": 42, "landing_lag": 11, "autocancel": [[1, 8], [36, 50]],
 		"hitboxes": [
-			{"id": 0, "active": [15, 19], "at": "hand.R", "pos": [0, 0], "radius": 5.8, "damage": 17, "angle": 62, "bkb": 30, "kbg": 94, "shield_damage": 0, "group": 0, "sweet": true},
+			{"id": 0, "active": [15, 19], "at": "hand.R", "pos": [0, 0], "radius": 6.6, "damage": 17, "angle": 62, "bkb": 30, "kbg": 94, "shield_damage": 0, "group": 0, "sweet": true},
 			{"id": 1, "active": [15, 19], "at": "elbow.R", "pos": [0, 0], "radius": 5.1, "damage": 16, "angle": 361, "bkb": 24, "kbg": 92, "shield_damage": 0, "group": 0},
 			{"id": 2, "active": [15, 19], "at": "shoulder.R", "pos": [0, 0], "radius": 4.7, "damage": 16, "angle": 361, "bkb": 24, "kbg": 92, "shield_damage": 0, "group": 0}
 		]

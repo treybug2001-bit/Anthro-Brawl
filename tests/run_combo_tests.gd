@@ -127,9 +127,10 @@ const NOT_ON := {
 	"trotter": {
 		"flak": {"bair 60": "fsmash", "uthrow 30": "usmash", "dash_attack 120": "dair fair nair shine"},
 		"halvard": {"dash_attack 90": "nspecial_cut usmash", "utilt 60": "dash_attack usmash", "uthrow 60": "nair", "ftilt 60": "jab", "dair 30": "dair", "fthrow 0": "dsmash"},
-		"talon": {"sspecial 90": "nair", "ftilt 60": "dash_attack", "dtilt 60": "dair usmash", "dair 60": "dtilt", "uair 30": "grab", "ftilt 30": "grab"},
-		"yuzu": {"ftilt 90": "dair nair", "dtilt 90": "dash_attack", "utilt 60": "sspecial", "uthrow 60": "usmash", "ftilt 60": "dash_attack", "fthrow 60": "grab", "fair 60": "fsmash", "dash_attack 60": "sspecial", "dair 60": "dash_attack", "uair 30": "uair", "fair 30": "dash_attack grab", "dthrow 30": "grab"},
-		"bruno": {"uair 60": "nair", "dair 60": "dtilt", "uthrow 30": "uair fair", "dthrow 30": "usmash", "cuthrow 30": "nair utilt", "uthrow 0": "nair utilt"},
+		"talon": {"sspecial 90": "nair", "utilt 60": "dair fair", "ftilt 60": "dash_attack", "dtilt 60": "dair usmash", "dair 60": "dtilt", "uair 30": "grab", "ftilt 30": "grab"},
+		"yuzu": {"ftilt 90": "bair dair nair", "dtilt 90": "dash_attack", "utilt 60": "sspecial", "uthrow 60": "usmash", "ftilt 60": "dash_attack", "fthrow 60": "grab", "fair 60": "fsmash", "dash_attack 60": "sspecial", "dair 60": "dash_attack", "uair 30": "uair", "fair 30": "dash_attack grab", "dthrow 30": "grab"},
+		"bruno": {"uair 60": "nair", "dair 60": "dair dtilt", "uthrow 30": "uair fair", "dthrow 30": "usmash", "cuthrow 30": "nair utilt", "uthrow 0": "nair utilt"},
+		"trotter": {"dair 90": "fsmash", "utilt 60": "bair", "nair 0": "uspecial"},
 	},
 }
 

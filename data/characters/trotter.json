@@ -91,7 +91,7 @@
 	},
 	"computer": {"_about": "How a computer plays him, and nothing else: how much it likes a move against what its numbers say, and from how far and how often it throws.", "fsmash": 0.15, "fair": 0.15, "dair": 0.15, "sspecial": 0.15, "dspecial": 0.8, "shoot": 0.7, "shoot_from": 30},
 	"hurtboxes": [
-		{"part": "head", "from": "skull", "to": "snout", "radius": 2.9},
+		{"part": "head", "from": "skull", "to": "snout", "radius": 2.6},
 		{"part": "body", "from": "neck", "to": "hips", "radius": 2.5},
 		{"part": "arm", "from": "shoulder.L", "to": "elbow.L", "radius": 1.0},
 		{"part": "arm", "from": "elbow.L", "to": "hand.L", "radius": 1.0},

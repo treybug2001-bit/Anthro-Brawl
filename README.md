@@ -842,6 +842,7 @@ Your table gives six values for each of the first three characters. Everything e
 **Dr. Trotter**
 - You gave me the picture, his stats, his moves and all damage, and Dr. Mario in Smash Ultimate for the way he moves. The name, his personality, his other
   colors and everything not in your list are mine, and easy to change.
+- His head is smaller than in the picture, a bit under a third of his height, so he matches the other five. The area where it can be hit shrank with it.
 - All your stats are in as they are: weight 100, walk 1.1, dash and run 1.5, air speed 0.9, fall 1.7 and 2.3, gravity 0.095, traction 0.06, 4 frames to leave the
   ground, jumps of 29, 11.025 and 26.7, and no wall jump.
 - All your damage too, move by move. Down air and Tornado have the frames you gave. For all others there were none, so when they hit, how long they take
@@ -1161,6 +1162,8 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Walk, run, jump, crouch and shield. Does he move like Dr. Mario: short steps, big gestures?
 - [ ] Jab three times, and aim forward tilt and forward smash up and down with the stick. Do you get the one you want?
 - [ ] Forward smash: does the palm look and sound electric?
+- [ ] Is his head the right size now, next to the others and in his headbutts?
+- [ ] Forward air: the fist waits by his ear, the elbow comes over first and the forearm punches down. Does it look and hit like a punch?
 - [ ] Down air off the edge with the soles of his shoes. Can you hit with it on purpose, and does it feel worth the wait?
 - [ ] Neutral air: hit early, then late. Can you feel the difference?
 - [ ] Throw capsules from near, far and off a platform. Do they cover you, or are they in the way?

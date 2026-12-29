@@ -131,14 +131,17 @@ def attacks(b):
     fly = mod(drop, hip=(0.18, 0, 0.12), hips=(-40, 12, 0), spine=(-4, -10, 0), head=(6, -12, 0), foot_R=leg(80, 1.56, -0.02, 0.10), toe_R=-62, leg_R=1.52, foot_L=(-0.06, 0.16, 0.72), toe_L=56, hand_L=(-0.10, 0.94, 0.34), hand_R=(-0.62, 0.74, 0.16))
     fly_on = mod(fly, hips=(-34, 8, 0), foot_R=leg(76, 1.46, -0.02, 0.10), leg_R=1.42, hand_L=(0.10, 0.96, 0.20), hand_R=(-0.50, 0.82, 0.04))
 
-    # Forward air: a hammer of a fist from behind his ear, over the top and down in front, and he goes round after it.
-    def pound(degrees, size, **kw):
-        return {**mod(drop, **kw), **arm("R", degrees, size, 0.04, (-0.2, 1, 0.3)), "thumb.R": (0, 0.6, 0.8), "big.R": 1.0}
-    pound_load = pound(226, 1.16, hip=(-0.10, 0, 0.10), hips=(-12, -64, 0), spine=(-10, -26, 0), head=(6, 0, 0), hand_L=(0.84, 0.40, -0.12), foot_L=(0.48, 0.14, 0.62), foot_R=(-0.14, 0.18, 0.56))
-    pound_high = pound(240, 1.30, hip=(-0.18, 0, 0.16), hips=(-18, -76, 0), spine=(-16, -30, 0), head=(8, 0, 0), hand_L=(0.88, 0.40, -0.04), foot_L=(0.56, 0.14, 0.74), foot_R=(-0.10, 0.18, 0.62))
-    pound_over = pound(142, 1.76, hip=(0.08, 0, 0.18), hips=(0, -10, 0), spine=(2, 4, 0), hand_L=(0.20, 0.86, 0.10), foot_L=(0.16, 0.14, 0.56), foot_R=(-0.28, 0.18, 0.60), toe_R=60)
-    pound_hit = pound(92, 1.86, hip=(0.20, 0, 0.18), hips=(14, 26, 0), spine=(10, 22, 0), hand_L=(-0.40, 0.84, 0.10), foot_L=(-0.16, 0.14, 0.54), foot_R=(-0.44, 0.18, 0.62), toe_L=54, toe_R=66)
-    pound_down = pound(44, 1.66, hip=(0.18, 0, 0.16), hips=(22, 44, 0), spine=(16, 26, 0), hand_L=(-0.56, 0.80, 0.20), foot_L=(-0.24, 0.14, 0.58), foot_R=(-0.52, 0.18, 0.66), toe_L=58, toe_R=70)
+    # Forward air: a punch straight down. The fist waits behind his ear with the elbow high, the elbow comes over the top first,
+    # and the forearm drives the fist down in front of him, still a little bent when it lands.
+    def pound(degrees, size, bent, pole, **kw):
+        """The fist on a circle round his shoulder. bent is how much of the arm's length is left between the two: 1 is a straight arm, 0.7 a right angle."""
+        a = math.radians(degrees)
+        return {**mod(drop, **kw), "hand.R": (math.sin(a) * bent, 0.04, -math.cos(a) * bent), "aim.R": 1, "arm.R": size, "pole.R": pole, "thumb.R": (0, 0.6, 0.8), "big.R": 1.0}
+    pound_load = pound(206, 1.12, 0.62, (-0.9, 0.5, 0.3), hip=(-0.10, 0, 0.10), hips=(-10, -60, 0), spine=(-10, -26, 0), head=(6, 0, 0), hand_L=(0.84, 0.40, -0.12), foot_L=(0.48, 0.14, 0.62), foot_R=(-0.14, 0.18, 0.56))
+    pound_high = pound(212, 1.26, 0.56, (-0.6, 0.4, 0.9), hip=(-0.18, 0, 0.16), hips=(-18, -72, 0), spine=(-18, -30, 0), head=(8, 0, 0), hand_L=(0.88, 0.40, -0.04), foot_L=(0.56, 0.14, 0.74), foot_R=(-0.10, 0.18, 0.62))
+    pound_over = pound(140, 1.50, 0.68, (0.3, 0.25, 1.0), hip=(0.12, 0, 0.20), hips=(4, -10, 0), spine=(6, 4, 0), hand_L=(0.20, 0.86, 0.10), foot_L=(0.16, 0.14, 0.56), foot_R=(-0.28, 0.18, 0.60), toe_R=60)
+    pound_hit = pound(80, 1.66, 0.77, (0.35, 0.25, 1.0), hip=(0.32, 0, 0.18), hips=(20, 24, 0), spine=(18, 20, 0), hand_L=(-0.40, 0.84, 0.10), foot_L=(-0.16, 0.14, 0.54), foot_R=(-0.44, 0.18, 0.62), toe_L=54, toe_R=66)
+    pound_down = pound(44, 1.62, 0.86, (0.5, 0.35, 1.0), hip=(0.32, 0, 0.12), hips=(30, 40, 0), spine=(26, 24, 0), hand_L=(-0.56, 0.80, 0.20), foot_L=(-0.24, 0.14, 0.58), foot_R=(-0.52, 0.18, 0.66), toe_L=58, toe_R=70)
     pound_round = mod(drop, hip=(0.10, 0, 0.10), hips=(16, 70, 0), spine=(14, 20, 0), hand_R=(0.60, 0.10, -0.60), hand_L=(-0.30, 0.90, 0.20), foot_L=(-0.10, 0.16, 0.60), foot_R=(-0.20, 0.18, 0.50), toe_L=40, toe_R=50)
 
     # Back air: laid out flat with both soles behind him, looking over his shoulder at whoever gets them.
@@ -253,7 +256,7 @@ def attacks(b):
         "usmash": cue(42, (0, ready), (4, butt_load), (5, butt_load), (7.6, butt_deep), (9, butt_front), (11, butt_top), (14, butt_back), (18, mod(butt_back, hip=(0.0, 0, 0.24), foot_L=(0.22, 0.18, 0.10), foot_R=(-0.14, 0.20, 0.14))), (23, butt_land), (42, ready)),
         "dsmash": cue(47, (0, ready), (3, spun_load), (4, spun_load), (6, spun(-20, 1.66, 0.30)), (8, spun(20, 1.66, 0.30)), (11, spun(100, 1.56, 0.26)), (14, spun(162, 1.66, 0.30)), (16, spun(200, 1.66, 0.30)), (20, spun(286, 1.20, 0.18)), (26, mod(crouched_round, hip=(-0.08, 0, -0.64))), (47, ready_round)),
         "nair": cue(45, (0, drop), (2, tucked), (3, fly), (8, fly), (17, fly_on), (27, mod(fly_on, hips=(-28, 2, 0), leg_R=1.34, foot_R=leg(72, 1.38, -0.02, 0.08))), (35, tucked), (45, drop)),
-        "fair": cue(50, (0, drop), (6, pound_load), (11, pound_high), (15, pound_over), (16.6, pound_hit), (19, pound_down), (26, pound_round), (38, mod(drop, hips=(10, 6, 0))), (50, drop)),
+        "fair": cue(50, (0, drop), (6, pound_load), (11, pound_high), (13.2, pound_over), (15.6, pound_hit), (19, pound_down), (26, pound_round), (38, mod(drop, hips=(10, 6, 0))), (50, drop)),
         "bair": cue(32, (0, drop), (4, kick_load), (6, drop_kick), (9, drop_kick), (14, kick_on), (22, mod(drop, hips=(26, -26, 0), foot_L=(-0.04, 0.18, 0.44), foot_R=(-0.34, 0.20, 0.40))), (32, drop)),
         "uair": cue(32, (0, mod(drop, feet_follow=1, head_follows=1)), (2.4, pedal_load), (4, pedal_front), (6.4, pedal_top), (9, pedal_back), (14, pedal_end), (21, drop_round), (32, drop_round)),
         "dair": cue(42, (0, drop), (6, stamp_load), (11, stamp_high), (14, stamp), (17, stamp), (24, stamp_on), (32, mod(drop, foot_L=(0.34, 0.18, 0.30), foot_R=(-0.10, 0.20, 0.18))), (42, drop)),

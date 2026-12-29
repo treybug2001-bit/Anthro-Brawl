@@ -180,7 +180,7 @@ func test_head_first() -> void:
 	var front := pose_at("usmash", 9, "crown")
 	var over := pose_at("usmash", 11, "crown")
 	var back := pose_at("usmash", 14, "crown")
-	check("it goes from the front over to the back", front.x > over.x and over.x > back.x and over.y > front.y and over.y > 16.0, [front, over, back])
+	check("it goes from the front over to the back", front.x > over.x and over.x > back.x and over.y > front.y and over.y > 15.0, [front, over, back])
 
 
 func test_down_smash_goes_round() -> void:
