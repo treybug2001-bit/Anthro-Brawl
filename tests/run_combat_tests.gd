@@ -411,7 +411,7 @@ func stick_c(x: int, y: int, lx := 0.0) -> void:
 
 func test_smash_out_of_skid() -> void:
 	var flicks := [["forward", 1, 0, "fsmash", 1], ["back", -1, 0, "fsmash", -1], ["up", 0, 1, "usmash", 1], ["down", 0, -1, "dsmash", 1]]
-	for frame in [1, 9, 18]:
+	for frame in [1, 6, int(a.skid_frames)]:
 		for q in flicks:
 			skid(frame)
 			var was: String = f.state
@@ -574,7 +574,14 @@ func test_reverse_aerial_rush() -> void:
 	go(1, 0, 0, 3)
 	var usual: float = f.vx
 	check("a normal running jump goes right, facing right", f.state == "jump" and usual > 1.0 and f.facing == 1, [f.state, usual])
-	for late in [1, 4, 9]:
+	# As long as the window is open. After it he is going the new way already, and so does the jump.
+	fresh(-60)
+	go(1, 0, 0, 20)
+	go(-1, 0, 0, int(c.rush_run_frames) + 3)
+	go(-1, 0, J)
+	go(-1, 0, 0, 3)
+	check("a jump later in the turn goes the new way", f.state == "jump" and f.vx < 0.0 and f.facing == -1, [f.state, f.vx, f.facing])
+	for late in [1, 4, int(c.rush_run_frames) - 1]:
 		for back in [1.0, 0.0, -1.0]:
 			fresh(-60)
 			go(1, 0, 0, 20)

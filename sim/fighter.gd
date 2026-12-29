@@ -116,6 +116,10 @@ var shield_hp := 0.0
 ## How far the stick has pushed the shield off its middle, in game units.
 var shield_tilt := Vector2.ZERO
 var shield_stun := 0
+## What was pressed while a blocked hit still held him: "", "grab", "jump" or "roll", and the way to roll. The last of
+## them counts, and it is done on the first frame he is free, so nobody has to hit that frame.
+var shield_wish := ""
+var shield_wish_way := 0
 ## Holding it up costs nothing. For the training dummy.
 var shield_lasts := false
 var dizzy_left := 0.0
@@ -264,6 +268,7 @@ func step(p) -> void:
 	_grab_age = mini(_grab_age + 1, 999)
 	_mash()
 	special.listen()
+	_listen_in_shield()
 	if hitlag > 0:
 		if not pending_launch.is_empty():
 			_watch_for_tech()
@@ -360,6 +365,8 @@ func _set_state(next: String, start_frame: int) -> void:
 	state = next
 	state_frame = start_frame
 	state_count += 1
+	if next != "shield" and next != "shield_stun":
+		shield_wish = ""
 	if not info().get("move", false):
 		_drop_move()
 	if holding >= 0 and not info().get("hold", false):
@@ -449,6 +456,16 @@ func _check(rule: String) -> String:
 			short_hop = true
 		"grab":
 			return "attack" if _choose_grab() else ""
+		"early_grab":
+			# Stick and button together mean a grab that way, even if the stick was a moment sooner.
+			return "attack" if state_frame <= int(c.roll_grab_frames) and _choose_grab() else ""
+		"roll":
+			var way := _roll_way()
+			if way != 0:
+				shield_wish = ""
+				pad.c_age = Reader.NEVER
+				pad.x_timer = Reader.NEVER
+				return "roll_forward" if way == facing else "roll_back"
 		"throw":
 			return "throw" if _choose_throw() else ""
 		"pummel":
@@ -517,10 +534,19 @@ func _check(rule: String) -> String:
 			return "dash" if pad.smash_x(c) and fwd < 0.0 else ""
 		"run":
 			return "run" if fwd >= c.run_x else ""
+		"run_on":
+			# Still fast enough to simply go on.
+			return "run" if fwd >= c.run_x and vx * facing >= a.dash_speed * c.run_on_share else ""
+		"dash_stop":
+			return "skid" if pad.x == 0.0 else ""
 		"skid":
 			return "skid" if fwd < c.run_x else ""
 		"skid_turn":
-			return "skid_turn" if fwd <= -c.run_x else ""
+			# Once he has almost stopped there is nothing left to skid with, and he just dashes the other way.
+			var fast: bool = state == "run" or vx * facing >= a.run_speed * c.skid_turn_share
+			return "skid_turn" if fwd <= -c.run_x and fast else ""
+		"skid_turn_stop":
+			return "skid" if pad.x == 0.0 else ""
 		"turn":
 			return "turn" if fwd < 0.0 else ""
 		"walk":
@@ -543,6 +569,9 @@ func _check(rule: String) -> String:
 				return "platform_drop"
 		"ledge_jump":
 			return "ledge_jump" if _take_jump() else ""
+		"ledge_attack":
+			var pressed: bool = mini(pad.attack_age, pad.c_age) <= _buffer()
+			return "ledge_attack" if pressed and _choose("ledge_attack") else ""
 		"ledge_roll":
 			if pad.shield_age <= _buffer():
 				pad.shield_age = Reader.NEVER
@@ -665,8 +694,16 @@ func _enter(next: String, from: String) -> void:
 		invincible = int(c.revive_safe_frames)
 		jumps_used = 0 if next == "air_jump" else 1
 	match next:
-		"attack", "air_attack", "pummel", "throw", "air_throw", "carry_throw", "getup_attack":
+		"attack", "air_attack", "pummel", "throw", "air_throw", "carry_throw", "getup_attack", "ledge_attack":
 			_start_move()
+		"shield":
+			# The wish becomes a press of this very frame. A roll is looked up in _roll_way().
+			if shield_wish == "grab":
+				pad.grab_age = 0
+			elif shield_wish == "jump":
+				pad.jump_age = 0
+			if shield_wish != "roll":
+				shield_wish = ""
 		"carry_jump":
 			_taking_off = true
 			_leave_ground()
@@ -759,11 +796,13 @@ func _run_physics() -> void:
 			_dash_physics()
 		"run":
 			_ground_accel(pad.x * a.run_speed, absf(pad.x) * a.run_accel_stick + a.run_accel_base)
+		"skid":
+			vx = move_toward(vx, 0.0, a.skid_brake)
 		"skid_turn":
 			if absf(pad.x) >= c.run_x:
 				vx = move_toward(vx, pad.x * a.run_speed, a.skid_turn_accel)
 			else:
-				_apply_traction()
+				vx = move_toward(vx, 0.0, a.skid_brake)
 		"attack":
 			if not special.steer():
 				_apply_traction(move.get("traction_mult", 1.0))
@@ -805,9 +844,17 @@ func _run_physics() -> void:
 		"ledge":
 			_hang()
 		"ledge_climb":
-			_move_onto_stage(a.ledge_climb_x)
+			_move_onto_stage(a.ledge_climb_x, duration())
 		"ledge_roll":
-			_move_onto_stage(a.ledge_roll_x)
+			_move_onto_stage(a.ledge_roll_x, duration())
+		"ledge_attack":
+			_move_onto_stage(move.climb.x, move.climb.frames)
+			if state_frame >= move.climb.frames:
+				# Up. The attack goes on from here on his feet.
+				var l: Dictionary = world.ledges[ledge]
+				let_go_of_ledge()
+				_stand_on(l.surface)
+				_set_state("ledge_strike", state_frame)
 		"ledge_jump":
 			var l: Dictionary = world.ledges[ledge]
 			y = l.y - a.ledge_hang_y * (1.0 - float(state_frame) / duration())
@@ -1161,9 +1208,9 @@ func _hang() -> void:
 
 
 ## Up during the first half, inward during the second.
-func _move_onto_stage(distance: float) -> void:
+func _move_onto_stage(distance: float, frames: int) -> void:
 	var l: Dictionary = world.ledges[ledge]
-	var t := float(state_frame) / duration()
+	var t := float(state_frame) / frames
 	var start: float = l.x + l.side * a.ledge_hang_x
 	y = l.y - a.ledge_hang_y * (1.0 - minf(t * 2.0, 1.0))
 	x = lerpf(start, l.x - l.side * distance, clampf(t * 2.0 - 1.0, 0.0, 1.0))
@@ -1523,8 +1570,36 @@ func shield_radius() -> float:
 	return a.shield_radius * lerpf(c.shield_empty_size, 1.0, clampf(shield_hp / c.shield_max, 0.0, 1.0))
 
 
+## Notes what he wants to do once the shield is his again.
+func _listen_in_shield() -> void:
+	if state != "shield_stun":
+		return
+	if pad.jump_age == 0:
+		shield_wish = "jump"
+	if pad.grab_age == 0 or pad.attack_age == 0 and pad.shield_held():
+		shield_wish = "grab"
+	elif pad.c_age == 0 and pad.c_x != 0 or pad.x_timer < int(c.roll_window_frames) and _flicked_aside():
+		shield_wish = "roll"
+		shield_wish_way = pad.c_x if pad.c_age == 0 else signi(pad.raw.sx)
+
+
+func _flicked_aside() -> bool:
+	return absf(pad.x) >= c.roll_x_stick and absf(pad.x) > absf(pad.y)
+
+
+## The way he wants to roll out of his shield, or 0: a fresh flick of the stick, or the right stick.
+func _roll_way() -> int:
+	if shield_wish == "roll":
+		return shield_wish_way
+	if pad.c_age <= _buffer() and pad.c_x != 0:
+		return pad.c_x
+	return signi(pad.raw.sx) if pad.x_timer < int(c.roll_window_frames) and _flicked_aside() else 0
+
+
 ## A hit has met the shield. The stun starts after the freeze, as hitstun does.
 func block(loss: float, freeze: int, stun: int, push: float) -> void:
+	if state != "shield_stun":
+		shield_wish = ""
 	hitlag = maxi(hitlag, freeze)
 	frames_free = 0
 	hit_age = 0
@@ -1553,10 +1628,11 @@ func _break_shield() -> void:
 
 # --- Grabs ------------------------------------------------------------------
 
-## The grab button, or attack while holding shield.
+## The grab button, or attack while holding shield. With the stick pointing behind him he turns round and grabs there.
 func _choose_grab() -> bool:
 	var with_shield: bool = state != "jumpsquat" and pad.shield_held() and pad.attack_age <= _buffer()
-	return (with_shield or pad.grab_age <= _buffer()) and _choose("grab")
+	var toward: int = facing if pad.x == 0.0 else signi(pad.raw.sx)
+	return (with_shield or pad.grab_age <= _buffer()) and _choose("grab", toward)
 
 
 ## The stick counts if it was pushed after the grab was pressed.
@@ -2007,5 +2083,5 @@ func snapshot() -> Array:
 		fast_falling, jump_from_stick, short_hop, hop_undecided, frames_since_jump, takeoff_y, drop_surface, ledge, ledge_cooldown,
 		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, struck_angle, pending_launch, _launched_now, _reeled, stale, weight_override,
 		tech_left, tech_lock, tech_sure, tech_plan, open_frames, chained,
-		shield_hp, shield_tilt, shield_stun, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age, hit_by,
+		shield_hp, shield_tilt, shield_stun, shield_wish, shield_wish_way, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age, hit_by,
 		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, special.snapshot(), pose.snapshot(), pad.snapshot()]

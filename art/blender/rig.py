@@ -239,6 +239,17 @@ def solve_joint(a, target, l1, l2, pole):
     return a + d * x + p * h, a + d * reach
 
 
+def nudged(top, target, pole, move, turn):
+    """A limb with the pushes from clear.py: its end moved, and its elbow or knee turned round the line from top to end."""
+    if any(move):
+        target = target + v(*move)
+    if turn:
+        d = target - top
+        d = d / max(np.linalg.norm(d), 1e-6)
+        pole = turn_about(d, turn) @ (pole - d * (pole @ d))
+    return target, pole
+
+
 def roll_to(d, along, thumb):
     """Rolls a hand around its own length until the thumb (forward at rest) points toward thumb."""
     much = min(1.0, float(np.linalg.norm(thumb)) * 1.6)
@@ -329,6 +340,10 @@ STAND = {
     # Hands and tool each have their place on a circle round the shoulders, in degrees: 0 down, 90 ahead, 180 up, 270 behind. tool_on is where the hands are,
     # tool_reach arm lengths away, and tool_point is where it points. tool_lean tips the circle until 0 points out to his right: 90 is flat. tool_yaw turns it left,
     # and with tool_follow it turns with his hips. tool_roll rolls it round its own length. tool_off moves the hands: forward, left, up.
+    # Written by clear.py, not by hand: small pushes that keep a limb out of the rest of him. nudge and step move the hand and the foot in the world,
+    # in tens of game units, elbow and bow turn the elbow and the knee round the limb, in degrees.
+    "nudge.L": (0, 0, 0), "nudge.R": (0, 0, 0), "elbow.L": 0, "elbow.R": 0, "step.L": (0, 0, 0), "step.R": (0, 0, 0), "bow.L": 0, "bow.R": 0,
+    "nod": 0, "sway": (0, 0, 0),    # and the same for the chin on the chest, and for the tail, in degrees
     "tool": 0, "tool_is": 0, "tool_size": 0, "tool_on": 90, "tool_point": 90, "tool_reach": 1, "tool_lean": 0, "tool_yaw": 0, "tool_follow": 0, "tool_roll": 0, "tool_off": (0, 0, 0),
 }
 
@@ -418,7 +433,7 @@ def pose_bones(rig, pose):
     fk("chest")
     D["chest"] = D["spine"] @ bend
     fk("neck")
-    look = euler(s["head"])
+    look = euler((s["head"][0] + s["nod"], s["head"][1], s["head"][2]))
     look = mix_rot(look, D["chest"] @ look, float(s.get("head_follows") or 0))
     if s["neck_limit"]:
         rel = D["chest"].T @ look
@@ -462,6 +477,7 @@ def pose_bones(rig, pose):
             wrist, shut, grown = close_round(rig, side, tool, on, middle, fists[0 if side == "R" else 1], P[up], pole, s["arm." + side])
             target = target + (wrist - target) * grasp
             size["arm." + side] += (grown - size["arm." + side]) * grasp
+        target, pole = nudged(P[up], target, pole, s["nudge." + side], s["elbow." + side])
         mid, end = solve_joint(P[up], target, m["upper"] * size["arm." + side], m["fore"] * size["arm." + side], pole)
         D[up] = between(D["chest"] @ rig.dir(up), mid - P[up]) @ D["chest"]
         P[fo] = mid
@@ -499,7 +515,8 @@ def pose_bones(rig, pose):
         target = (1 - carried) * standing + carried * (P["hips"] + D["hips"] @ (H[ft] - H["hips"] + off))
         l1 = np.linalg.norm(H[sh] - H[th]) * size["leg." + side]
         l2 = np.linalg.norm(H[ft] - H[sh]) * size["leg." + side]
-        mid, end = solve_joint(P[th], target, l1, l2, yaw @ (v(*s["knee." + side]) * f))
+        target, pole = nudged(P[th], target, yaw @ (v(*s["knee." + side]) * f), s["step." + side], s["bow." + side])
+        mid, end = solve_joint(P[th], target, l1, l2, pole)
         D[th] = between(yaw @ rig.dir(th), mid - P[th]) @ yaw
         out = knee_turn(D[th], mid - P[th], end - mid)
         D[th] = turn_about((mid - P[th]) / l1, out) @ D[th]
@@ -526,6 +543,8 @@ def pose_bones(rig, pose):
             if n.startswith(key):
                 k = -1 if n.endswith(".R") else 1
                 p, y, r = s[key]
+                if key == "tail":
+                    p, y = p + s["sway"][0], y + s["sway"][1]
                 if key == "wing":
                     # One opening amount: mostly back and up, where the side camera sees it.
                     share = 0.25 if n.startswith("wing1") else 1.5

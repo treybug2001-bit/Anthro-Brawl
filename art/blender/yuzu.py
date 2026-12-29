@@ -124,8 +124,10 @@ def make():
         def col(p, n_):
             c = shade(WRAP, p, n_, 0.68)
             c = mix(c, WRAP_D, ramp(np.sin(off(p) * 210 + 3 * np.sin(p[:, 0] * 13 + p[:, 1] * 9)), 0.55, 1.0) * 0.6)
-            return mix(c, WRAP_D * 0.8, ramp(np.abs(off(p)), half - 0.007, half) * 0.75)
-        ob = mesh("Bandage" + name, f, lo, hi, 0.0064, frayed(col, lambda p: half + 0.003 * np.sin(p[:, 0] * 37) - np.abs(off(p)), off))
+            return mix(c, WRAP_D * 0.8, ramp(np.abs(off(p)), half - 0.007, half) * across(n_) * 0.75)
+        # Under the chin the cloth lies flat along its own edge, which must not make all of it an edge.
+        across = lambda n_: ramp(0.85 - np.abs(n_ @ n), 0.0, 0.25)
+        ob = mesh("Bandage" + name, f, lo, hi, 0.0064, frayed(col, lambda p: half + 0.003 * np.sin(p[:, 0] * 37) - np.abs(off(p)), off, across))
         if not jaw:
             return r.attach(ob, "head", mats["wrap"])
         # Pulled along by the chin.
@@ -133,17 +135,17 @@ def make():
         follow = lambda p: mouth.along(p) * ramp(p[:, 0], 0.03, 0.16)
         open_with(r.attach(ob, lambda p: {"head": 1 - follow(p), "jaw": follow(p)}, mats["wrap"]), mouth.hinge, follow)
 
-    def frayed(col, inward, off):
+    def frayed(col, inward, off, across=lambda n_: 1.0):
         """Bandage: stitches of loose thread along both edges, and old stains."""
         def g(p, n_):
             c, e = col(p, n_), inward(p)
-            fray = ramp(noise(p * 150, 81), 0.05, 0.25) * ramp(0.008 - e, 0.0, 0.006)
+            fray = ramp(noise(p * 150, 81), 0.05, 0.25) * ramp(0.008 - e, 0.0, 0.006) * across(n_)
             c = mix(c, WRAP * 1.12, fray * 0.8)
             return mix(c, DIRT, ramp(noise(p * 14, 82), 0.18, 0.36) * 0.30), 0.0016 * fray
         return g
     # It lies over the cheeks, which swell a little where head and jaw meet.
     swollen = add(0.03, bare, throat)
-    strip("Chin", (0.30, 1.182), (0.0, 1.140), 0.064, 0.010, None, lambda p: swollen(p) - 0.011 * ramp(0.235 - p[:, 0], 0.0, 0.05), True)
+    strip("Chin", (0.30, 1.177), (0.0, 1.135), 0.069, 0.010, None, lambda p: swollen(p) - 0.011 * ramp(0.235 - p[:, 0], 0.0, 0.05), True)
     strip("Bridge", (0.215, 1.378), (-0.07, 1.238), 0.029, 0.014)
     strip("Back", (-0.062, 1.44), (-0.080, 1.17), 0.026, 0.011, plane((0, 0, 1.415), (0, 0, 1)))
     strip("Brow", (0.13, 1.436), (-0.17, 1.392), 0.029, 0.016, None, add(0.03, bare, ridge))

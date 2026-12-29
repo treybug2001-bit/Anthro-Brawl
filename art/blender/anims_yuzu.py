@@ -56,7 +56,7 @@ def attacks(b):
     ankle_end = mod(crouched, hip=(-0.06, 0, -0.58), hips=(20, 6, 0), foot_R=(0.50, 0.40, 0.03), foot_L=(-0.06, 0.24, 0))
 
     # Dash attack: dives in low and tears both hands up and apart in front of him.
-    rend_load = mod(b.push, hip=(-0.04, 0, -0.44), hips=(40, -10, 0), spine=(30, 0, 0), head=(4, 0, 0), hand_L=(0.10, -0.10, -0.75), aim_L=1, hand_R=(0.05, -0.20, -0.80), aim_R=1, arm_R=1.0, **fist)
+    rend_load = mod(b.push, hip=(-0.04, 0, -0.44), hips=(40, -10, 0), spine=(30, 0, 0), head=(4, 0, 0), hand_L=(0.46, -0.02, -0.52), aim_L=1, hand_R=(0.40, 0.02, -0.62), aim_R=1, arm_R=1.0, **fist)
     rend = mod(b.push, tilt=8, hip=(0.42, 0, -0.30), hips=(12, 20, 0), spine=(4, 10, 0), head=(6, 0, 0), hand_R=(1.0, -0.12, -0.10), aim_R=1, arm_R=1.62, hand_L=(0.90, 0.10, 0.10), aim_L=1, arm_L=1.40, foot_L=(-0.70, 0.12, 0.18), toe_L=62, foot_R=(0.72, 0.10, 0.02), toe_R=-6, **fist)
     rend_up = mod(rend, tilt=2, hip=(0.44, 0, -0.18), hips=(-6, 26, 0), spine=(-10, 14, 0), hand_R=(0.88, 0.16, 0.46), arm_R=1.62, hand_L=(0.50, 0.70, 0.40), arm_L=1.3)
     rend_high = mod(rend_up, tilt=0, hips=(-8, 24, 0), hand_R=(0.50, 0.36, 0.86), arm_R=1.62)
@@ -69,7 +69,7 @@ def attacks(b):
     snap = mod(ready, tilt=-30, hip=(0.26, 0, -0.08), hips=(0, 34, 0), spine=(-10, 0, 0), head=(6, 0, 0), foot_L=(0.12, 0.18, 0.05), toe_L=20, foot_R=leg(94, 2.05, -0.03), toe_R=-76, leg_R=1.56, knee_R=(1, 0.1, 0.3), hand_L=(-0.40, 0.75, 0.20), hand_R=(-0.80, 0.40, 0.0))
     snap_on = mod(snap, tilt=-34, foot_R=leg(102, 2.0, -0.03), leg_R=1.50)
     planted = mod(ready, hip=(0.50, 0, -0.34), hips=(24, 96, 0), spine=(24, 20, 0), head=(4, 30, 0), foot_L=(0.06, 0.16, 0.12), toe_L=40, foot_R=(0.92, 0.04, 0), toe_R=0, hand_L=(0.10, 0.70, 0.10), aim_L=0, hand_R=(0.30, 0.60, 0.0), aim_R=0)
-    heel_load = mod(planted, tilt=-14, hip=(0.76, 0, -0.16), hips=(18, 176, 0), spine=(24, 20, 0), head=(4, 210, 0), foot_L=(0.76, 0.02, 0.62), toe_L=30, foot_R=(0.92, -0.06, 0.02), toe_R=14, hand_L=(0.40, 0.55, 0.10), hand_R=(0.40, 0.50, 0.0))
+    heel_load = mod(planted, tilt=-14, hip=(0.76, 0, -0.16), hips=(18, 176, 0), spine=(24, 20, 0), head=(4, 210, 0), foot_L=(0.60, -0.20, 0.50), toe_L=30, foot_R=(0.92, -0.06, 0.02), toe_R=14, hand_L=(0.40, 0.55, 0.10), hand_R=(0.40, 0.50, 0.0))
     heel = mod(ready, tilt=-44, hip=(1.08, 0, 0.0), hips=(6, 224, 0), spine=(6, 24, 0), head=(6, 338, 0), foot_R=(0.92, -0.10, 0.06), toe_R=26, leg_R=1.06, foot_L=leg(94, 3.20, 0.02), toe_L=-80, leg_L=1.76, knee_L=(1, 0, 0.4), hand_L=(0.0, 0.92, 0.10), aim_L=0, hand_R=(-0.10, 0.94, 0.20), aim_R=0)
     heel_on = mod(heel, tilt=-40, hips=(6, 250, 0), foot_L=leg(96, 3.10, 0.10), leg_L=1.68, head=(6, 350, 0))
     heel_down = mod(crouched, hip=(0.80, 0, -0.40), hips=(24, 320, 0), spine=(20, 0, 0), head=(4, 358, 0), foot_L=(1.30, 0.16, 0), foot_R=(0.40, 0.18, 0.02), toe_R=14, hand_L=(0.40, 0.60, 0.0), aim_L=1, hand_R=(-0.55, 0.60, 0.10), aim_R=1)
@@ -116,7 +116,7 @@ def attacks(b):
     rake_end = mod(rake, tilt=16, hips=(28, 36, 0), spine=(24, 26, 0), hand_R=(-0.05, -0.40, -0.84), arm_R=1.25, hand_L=(-0.70, 0.55, 0.40))
 
     # Back air: turns his chest side on and shoots the near leg out behind him, body stretched away from it in one line.
-    side_load = mod(drop, hip=(0.34, 0, -0.10), hips=(34, -50, 0), spine=(44, 0, 0), head=(4, -30, 0), foot_R=(0.10, 0.06, 0.90), toe_R=20, foot_L=(0.24, 0.06, 0.80), hand_L=(0.55, 0.30, -0.10), hand_R=(0.20, 0.50, 0.0))
+    side_load = mod(drop, hip=(0.34, 0, -0.10), hips=(34, -50, 0), spine=(44, 0, 0), head=(4, -30, 0), foot_R=(0.18, 0.12, 0.74), toe_R=20, foot_L=(0.32, 0.10, 0.62), hand_L=(0.55, 0.30, -0.10), hand_R=(0.20, 0.50, 0.0))
     side = mod(drop, tilt=48, hip=(-0.14, 0, 0.22), hips=(0, -96, 0), spine=(0, -10, 0), head=(4, -168, 0), foot_R=(-2.50, -0.02, 1.24), toe_R=10, leg_R=1.78, knee_R=(-0.4, 1, 0.4), foot_L=(0.24, -0.02, 0.62), toe_L=40, knee_L=(1, 0.4, 0),
                hand_L=(0.86, 0.10, 0.40), aim_L=1, arm_L=1.1, hand_R=(0.10, 0.20, 0.62), aim_R=1, pole_R=(0.6, 0, 1))
     side_on = mod(side, tilt=46, leg_R=1.66, foot_R=(-2.40, -0.02, 1.20))
@@ -155,7 +155,7 @@ def attacks(b):
 
     # Forward throw: pulls them off their feet and drives his whole back and shoulder through them.
     lean_load = mod(grip, hip=(-0.28, 0, -0.34), hips=(6, -10, 0), spine=(8, 10, 0), hand_L=(0.90, -0.10, 0.16), arm_L=1.42, hand_R=(-0.40, 0.60, 0.10), foot_L=(0.30, 0.16, 0.0), foot_R=(-0.50, 0.18, 0), toe_R=0)
-    ram = mod(ready, tilt=30, hip=(0.46, 0, -0.36), hips=(0, 74, 0), spine=(0, 14, 0), head=(6, 20, 0), hand_L=(0.60, 0.30, 0.30), aim_L=1, arm_L=1.20, thumb_L=(0, 0, 1), hand_R=(0.60, -0.20, -0.60), aim_R=1, arm_R=1.0, foot_R=(1.06, 0.02, 0), toe_R=0, foot_L=(-0.40, 0.20, 0.08), toe_L=46)
+    ram = mod(ready, tilt=30, hip=(0.46, 0, -0.36), hips=(0, 74, 0), spine=(0, 14, 0), head=(6, 20, 0), hand_L=(0.60, 0.66, 0.30), aim_L=1, arm_L=1.20, thumb_L=(0, 0, 1), hand_R=(0.60, -0.20, -0.60), aim_R=1, arm_R=1.0, foot_R=(1.06, 0.02, 0), toe_R=0, foot_L=(-0.40, 0.20, 0.08), toe_L=46)
     rammed = mod(ram, tilt=22, hip=(0.44, 0, -0.38), hips=(0, 84, 0), hand_L=(-0.50, 0.60, 0.20), arm_L=1.1, thumb_L=(-1, 0, 0.3), hand_R=(0.50, 0.10, -0.66))
     ram_end = mod(ready, hip=(0.24, 0, -0.30), hips=(10, 10, 0), spine=(10, 0, 0), foot_R=(0.64, 0.14, 0), foot_L=(-0.24, 0.18, 0), hand_L=(0.20, 0.60, 0.0), hand_R=(-0.30, 0.70, -0.20))
 
@@ -212,11 +212,11 @@ def attacks(b):
             out += [(f, mod(p, hand_L=low_)), (f + 1.5, mod(p, hand_L=high, arm_L=1.44, spine=(p["spine"][0] - 5, p["spine"][1] - 6, 0)))]
         return out
     fling_end = mod(ready, hip=(0.18, 0, -0.32), hips=(14, -30, 0), hand_L=(0.60, 0.30, -0.30), hand_R=(-0.70, 0.40, 0.0), foot_L=(0.60, 0.16, 0), foot_R=(-0.46, 0.18, 0.02))
-    throw = cue(38, (0, gather), (2, mod(gather, hip=(-0.28, 0, -0.46), hips=(16, -88, 0), spine=(18, -12, 0), hand_L=(-0.20, -0.60, 0.34))), *streaming(fling, (1.0, 0.02, 0.06), (0.98, 0.02, 0.22)), (25, fling), (30, fling_end), (38, ready))
+    throw = cue(38, (0, gather), (2, mod(gather, hip=(-0.28, 0, -0.46), hips=(16, -88, 0), spine=(18, -12, 0), hand_L=(0.34, -0.82, -0.12))), *streaming(fling, (1.0, 0.02, 0.06), (0.98, 0.02, 0.22)), (25, fling), (30, fling_end), (38, ready))
 
     # In the air he folds over and rakes them down at 45 degrees, heels kicked up behind.
     hail = mod(drop, tilt=26, hip=(0.02, 0, 0.26), hips=(20, -30, 0), spine=(14, 6, 0), head=(20, 0, 0), hand_L=(0.72, 0.02, -0.70), aim_L=1, arm_L=1.62, thumb_L=(0, 0, 1), hand_R=(-0.70, 0.50, 0.62), aim_R=1, arm_R=1.12, foot_L=(-0.20, 0.08, 0.66), toe_L=70, foot_R=(-0.66, 0.10, 0.62), toe_R=90)
-    air_throw = cue(38, (0, aloft(gather)), (2, mod(aloft(gather, 0.24, (-0.10, 0.08, 0.86), (0.36, 0.08, 0.92)), hips=(10, -88, 0), spine=(10, -12, 0), hand_L=(-0.20, -0.56, 0.60))), *streaming(hail, (0.72, 0.02, -0.70), (0.84, 0.02, -0.54)), (25, hail), (31, mod(drop, hip=(0, 0, 0.08), hips=(16, -20, 0))), (38, drop))
+    air_throw = cue(38, (0, aloft(gather)), (2, mod(aloft(gather, 0.24, (-0.10, 0.08, 0.86), (0.36, 0.08, 0.92)), hips=(10, -88, 0), spine=(10, -12, 0), hand_L=(0.40, -0.80, -0.16))), *streaming(hail, (0.72, 0.02, -0.70), (0.84, 0.02, -0.54)), (25, hail), (31, mod(drop, hip=(0, 0, 0.08), hips=(16, -20, 0))), (38, drop))
 
     # Chain: hauls it from behind his back and cracks it over his shoulder like a whip. After that it goes where the
     # stick goes, and his chest, hips and free hand answer every way it swings.
@@ -250,7 +250,9 @@ def attacks(b):
     burst = mod(ready, tilt=-8, hip=(0, 0, 0.20), hips=(-10, 290, 0), spine=(-20, 0, 0), head=(4, 360, 0), hand_L=(0.62, 0.40, 0.74), aim_L=1, arm_L=1.35, hand_R=(-0.76, 0.40, 0.66), aim_R=1, arm_R=1.35, foot_L=(0.62, 0.16, 0.36), toe_L=30, leg_L=1.1, foot_R=(-0.62, 0.18, 0.40), toe_R=66, leg_R=1.1)
     kneel = mod(crouched, hip=(-0.04, 0, -0.68), hips=(30, 318, 0), spine=(30, 0, 0), head=(4, 360, 0), hand_L=(0.52, 0.10, -0.86), aim_L=1, arm_L=1.10, hand_R=(-0.80, 0.50, 0.40), aim_R=1, arm_R=1.10, foot_L=(0.44, 0.20, 0), foot_R=(-0.56, 0.20, 0.05), toe_R=46)
     risen = mod(ready, hips=(ready["hips"][0], 360 + ready["hips"][1], 0), head=(ready["head"][0], 360 + ready["head"][1], 0))
-    act = [(0, ready), (8, seal), (20, sealed), (24, mod(sealed, hip=(0, 0, -0.66), hips=(30, -110, 0))), (31, wound), (35, slam), (38, ball), (54, ball), (57, burst)]
+    # The arms go out wide on their way up, round his broad head.
+    unfold = mod(ready, hip=(0, 0, -0.34), hips=(8, 50, 0), spine=(4, 4, 0), head=(-2, 130, 0), hand_L=(0.40, 0.95, 0.10), aim_L=0, arm_L=1.25, hand_R=(0.40, 0.95, 0.10), aim_R=0, arm_R=1.25, foot_L=(0.18, 0.18, 0.08), toe_L=30, foot_R=(-0.18, 0.18, 0.06), toe_R=34)
+    act = [(0, ready), (8, seal), (20, sealed), (24, mod(sealed, hip=(0, 0, -0.66), hips=(30, -110, 0))), (27.5, unfold), (31, wound), (35, slam), (38, ball), (54, ball), (57, burst)]
     vanish = cue(94, *act, (63, kneel), (76, mod(kneel, hip=(-0.04, 0, -0.62), spine=(26, 0, 0))), (94, risen))
     adrift = mod(burst, tilt=0, hip=(0, 0, 0.12), hips=(4, 330, 0), spine=(0, 0, 0), hand_L=(0.40, 0.70, 0.40), arm_L=1.1, hand_R=(-0.50, 0.70, 0.40), arm_R=1.1, foot_L=(0.24, 0.10, 0.46), foot_R=(-0.36, 0.10, 0.30), leg_L=1.0, leg_R=1.0)
     fallen = mod(drop, hips=(drop["hips"][0], 360 + drop["hips"][1], 0), head=(drop["head"][0], 360 + drop["head"][1], 0))
@@ -290,7 +292,7 @@ def attacks(b):
         "utilt": cue(33, (0, ready), (3, split_load), (5, split(20, 84, 1.58, -0.02)), (7, split(56, 160, 1.66, 0.0)), (10, split(86, 236, 1.66, 0.04)), (14, split(88, 238, 1.50, 0.04)), (19, split(86, 234, 1.66, 0.04)), (21, split(54, 162, 1.66, 0.0)),
                      (24, split(12, 92, 1.58, -0.02)), (27, axe_end), (33, ready)),
         "dtilt": cue(29, (0, crouched), (3, ankle_load), (5, ankle), (8, ankle_on), (15, ankle_end), (29, crouched)),
-        "dash_attack": cue(37, (0, b.push), (3, rend_load), (6, rend), (8, rend_up), (11, rend_high), (15, rend_open), (22, rend_end), (37, ready)),
+        "dash_attack": cue(37, (0, b.push), (1.6, mod(rend_load, hand_L=(-0.16, 0.86, -0.40), hand_R=(-0.16, 0.86, -0.40))), (3, rend_load), (6, rend), (8, rend_up), (11, rend_high), (15, rend_open), (22, rend_end), (37, ready)),
         "fsmash": cue(50, (0, ready), (5, snap_load), (9, snap_hold), (12, snap), (15, snap_on), (20, planted), (24, heel_load), (27, heel), (30, heel_on), (36, heel_down), (50, turned)),
         "usmash": cue(47, (0, ready), (6, cross_load), (10, cross_hold), (12, cross), (13, arms(160, 1.66, hip=(0, 0, 0.32), hips=(-4, -60, 0), spine=(-4, -8, 0), head=(-18, 0, 0), foot_L=(0.16, 0.15, 0.30), foot_R=(-0.20, 0.15, 0.33), toe_L=56, toe_R=60)), (14, cross_open), (15, arms(88, 1.68, hip=(0, 0, 0.12), hips=(4, -62, 0), spine=(8, -6, 0), head=(-2, 0, 0), foot_L=(0.32, 0.17, 0.14), foot_R=(-0.34, 0.17, 0.15), toe_L=30, toe_R=36)), (17, cross_down), (23, cross_land), (33, mod(crouched, hip=(-0.04, 0, -0.40))), (47, ready)),
         "dsmash": cue(49, (0, crouched), (2, mill_load), (5, windmill(28)), (9, windmill(156)), (13, windmill(292)), (18, windmill(464)), (23, windmill(634)), (28, windmill(780, 56, -0.54, 0.30, 1.1)), (34, mill_up), (41, mill_end), (49, mill_ready)),
@@ -299,6 +301,8 @@ def attacks(b):
         "bair": cue(38, (0, drop), (2, side_load), (4, side), (7, side), (12, side_on), (19, mod(side_on, leg_R=1.52, foot_R=(-2.30, -0.02, 1.16))), (28, mod(drop, hips=(20, -50, 0), head=(4, -40, 0))), (38, drop)),
         "uair": cue(39, (0, mod(drop, feet_follow=1, head_follows=1)), (3, screw_load), (5, screw(166, 90, 1.5, 1.55)), (8, screw(178, 230, 1.5, 1.60, 0.70)), (13, screw(180, 450, 1.5, 1.52, 0.70)), (20, screw(182, 690, 1.45, 1.44, 0.66)), (27, unscrew), (33, flipped), (39, flipped_end)),
         "dair": cue(54, (0, drop), (7, plunge_load), (12, plunge_high), (15, plunge), (19, plunge), (24, plunge_on), (33, mod(plunge_on, leg_R=1.44, foot_R=(0.10, -0.02, -0.34))), (43, mod(drop, hip=(0, 0, 0.12))), (54, drop)),
+        # Over the edge without a stop, and both hands tear up and apart as he comes.
+        "ledge_attack": cue(42, (0, b.grab), (3, b.haul), (7, b.over), (11, rend_load), (15, mod(rend, hip=(0.30, 0, -0.32))), (17, mod(rend_up, hip=(0.34, 0, -0.20))), (20, mod(rend_high, hip=(0.36, 0, -0.18))), (24, mod(rend_open, hip=(0.32, 0, -0.18))), (31, rend_end), (42, ready)),
         "getup_attack": cue(46, (0, b.prone), (7, b.press), (13, perch), (16, front), (18, mod(front, leg_R=1.34, hips=(-26, 56, 0))), (20, swap), (23, behind), (25, mod(behind, leg_R=1.58)), (32, crouched), (46, ready)),
         "grab": cue(30, (0, ready), (4, reach_back), (7, snatch), (9, snatch), (14, clutch), (20, mod(clutch, hip=(0.12, 0, -0.30))), (30, ready)),
         "catch": cue(8, (0, snatch), (3, mod(snatch, hip=(0.24, 0, -0.30))), (8, hold(0))),

@@ -105,9 +105,12 @@ if __name__ == "__main__":
         dress(name, rig)
     bpy.context.scene.render.fps = 60
     bpy.context.preferences.filepaths.save_version = 0
+    if "clips" not in args:
+        # clear.py reads his shape from here.
+        bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     getattr(module, "equip", lambda r: None)(rig)
     t = time.time()
-    write_points(name, rig, anims.bake(rig))
+    write_points(name, rig, anims.bake(rig, blend))
     rig.ob.animation_data.action = bpy.data.actions["idle"]
     print("MOVED %s in %.0f s" % (name, time.time() - t))
     tidy.forget_folders()

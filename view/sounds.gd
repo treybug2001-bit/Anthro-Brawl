@@ -11,7 +11,7 @@ const WANDER := 0.06
 const STEADY := ["count", "go", "game", "revive", "menu_move", "menu_ok", "menu_back", "menu_pick"]
 const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
-	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash"}
+	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash", "roll_forward": "dash", "roll_back": "dash"}
 
 ## A blow with one of these sounds like what it is.
 const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"}

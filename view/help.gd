@@ -20,7 +20,7 @@ const PAGES := [
 		["{shield} + {move} in the air", "Air dodge", "Any direction. It can grab the ledge"],
 		["{jump}  then  {shield} + {down} and {side}", "{jump}  then  {half} + {down} + {side} + {shield}", "Wavedash", "An air dodge into the ground, right as you take off"],
 		["Run, flick back, {jump}", "Run, tap the other way, {jump}", "Reverse rush", "Jump ahead facing backward, for a back air"],
-		["{side}   {shield}   {jump}   {down}", "On the ledge", "Climb, roll, jump, or let go"],
+		["{side}  {shield}  {jump}  {attack}  {down}", "On the ledge", "Climb, roll, jump, come up with an attack, or let go"],
 	]},
 	{"name": "ATTACKS", "rows": [
 		["{attack}", "Jab", "In a run it is a dash attack"],
@@ -32,8 +32,9 @@ const PAGES := [
 		["{special}", "Specials", "Alone, or with a side, up or down. Each fighter has a page here"],
 	]},
 	{"name": "DEFENSE", "rows": [
-		["Hold {shield}", "Shield", "Tilt it with {move}. Jump or grab out of it at once"],
-		["{grab}   or {shield} + {attack}", "Grab", "Beats shields. Then {attack} hits, and a new push throws that way"],
+		["Hold {shield}", "Shield", "Tilt it with {move}. Jump, grab or roll out of it at once"],
+		["{shield}, then flick {side}", "{shield}, then {side}", "Roll", "Past them or away. Nothing hits you on the way, but the end is open"],
+		["{grab}   or {shield} + {attack}", "Grab", "Beats shields. With {side} behind you it turns around first. Then {attack} hits, and a push throws"],
 		["Press everything", "Break free", "When you are held or dizzy. The faster, the sooner"],
 		["Hold {move} as you are hit", "Bend the launch", "Across its path, up to 18 degrees. Taps bend it up to 4 more each"],
 		["Hold {down} as you are hit", "Crouch cancel", "A third less knockback, and you stay on the ground"],

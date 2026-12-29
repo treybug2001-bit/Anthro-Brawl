@@ -201,6 +201,7 @@ func test_trading_sides() -> void:
 		step(1.0)
 	var was := body()
 	var worst := 0.0
+	var usual := 0.0
 	var when := []
 	for i in 40:
 		var side: float = view._side
@@ -214,9 +215,12 @@ func test_trading_sides() -> void:
 				was[pair[1]] = h
 			when.append(i)
 			worst = maxf(worst, jump(was, now))
+		elif f.state == "skid_turn":
+			usual = maxf(usual, jump(was, now))
 		was = now
 	check("he turned round in a run", when.size() == 1 and f.facing == -1, when)
-	check("...and nothing jumps as the mirror image takes over", worst < 4.5, worst)
+	# He is in the middle of the turn then, when all of him moves the most.
+	check("...and nothing jumps as the mirror image takes over", worst < usual * 1.4 and usual < 4.5, [worst, usual])
 
 
 ## Pictures between two frames of the simulation show a body between the two poses.

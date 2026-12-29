@@ -32,8 +32,9 @@
 			"walk_speed": 0.95,
 			"walk_accel": 0.15,
 			"traction": 0.08,
-			"turn_frames": 11,
-			"turn_flip_frame": 6
+			"turn_frames": 8,
+			"turn_flip_frame": 1,
+			"turn_walk_frame": 3
 		},
 		"Dash and run": {
 			"dash_speed": 2.0,
@@ -45,10 +46,11 @@
 			"run_speed": 2.3,
 			"run_accel_stick": 0.13,
 			"run_accel_base": 0.02,
-			"skid_frames": 20,
-			"skid_turn_frames": 24,
-			"skid_turn_flip_frame": 12,
-			"skid_turn_accel": 0.15
+			"skid_frames": 14,
+			"skid_turn_frames": 16,
+			"skid_turn_flip_frame": 5,
+			"skid_turn_accel": 0.31,
+			"skid_brake": 0.2
 		},
 		"Crouch, land, shield": {
 			"squat_frames": 7,
@@ -56,7 +58,11 @@
 			"landing_frames": 4,
 			"shield_on_frames": 8,
 			"shield_off_frames": 15,
-			"shield_radius": 10.4
+			"shield_radius": 10.4,
+			"roll_frames": 32,
+			"roll_safe_to": 19,
+			"roll_turn_frame": 27,
+			"roll_x": 36
 		},
 		"Techs": {
 			"tech_roll_x": 36.0,

@@ -141,6 +141,15 @@
 			{"id": 1, "active": [5, 25], "pos": [0, 5], "radius": 4.2, "damage": 2, "angle": 290, "bkb": 20, "kbg": 100, "shield_damage": 0, "group": 0}
 		]
 	},
+	"ledge_attack": {
+		"name": "Ledge attack", "frames": 44, "iasa": 44, "landing_lag": 0, "autocancel": [],
+		"climb": {"frames": 12, "x": 7},
+		"hurtboxes": [{"active": [1, 18], "state": "intangible"}],
+		"hitboxes": [
+			{"id": 0, "active": [17, 21], "at": "toe.R", "pos": [0, 0], "radius": 3.6, "damage": 8, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [17, 21], "at": "knee.R", "pos": [0, 0], "radius": 3.2, "damage": 8, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0}
+		]
+	},
 	"getup_attack": {
 		"name": "Getup attack", "frames": 44, "iasa": 44, "landing_lag": 0, "autocancel": [],
 		"hurtboxes": [{"active": [1, 20], "state": "intangible"}],

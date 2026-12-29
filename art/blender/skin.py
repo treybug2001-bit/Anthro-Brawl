@@ -95,8 +95,20 @@ def shade(obs):
         o.hide_render = False
         # What lies inside another shape, like a shoulder under its epaulette, comes out when he moves. It must not come out black.
         a = read(o.data, "Light", 4, "color")
-        inside = np.clip((0.10 - a[:, 0]) / 0.06, 0, 1)[:, None]
-        a[:, :3] += (HIDDEN - a[:, :3]) * inside
+        inside = np.clip((0.10 - a[:, 0]) / 0.06, 0, 1)
+        # Where two parts nearly touch, light and dark points lie side by side. One soft patch looks better than speckles.
+        e = np.zeros(len(o.data.edges) * 2, dtype=np.int32)
+        o.data.edges.foreach_get("vertices", e)
+        i, j = np.concatenate([e[0::2], e[1::2]]), np.concatenate([e[1::2], e[0::2]])
+        n = len(inside)
+        many = np.maximum(np.bincount(i, minlength=n), 1)
+        light = a[:, 0] + (HIDDEN - a[:, 0]) * inside
+        soft, close = light.copy(), inside.copy()
+        for _ in range(8):
+            soft = 0.4 * soft + 0.6 * np.bincount(i, weights=soft[j], minlength=n) / many
+            close = np.maximum(close * 0.4 + 0.6 * np.bincount(i, weights=close[j], minlength=n) / many, close * 0.9)
+        light += (soft - light) * np.clip(close * 3, 0, 1)
+        a[:, :3] = light[:, None]
         o.data.attributes["Light"].data.foreach_set("color", a.ravel())
 
 

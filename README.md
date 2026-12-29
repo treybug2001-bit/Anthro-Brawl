@@ -230,12 +230,13 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, team battles, menus, colors, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, rolls and ledge attacks, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, team battles, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 replays, online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_combat_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_shield_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_escape_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_tech_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_halvard_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_tests.gd
@@ -406,6 +407,12 @@ springs (`LOOSE` and `FREE_HAND`), and once the last hit is out the trunk and th
 It reads from `data/moves` what hits and until when, and leaves that part alone till then. The arm with the sword, hands that hold somebody and hands
 that clap or are clasped stay where the pose puts them.
 
+`clear.py` comes last. It knows the shape of the finished model, looks at every key of every clip, and pushes a hand, foot, elbow, knee, chin or tail
+that is inside another part of the body out the shortest way. The pushes are spread over the keys around it, and written to the fields `nudge`, `elbow`,
+`step`, `bow`, `nod` and `sway` of the pose, which nobody sets by hand. It moves a hand by 3 units at most, so a pose that is far off must be written differently.
+A limb stays where it is for as long as it hits, and a hand that holds somebody or the ledge may only give way across the stage (`busy`, `may_give`), so reach,
+throws and combos stay as the poses have them.
+
 `anims_life.py` holds what a fighter does when nobody hits him: `antic`, a gesture of his own, and `win`. Both begin and end in his stance. `sim/pose.gd`
 plays them in the state `wait`: the gesture after `after` frames of standing around and once while a match counts down, the victory when he has won and
 the match has been over for `win_from` frames. `camera_win_height` in `data/common.json` is how close the camera goes to the winner.
@@ -421,7 +428,8 @@ Flak's hands come in two shapes each, open and fist, and he has a pistol. `fist.
 and `point.R` say which way the fingers point in the world. `FISTS` and `ARMED` in `anims.py` set the shapes for whole clips.
 `big.L` and `big.R` are the size of Bruno's open hands, for his clap. A hand goes in a straight line between two poses, so if the head or the chest
 is in the way, give it a pose in between that takes it round the outside.
-Whatever swings by itself (ears, scarves, coats, tails) is listed by bone name in `CLOTH` in `view/fighter_view.gd`.
+Whatever swings by itself (ears, scarves, coats, tails) is listed by bone name in `CLOTH` in `view/fighter_view.gd`. What is also in `OVER_LEGS` there
+bumps against his thighs and shins.
 
 `"mirrored": true` in a character file draws him as his own mirror image when he faces left, so his chest faces the camera both ways. Without it
 a fighter turns around and shows more of his back. It changes only the picture, never a hitbox. His surfaces must be closed, as the insides are not drawn.
@@ -456,7 +464,7 @@ Your table gives six values for each of the first three characters. Everything e
 **Input**
 - Smash: 0.8 stick within 2 frames of leaving neutral. Tap jump and fast fall: 0.6625 within 4 frames.
 - Any dash reversal is instant. There is no one-frame turn first.
-- Shield cannot start during initial dash or skid. It can from a run.
+- Shield cannot start during initial dash. It can from a run and from a skid.
 - Analog triggers count as a full press at 35%.
 - Presses up to 4 frames too early still count (`input_buffer_frames`, also under Options, 0 to 9). It covers jump, shield and air dodge
   buttons, not stick flicks. Attacks are not buffered.
@@ -473,12 +481,12 @@ Your table gives six values for each of the first three characters. Everything e
   the way up, and as soon as your feet are below the edge (`airdodge_ledge_low`), so a level dodge does not stop at
   the wall. Dodging away from the ledge or straight down past it does not grab. A dodge aimed down and in does,
   even with the stick held. A dodge that reaches the stage still lands on it, so wavedashing is unchanged.
-- Climb, roll, jump and release are included. A stick already held when you grab does nothing until moved.
+- Climb, roll, jump, release and an attack are included (see "Rolls, grabs, the ledge and turning"). A stick already held when you
+  grab does nothing until moved.
 
 **Other**
 - The collision diamond keeps a fixed shape. Melee's changes with the animation.
-- Spot dodge and ground rolls were not in the spec, so they are absent. The stick tilts the shield instead, so adding
-  them will need a decision about which push does what.
+- There is no spot dodge. A flick to the side in the shield rolls, down only tilts the shield.
 - The simulation gives the same match for the same presses on the same build and platform. Across different CPUs is untested.
 - Animation and cloth advance once per simulation frame, so pause and frame advance freeze them too.
 
@@ -493,11 +501,11 @@ Your table gives six values for each of the first three characters. Everything e
 - Jab, up smash and shine use your table. The tilts, other smashes and the dash attack are my values.
 - Up smash can come out of jumpsquat, because tap jump would otherwise eat it.
 - A smash needs attack within 6 frames of the flick.
-- Up tilt with the stick up and behind turns the character around on frame 1. This is a rule for every character,
-  and only for up tilt: up smash keeps its facing. The stick counts as up from 40 degrees (`up_attack_angle`).
-- Jab, tilts and smash attacks work on every frame of a skid and of a skid turn, and the slide carries on under them.
-  Shine still waits for the skid to end. In the slide after letting go of a dash, tilts and smashes work, and attack
-  with the stick at rest stays a dash attack.
+- Up tilt with the stick up and behind turns the character around on frame 1. This is a rule for every character. A grab
+  does the same with the stick behind. Up smash keeps its facing. The stick counts as up from 40 degrees (`up_attack_angle`).
+- Everything he can do standing works on every frame of a skid and of a skid turn: attacks, specials, grab, shield, jump. The
+  slide carries on under it. In the slide after letting go of a dash, tilts and smashes work, and attack with the stick at rest
+  stays a dash attack.
 - With the stick still held forward in a dash or run, attack and the right stick give a dash attack as before.
 - On the keyboard, Shift + up + side now points steeply up (56 degrees), so it is an up tilt and not a dash.
   Upward air dodges with Shift are steeper too. Shift + down + side, for wavedashes, is unchanged.
@@ -1073,11 +1081,49 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
+**Rolls, grabs, the ledge and turning**
+- Flick the stick to a side while the shield is up to roll that way (`roll_x_stick` 0.7 within `roll_window_frames` 4). Pushed slowly, it
+  still only tilts the shield. A roll takes 29 to 36 frames and goes 33 to 37 units. He is untouchable from frame 4 to about two thirds of
+  it and ends facing the way he faced before. It stops at an edge. He can be grabbed and hit at the end, so a roll that is read gets punished.
+- Grab or attack out of the shield grabs at once, without lowering it. In the first 3 frames of a roll a grab still counts (`roll_grab_frames`),
+  so a flick and a grab together grab the way of the flick.
+- What is pressed while a blocked hit holds him in place is done on the first free frame: jump, grab, or a roll. The last press counts.
+- A grab goes the way the stick points, also behind him, from everywhere a grab starts: standing, walking, running, a skid or the shield.
+- Attack while hanging from the ledge climbs up with a blow of his own: Flak vaults into a double kick, Halvard rips his sword up over the edge,
+  Talon stamps, Yuzu rakes with both hands and Bruno shoves with both palms. They hit on frames 15 to 22 for 7 to 11, take 42 to 52 frames, and
+  he is untouchable on the way up but not after the hit. Weaker and safer than a plain climb is quick: it clears the edge, it does not KO early.
+- Turning round standing takes 8 frames instead of 11, he faces the new way on the first of them and can walk off on the 3rd.
+- A skid takes 11 to 14 frames instead of 18 to 22. A dash, a jump, a shield or running on ends it at once, walking off after 4 frames
+  (`skid_walk_frame`). Holding the other way in a run turns into a running turn of 13 to 18 frames instead of 20 to 26, and he leaves it running. These and `rush_run_frames` (7, was 12) are the only
+  movement values that changed. All of them are in the character files and under "Turning and stopping" in `data/common.json`.
+- Computers use all of it. They also hold their shields now: before, a mistake made them let go of it while it was still coming up.
+- Replays and online matches from 1.4.0 and before do not fit these rules and moves. The list says so, and versions that differ cannot join each other.
+
+**Nobody goes through himself**
+- `clear.py` keeps every limb out of the rest of the body, in every frame of every animation: hands and feet give way by a little, elbows and
+  knees turn aside, the chin stays off the chest and the tail swings clear. What hits does not give way at all, so reach and combos are the same.
+- What it leaves is contact: a fist on a knee, a cheek on a raised shoulder.
+- Coats and tails slide off the legs while they swing (`OVER_LEGS` in `view/fighter_view.gd`). Talon's coat follows a lifted leg from higher up, his
+  trousers are slimmer where it always covers them, and his tail feathers now hang under it instead of going through it.
+- Where a push was not enough the poses were written anew, among them Halvard's dash attack, Talon's up smash and back throw, and Yuzu's up special.
+- Bruno's "thing on the chest" was the front of his throat. It hung partly on his jaw and swung out through the chest whenever he shut his mouth.
+- An open hand is never flat: the fingers curl, the little finger most, and the thumb with them.
+
 Not in yet: computer fighters online, watching a match online, and finding strangers to play with.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Rolls, grabs, the ledge and turning**
+- [ ] Hold shield and flick to each side. Do rolls come when you want them, and never when you only want to tilt the shield?
+- [ ] Block an attack and grab, roll or jump at once. Does it come out the moment you are free?
+- [ ] Grab with the stick behind you, standing, running and out of the shield. Does he turn as you expect?
+- [ ] Hang from the ledge and press attack with all five. Does it help you to get back on stage, and is it fair to the one who waits there?
+- [ ] Run, turn, stop and dash back and forth. Does it feel smooth now, or too slippery or too stiff?
+- [ ] Fight a computer. They really block now. Is the level you are used to still right for you?
+- [ ] Bruno's chest, and every fighter's hands, arms and legs in all moves: does anything still go through anything?
+- [ ] Open hands: natural now?
 
 **Team battles**
 - [ ] Versus, Tab or Y for the rules, Teams on. Is it clear at once who is on which side, and how to change it?

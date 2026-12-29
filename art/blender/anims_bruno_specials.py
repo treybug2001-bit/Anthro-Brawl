@@ -133,7 +133,7 @@ def specials(b, t):
         if floor:
             up = 0.5 + 0.5 * math.cos(TAU * (n - 7) / 7)
             return mod(p, feet_turn=1, foot_L=(0.10, 0.26, 0.10 * up), foot_R=(-0.06, 0.24, 0.10 * (1 - up)), toe_L=24 * up, toe_R=24 * (1 - up))
-        return mod(p, foot_L=(0.16, 0.10, 0.20), foot_R=(-0.10, 0.12, 0.48), toe_L=46, toe_R=60)
+        return mod(p, feet_follow=1, foot_L=(0.10, 0.06, 0.10), foot_R=(-0.10, 0.08, 0.34), toe_L=46, toe_R=60)
     END = -90 - 180 * 4                     # where the last half turn leaves him, in degrees
     around = lambda p, **kw: mod(p, **{"hips": (p["hips"][0], p["hips"][1] - 720, p["hips"][2]), "head_follows": 1, **kw})
     coil = mod(crouched, hip=(-0.06, 0, -0.50), hips=(14, 34, 0), spine=(18, 34, 0), head=(4, 0, 0), hand_L=(0.60, -0.30, 0.10), hand_R=(-0.30, 0.76, 0.20), foot_L=(0.30, 0.26, 0), foot_R=(-0.30, 0.26, 0), **fists)

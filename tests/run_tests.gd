@@ -55,13 +55,15 @@ func test_dash_run_skid() -> void:
 	check("run reaches 2.2", near(f.vx, 2.2), f.vx)
 	go(0)
 	check("release run skids", f.state == "skid", f.state)
-	go(0, 0, 0, 18)
-	check("skid lasts 18 frames", f.state == "wait", f.state)
+	go(0, 0, 0, a.skid_frames - 1)
+	check("skid lasts 12 frames", f.state == "skid" and f.state_frame == 12, [f.state, f.state_frame])
+	go()
+	check("then he stands", f.state == "wait" and near(f.vx, 0.0, 0.3), [f.state, f.vx])
 	fresh()
 	go(1, 0, 0, 14)
 	go(-1)
 	check("reversing a run is a skid turn, not a dash", f.state == "skid_turn", f.state)
-	go(-1, 0, 0, 20)
+	go(-1, 0, 0, a.skid_turn_frames)
 	check("skid turn leads into a run the other way", f.state == "run" and f.facing == -1, [f.state, f.facing])
 	fresh()
 	go(1, 0, 0, 14)
@@ -82,18 +84,22 @@ func test_moonwalk() -> void:
 	for p in [[0.7, -0.7], [0.0, -1.0], [-0.4, -0.9], [-0.6, -0.8], [-0.75, -0.6]]:
 		go(p[0], p[1])
 	var from: float = f.x
+	var ahead := true
 	while f.state == "dash":
+		ahead = ahead and f.facing == 1
 		go(-1)
-	check("moonwalk moves backward while facing forward", f.x < from - 5.0 and f.facing == 1, [from, f.x, f.facing])
+	check("moonwalk moves backward while facing forward", f.x < from - 5.0 and ahead, [from, f.x, ahead])
 
 
 func test_turn() -> void:
 	go(-0.4)
-	check("tilt back turns", f.state == "turn" and f.facing == 1, [f.state, f.facing])
-	go(-0.4, 0, 0, 5)
-	check("turn flips facing on frame 6", f.facing == -1, f.facing)
-	go(-0.4, 0, 0, 6)
-	check("turn leads to walk", f.state == "walk", f.state)
+	check("tilt back turns, and he faces the other way at once", f.state == "turn" and f.facing == -1, [f.state, f.facing])
+	go(-0.4, 0, 0, 2)
+	check("turn leads to walk from frame 3", f.state == "walk", f.state)
+	fresh()
+	go(-0.4)
+	go(0, 0, 0, 8)
+	check("a tap only turns him", f.state == "wait" and f.facing == -1, [f.state, f.facing])
 
 
 func test_edges() -> void:

@@ -105,8 +105,8 @@ def attacks(b):
     def batter(on, point, reach, lean, size=1.0, off=(0, 0, 0), pole=(-0.2, 1.0, -0.5), **kw):
         return {**wield(BAT, mod(ready, **kw), on, point, reach, size, lean=lean, off=off), "pole.R": pole}
     under = (-0.3, 0.6, -1.0)
-    bat_take = batter(-94, -154, 1.02, 32, off=(0, -0.30, 0), pole=under, hip=(-0.10, 0, -0.22), hips=(6, -58, 0), spine=(6, -14, 0), head=(0, 0, 0), foot_L=(0.28, 0.20, 0.04), foot_R=(-0.34, 0.22, 0))
-    bat_load = batter(-96, -158, 1.02, 30, off=(0, -0.30, 0), pole=under, hip=(-0.20, 0, -0.26), hips=(4, -76, 0), spine=(2, -22, 0), head=(-4, 0, 0), foot_L=(0.24, 0.12, 0.40), toe_L=20, foot_R=(-0.32, 0.22, 0))
+    bat_take = batter(-94, -154, 1.20, 32, off=(0.06, -0.34, 0), pole=under, hip=(-0.10, 0, -0.22), hips=(6, -58, 0), spine=(6, -14, 0), head=(0, 0, 0), foot_L=(0.28, 0.20, 0.04), foot_R=(-0.34, 0.22, 0))
+    bat_load = batter(-96, -158, 1.20, 30, off=(0.06, -0.34, 0), pole=under, hip=(-0.20, 0, -0.26), hips=(4, -76, 0), spine=(2, -22, 0), head=(-4, 0, 0), foot_L=(0.24, 0.12, 0.40), toe_L=20, foot_R=(-0.32, 0.22, 0))
     bat_drop = batter(-50, -88, 1.12, 58, off=(0, -0.20, 0), hip=(-0.06, 0, -0.44), hips=(12, -56, 0), spine=(12, -20, 0), head=(-6, 0, 0), foot_L=(0.46, 0.22, 0.04), foot_R=(-0.36, 0.22, 0))
     bat_low = batter(8, -14, 1.02, 58, hip=(0.04, 0, -0.44), hips=(12, -34, 0), spine=(10, -10, 0), head=(-10, 0, 0), foot_L=(0.46, 0.22, 0), foot_R=(-0.36, 0.22, 0.06), toe_R=24)
     bat_front = batter(66, 74, 1.24, 24, hip=(0.10, 0, -0.24), hips=(2, -8, 0), spine=(-2, 2, 0), head=(-22, 0, 0), foot_L=(0.42, 0.22, 0), foot_R=(-0.36, 0.22, 0.12), toe_R=42)
@@ -249,6 +249,9 @@ def attacks(b):
     sweep_on = {**mod(sweep, hips=(18, -66, 0)), **spread(64, 1.36)}
 
     import anims_bruno_specials
+    # Ledge attack: heaves himself up, and shoves whoever stands there back across the stage with both hands.
+    ledge_load = mod(ready, hip=(-0.16, 0, -0.44), hips=(16, -14, 0), spine=(22, -4, 0), head=(2, 0, 0), hand_L=(0.62, 0.26, 0.02), arm_L=0.90, hand_R=(0.60, 0.26, 0.02), arm_R=0.90, point_L=(0.30, 0, 0.95), point_R=(0.30, 0, 0.95), foot_L=(0.36, 0.24, 0), foot_R=(-0.42, 0.26, 0.04), toe_R=20)
+    ledge_shove = mod(ledge_load, hip=(0.30, 0, -0.36), hips=(18, -8, 0), spine=(10, -2, 0), head=(2, 0, 0), hand_L=(1.0, 0.10, 0.04), arm_L=1.52, hand_R=(1.0, 0.12, 0.0), arm_R=1.52, point_L=(0.25, 0, 0.97), point_R=(0.25, 0, 0.97), foot_L=(0.80, 0.22, 0), foot_R=(-0.62, 0.24, 0.12), toe_R=46)
     return {
         **anims_bruno_specials.specials(b, SimpleNamespace(**locals())),
         "jab": cue(24, (0, ready), (3, palm_load), (5, palm), (7, mod(palm, arm_L=1.40)), (13, palm_back), (24, ready)),
@@ -266,6 +269,7 @@ def attacks(b):
         "bair": cue(44, (0, drop), (6, mule_load), (9, mule), (12, mod(mule, leg_L=1.48, leg_R=1.48)), (17, mule_on), (28, mod(drop, hips=(24, -10, 0), foot_L=(0.20, 0.12, 0.60), foot_R=(0.0, 0.14, 0.50))), (44, drop)),
         "uair": cue(38, (0, drop), (4, clap_load), (7, clap_wide), (10, clap_top), (13, clap_end), (24, mod(drop, hand_L=(0.46, 0.80, 0.20), hand_R=(-0.20, 0.90, 0.20))), (38, drop)),
         "dair": cue(50, (0, drop), (8, stomp_load), (13, stomp_high), (16, stomp), (20, stomp_on), (30, mod(drop, foot_L=(0.28, 0.12, 0.30), foot_R=(-0.10, 0.14, 0.20))), (50, drop)),
+        "ledge_attack": cue(52, (0, b.grab), (5, b.haul), (9, b.over), (14, ledge_load), (18, ledge_shove), (22, mod(ledge_shove, hip=(0.34, 0, -0.38), arm_L=1.42, arm_R=1.42)), (32, mod(crouched, hip=(0.10, 0, -0.40))), (52, ready)),
         "getup_attack": cue(48, (0, b.prone), (7, b.press), (14, sweep_load), (18, sweep), (22, sweep_on), (32, crouched), (48, ready)),
         "grab": cue(34, (0, ready), (5, reach_back), (8, snatch), (10, snatch), (15, clutch), (22, mod(clutch, hip=(0.10, 0, -0.26))), (34, ready)),
         "catch": cue(8, (0, {**snatch, "fist.L": 1}), (3, {**mod(snatch, hip=(0.24, 0, -0.30)), "fist.L": 1}), (8, hold(0))),

@@ -94,7 +94,7 @@ def specials(h):
 
     # Fourth: the kill. Spins once round behind the sword as it climbs, leaves the floor, and comes down on it from above.
     crouch_in = pose(crouched, cut(-70, 40, 0, 20, size=1.0), hip=(0.02, 0, -0.56), hips=(20, 60, 0), spine=(20, 20, 0), head=(2, 20, 0), **free(-0.5, 0.7, 0.0, 1.0), foot_R=(0.36, 0.14, 0), foot_L=(-0.40, 0.20, 0), toe_L=20)
-    whirled = pose(ready, cut(10, 30, 0, 170, size=1.04), hip=(0.06, 0, -0.02), hips=(4, 210, 0), spine=(2, 10, 0), head=(4, 230, 0), hand_L=(-0.4, 0.8, 0.1), foot_R=(-0.10, 0.12, 0.40), foot_L=(0.10, 0.14, 0.10), toe_L=50, toe_R=40)
+    whirled = pose(ready, cut(10, 30, 0, 170, size=1.04), hip=(0.06, 0, -0.02), hips=(4, 210, 0), spine=(2, 10, 0), head=(4, 230, 0), hand_L=(-0.4, 0.8, 0.1), foot_R=(0.16, 0.12, 0.40), foot_L=(-0.18, 0.14, 0.10), toe_L=50, toe_R=40)
     pounce = pose(ready, cut(124, 14, 0, 360, size=1.08), hip=(0.0, 0, 0.44), hips=(-14, 324, 0), spine=(-18, -24, 0), head=(12, 360, 0), **free(0.84, 0.12, 0.25), foot_R=(0.30, 0.10, 0.86), toe_R=14, foot_L=(-0.44, 0.14, 0.56), toe_L=64, tail=(-30, 10, 0))
     gash = pose(pounce, cut(64, 14, 0, 360, size=1.18), hip=(0.32, 0, 0.20), hips=(2, 356, 0), spine=(-4, -2, 0), head=(12, 360, 0), **free(0.0, 0.75, 0.45), foot_R=(0.92, 0.12, 0.34), toe_R=0, foot_L=(-0.56, 0.16, 0.46), toe_L=60)
     gash_mid = pose(gash, cut(14, 14, 0, 360, size=1.18), **lunge(0.46, 0.34, 0.62, 0.98, 0.20), hips=(20, 370, 0), spine=(12, 8, 0), **free(-0.55, 0.60, 0.45))
@@ -114,10 +114,10 @@ def specials(h):
 
     # --- Moonrise: crouches over the sword, then goes up at the end of it, arm and blade one line into the sky. ---
     def climb(turn, at, look, **kw):
-        return pose(ready, cut(at, 4, size=1.20), **{**dict(hip=(0.04, 0, 0.30), hips=(-8, turn, 0), spine=(-14, 0, 0), head=(-30, look, 0), hand_L=(-0.10, 0.60, -0.85), foot_L=(-0.10, 0.06, 0.06), foot_R=(0.20, 0.08, 0.44), toe_L=74, toe_R=60, leg_L=1.08, tail=(4, 0, 0)), **kw})
+        return pose(ready, cut(at, 4, size=1.20), **{**dict(hip=(0.04, 0, 0.30), hips=(-8, turn, 0), spine=(-14, 0, 0), head=(-30, look, 0), hand_L=(-0.10, 0.60, -0.85), feet_follow=1, foot_L=(-0.10, 0.07, 0.04), foot_R=(0.24, 0.09, 0.34), toe_L=74, toe_R=60, leg_L=1.08, tail=(4, 0, 0)), **kw})
     def rising(first, squat):
         return cue(42, (0, first), (3, squat), (5, pose(h.heave_up, cut(-30, 4, size=1.18), hip=(0.16, 0, -0.26), foot_R=(0.34, 0.14, 0.06), foot_L=(-0.34, 0.18, 0.10), toe_L=44, toe_R=30)), (7, climb(-14, 50, 0)), (9, climb(30, 68, 20)),
-                   (13, climb(160, 74, 180)), (18, climb(330, 80, 350)), (23, climb(366, 96, 360, hip=(0.02, 0, 0.20), foot_L=(-0.20, 0.08, 0.36), foot_R=(0.30, 0.10, 0.66), toe_L=50, toe_R=26, spine=(-20, 0, 0), size=1.10)),
+                   (13, climb(160, 74, 180)), (18, climb(330, 80, 350)), (23, climb(366, 96, 360, hip=(0.02, 0, 0.20), foot_L=(-0.20, 0.08, 0.18), foot_R=(0.30, 0.10, 0.46), toe_L=50, toe_R=26, spine=(-20, 0, 0), size=1.10)),
                    (42, mod(turned(h.b.helpless(0)), swing_at=110, swing_follow=0)))
     dig = mod(h.fold, hip=(-0.02, 0, -0.80), swing_at=-52)
     out.update({"uspecial": rising(ready, dig), "uspecial_air": rising(drop, mod(aloft(dig), foot_L=(0.10, 0.10, 0.62), foot_R=(0.26, 0.12, 0.54)))})

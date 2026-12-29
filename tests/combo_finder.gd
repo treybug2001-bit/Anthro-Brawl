@@ -13,7 +13,7 @@ const THROWS := {"uthrow": [0, 1], "dthrow": [0, -1], "fthrow": [1, 0], "bthrow"
 const AERIALS := {"nair": [0.0, 0.0, 0, 0, A], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0]}
 const SPECIALS := {"flak": ["shine", "sspecial"], "halvard": ["sspecial"], "talon": ["sspecial", "dspecial"], "yuzu": ["sspecial", "dspecial"]}  # Bruno has none yet
 const AIR_B := {"nspecial": [0.0, 0.0, 0, 0, B], "sspecial": [1.0, 0.0, 0, 0, B], "dspecial": [0.0, -1.0, 0, 0, B], "uspecial": [0.0, 1.0, 0, 0, B]}
-const PLANS := ["stay", "dash", "walk", "short", "full", "turn_short", "double"]
+const PLANS := ["stay", "dash", "walk", "short", "late_short", "full", "turn_short", "double"]
 
 var d
 var chars := {}
@@ -198,7 +198,7 @@ func follow_ups(s: String, spot: Array, pc: float, di: int) -> Dictionary:
 	for plan in PLANS:
 		if hit.get("cancel", false) and not plan in ["short", "full"]: continue
 		kept.restore(start)
-		if not f.grounded and plan in ["dash", "walk", "short", "full", "turn_short"]: continue
+		if not f.grounded and plan in ["dash", "walk", "short", "late_short", "full", "turn_short"]: continue
 		if f.grounded and plan == "double" and not s in AERIALS: continue
 		var away := 0
 		for k in path.size() - 1:
@@ -211,7 +211,8 @@ func follow_ups(s: String, spot: Array, pc: float, di: int) -> Dictionary:
 				for id in tries:
 					# The same follow-up three times over from one plan is enough
 					if out.has(id) and out[id][2].get(plan, 0) >= 3: continue
-					for facing in ([_side_for[id]] if f.grounded else [0]):
+					# On the ground the better side first, then the one he is facing: that needs no turn.
+					for facing in ([0] if not f.grounded else [_side_for[id]] if _side_for[id] == f.facing else [_side_for[id], f.facing]):
 						kept.restore(here)
 						var r := branch(id, facing)
 						if r.is_empty(): continue
@@ -240,6 +241,8 @@ func plan_pad(plan: String, k: int):
 		"dash": return Pad.make(signf(x), 0) if absf(g.x - f.x) > 3.0 else Pad.new()
 		"walk": return Pad.make(0.5 * signf(x), 0) if absf(g.x - f.x) > 3.0 else Pad.new()
 		"short": return Pad.make(x, 0, J if k < 2 else 0)
+		# A frame later, which is often what it takes for a target that is still close
+		"late_short": return Pad.new() if k == 0 else Pad.make(x, 0, J if k < 3 else 0)
 		"full": return Pad.make(x, 0, J if k < 9 else 0)
 		"turn_short":
 			if k == 0: return Pad.make(-0.45 * signf(x) if f.facing * x > 0.0 else 0.0, 0)

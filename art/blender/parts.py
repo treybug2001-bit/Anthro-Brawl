@@ -22,38 +22,69 @@ def arm_frame(rig, side):
     return rig.head["hand." + side], d, e, n
 
 
+# How far each finger folds in an open hand, from the little finger to the index: nobody holds them all straight, or all alike.
+FOLD = (1.30, 1.12, 0.94, 0.76)
+FINGERS = (-0.054, -0.018, 0.018, 0.054)
+LONG = (0.88, 1.0, 1.05, 0.95)
+
+
+def finger(i, how="loose"):
+    """The joints of one finger, from the knuckle on: along the hand, toward the thumb, toward the palm."""
+    b, long, k = FINGERS[i], LONG[i], FOLD[i]
+    if how == "fist":
+        return [(0.065, b, -0.004), (0.106 * long, b * 0.98, 0.004), (0.108 * long, b * 0.96, 0.050), (0.070, b * 0.94, 0.066), (0.052, b * 0.94, 0.044)]
+    if how == "grip":
+        return [(0.07, b, 0), (0.115 * long, b, 0.012), (0.125, b, 0.055), (0.085, b, 0.085), (0.055, b, 0.075)]
+    if how == "flat":
+        # A hand to strike with its edge: the fingers together, long, and still a little bent.
+        return [(0.07, b, 0), (0.119 * long, b * 0.97, 0.005 * k), (0.154 * long, b * 0.94, 0.021 * k), (0.175 * long, b * 0.91, 0.045 * k)]
+    if how == "spread":
+        return [(0.065, b * 0.95, 0), (0.112 * long, b * 1.28, 0.003 * k), (0.148 * long, b * 1.52, 0.020 * k), (0.168 * long, b * 1.66, 0.047 * k)]
+    return [(0.07, b, 0), (0.118 * long, b * 1.05, 0.008), (0.145 * long, b * 1.05, 0.036), (0.140 * long, b, 0.068)]
+
+
+def thumb_of(how="loose"):
+    return {
+        # Folded across the front of the fingers.
+        "fist": [(0.02, 0.048, 0.008), (0.055, 0.074, 0.040), (0.082, 0.050, 0.078), (0.084, 0.012, 0.086)],
+        "grip": [(0.03, 0.045, 0.01), (0.06, 0.075, 0.035), (0.085, 0.055, 0.075), (0.09, 0.02, 0.092)],
+        "spread": [(0.015, 0.038, 0.004), (0.042, 0.088, 0.018), (0.078, 0.112, 0.046)],
+        "flat": [(0.02, 0.04, 0.002), (0.056, 0.074, 0.022), (0.096, 0.076, 0.046)],
+    }.get(how, [(0.02, 0.04, 0.0), (0.055, 0.082, 0.016), (0.092, 0.092, 0.036)])
+
+
+def nail_places(rig, side, s, how, on=0.0045):
+    """Where the nails of an open hand sit: [(place, axes)], the thumb last. They lie on the backs of the fingertips, whichever way those point."""
+    w, d, e, n = arm_frame(rig, side)
+    out = []
+    for i, joints in enumerate([finger(i, how) for i in range(4)] + [thumb_of(how)]):
+        a, b = [w + (d * x + e * y + n * z) * s for x, y, z in joints[-2:]]
+        along = (b - a) / np.linalg.norm(b - a)
+        across = e if i < 4 else np.cross(n, along)
+        across = across - along * (across @ along)
+        across = across / np.linalg.norm(across)
+        back = np.cross(along, across)
+        back = back if back @ n < 0 else -back
+        out.append((b + along * 0.006 * s + back * (0.0125 + on) * s, np.stack([along, across, -back], axis=1)))
+    return out
+
+
 def hand(rig, side, s=1.0, grip=False, claw=0.0, fist=False, flat=False, spread=False):
-    """A chunky cartoon hand with a relaxed curl, closed round a grip, clenched, held flat like a blade, or with the fingers spread."""
+    """A chunky cartoon hand with a relaxed curl, closed round a grip, clenched, held out to strike with its edge, or with the fingers spread."""
     w, d, e, n = arm_frame(rig, side)
     at = lambda a, b, c: w + (d * a + e * b + n * c) * s
+    how = "fist" if fist else "grip" if grip else "flat" if flat else "spread" if spread else "loose"
     palm = add(0.03 * s, cap(at(0.0, 0, 0), at(0.045, 0, 0), 0.042 * s, 0.05 * s),
                cap(at(0.06, -0.035, 0), at(0.06, 0.035, 0), 0.036 * s))
     fingers = []
-    for i, b in enumerate((-0.054, -0.018, 0.018, 0.054)):
-        long = (0.88, 1.0, 1.05, 0.95)[i]
-        if fist:
-            pts = [at(0.065, b, -0.004), at(0.106 * long, b * 0.98, 0.004), at(0.108 * long, b * 0.96, 0.050), at(0.070, b * 0.94, 0.066), at(0.052, b * 0.94, 0.044)]
-        elif grip:
-            pts = [at(0.07, b, 0), at(0.115 * long, b, 0.012), at(0.125, b, 0.055), at(0.085, b, 0.085), at(0.055, b, 0.075)]
-        elif flat:
-            pts = [at(0.07, b, 0), at(0.120 * long, b * 0.96, 0.002), at(0.158 * long, b * 0.92, 0.010), at(0.186 * long, b * 0.88, 0.022)]
-        elif spread:
-            pts = [at(0.065, b * 0.95, 0), at(0.112 * long, b * 1.30, -0.004), at(0.150 * long, b * 1.60, 0.0), at(0.182 * long, b * 1.86, 0.012)]
-        else:
-            pts = [at(0.07, b, 0), at(0.118 * long, b * 1.05, 0.008), at(0.145 * long, b * 1.05, 0.036), at(0.140 * long, b, 0.068)]
+    for i in range(4):
+        pts = [at(*q) for q in finger(i, how)]
         r = (0.0235 if fist else 0.0215) * s
         fingers.append(path(pts, [r * 1.12] + [r * (1 - claw * j * 0.25) for j in range(len(pts) - 1)]))
     f = add(0.008 * s, *fingers)
     f = add(0.02 * s, palm, f)
-    if fist:
-        # Folded across the front of the fingers.
-        thumb = path([at(0.02, 0.048, 0.008), at(0.055, 0.074, 0.040), at(0.082, 0.050, 0.078), at(0.084, 0.012, 0.086)], [0.027 * s, 0.025 * s, 0.023 * s, 0.020 * s])
-    elif grip:
-        thumb = path([at(0.03, 0.045, 0.01), at(0.06, 0.075, 0.035), at(0.085, 0.055, 0.075), at(0.09, 0.02, 0.092)], [0.027 * s, 0.025 * s, 0.023 * s, 0.02 * s])
-    elif spread:
-        thumb = path([at(0.015, 0.038, 0.004), at(0.040, 0.092, 0.012), at(0.066, 0.134, 0.022)], [0.028 * s, 0.026 * s, 0.021 * s])
-    else:
-        thumb = path([at(0.02, 0.04, 0.0), at(0.055, 0.082, 0.016), at(0.092, 0.092, 0.036)], [0.027 * s, 0.025 * s, 0.02 * s])
+    size = {"fist": (0.027, 0.025, 0.023, 0.020), "grip": (0.027, 0.025, 0.023, 0.02), "spread": (0.028, 0.026, 0.021)}.get(how, (0.027, 0.025, 0.02))
+    thumb = path([at(*q) for q in thumb_of(how)], [x * s for x in size])
     return add(0.018 * s, f, thumb)
 
 
@@ -160,8 +191,9 @@ class Mouth:
         return b + (a - b) * h - k * h * (1 - h)
 
     def share(self, p):
-        """How much of a place moves with the jaw."""
-        return ramp(self.upper(p) - self.jaw(p), -0.011, 0.011) * self.along(self.shut(p))
+        """How much of a place moves with the jaw. The throat below it stays where it is, or it would come out of the chest."""
+        d = self.jaw(p)
+        return ramp(self.upper(p) - d, -0.011, 0.011) * self.along(self.shut(p)) * ramp(-d, -0.055, -0.018)
 
     def along(self, q):
         """How much of the jaw's skin moves, from the cheeks to the chin."""

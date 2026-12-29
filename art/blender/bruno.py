@@ -116,7 +116,7 @@ def make():
     head = cut(bare, mirror(ball((0.150, 0.100, 1.648), 0.045)), 0.012)
     # The line of the lips runs back from under the nose and turns up a little at the corners.
     lips = lambda p: p[:, 2] - (1.458 + 0.10 * (0.36 - p[:, 0]) + 0.008 * ramp(0.255 - p[:, 0], 0.0, 0.06) + 0.010 * np.exp(-(p[:, 1] / 0.020) ** 2) * ramp(p[:, 0], 0.34, 0.39))
-    hollow = squash(cap((0.175, 0, 1.462), (0.325, 0, 1.456), 0.074, 0.066), (0.25, 0, 1.460), (1, 1.0, 0.60))
+    hollow = squash(cap((0.175, 0, 1.462), (0.314, 0, 1.456), 0.074, 0.064), (0.25, 0, 1.460), (1, 1.0, 0.60))
     mouth = Mouth(head, (0.118, 0, 1.502), lips, 0.205, hollow, hexc("#2a1a18"))
     neck = cap((-0.045, 0, 1.28), (0.020, 0, 1.590), 0.214, 0.158)
     ears = mirror(cut(squash(path([(0.010, 0.140, 1.668), (-0.020, 0.225, 1.655), (-0.050, 0.310, 1.618)], [0.030, 0.052, 0.010]), (-0.02, 0.22, 1.65), (0.62, 1, 1)),
@@ -347,12 +347,8 @@ def make():
             return c, 0.0012 * np.sin(t * 420) * ramp(-n @ gn, 0.3, 0.6) * (t > 0.06) * (t < 0.12)
         for shape, f in (("palm.", hand(r, s, HAND, spread=True)), ("fist.", hand(r, s, HAND, fist=True)), ("grip.", tool_hand(r, s))):
             r.attach(mesh("Hand" + shape[:-1] + s, f, w + v(-0.27, -0.14 if k > 0 else -0.42, -0.42), w + v(0.36, 0.42 if k > 0 else 0.14, 0.14), 0.0086, hand_color), shape + s, mats["fur"])
-        nails = []
-        for i, b_ in enumerate((-0.054, -0.018, 0.018, 0.054)):
-            long = (0.88, 1.0, 1.05, 0.95)[i]
-            o = w + (gd * 0.189 * long + ge * b_ * 1.90 - gn * 0.0045) * HAND
-            nails.append(egg(o, v(0.018, 0.0125, 0.0085) * HAND, np.stack([gd, ge, gn], axis=1)))
-        nails.append(egg(w + (gd * 0.072 + ge * 0.144 + gn * 0.006) * HAND, v(0.017, 0.015, 0.0105) * HAND, np.stack([gd, ge, gn], axis=1)))
+        sizes = [v(0.018, 0.0125, 0.0085)] * 4 + [v(0.017, 0.015, 0.0105)]
+        nails = [egg(o, size * HAND, axes) for size, (o, axes) in zip(sizes, nail_places(r, s, HAND, "spread"))]
         r.attach(mesh("Handpalmnails" + s, add(0.001, *nails), w + v(-0.27, -0.14 if k > 0 else -0.42, -0.42), w + v(0.36, 0.42 if k > 0 else 0.14, 0.14), 0.0060, NAIL * 1.6), "palm." + s, mats["horn"])
 
     # --- Legs, trunks and knee pads: each one cut from the shape under it ---

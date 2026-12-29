@@ -28,6 +28,18 @@
 	"Ground": {
 		"over_walk_traction_mult": 2.0
 	},
+	"Turning and stopping": {
+		"dash_stop_frame": 12,
+		"skid_walk_frame": 4,
+		"run_on_share": 0.8,
+		"skid_turn_share": 0.45
+	},
+	"Rolls out of the shield": {
+		"roll_x_stick": 0.7,
+		"roll_window_frames": 4,
+		"roll_grab_frames": 3,
+		"roll_safe_from": 4
+	},
 	"Platforms": {
 		"drop_from_crouch_frame": 4,
 		"drop_fall_speed": 0.5,
@@ -45,7 +57,7 @@
 		"c_stick": 0.6
 	},
 	"Reverse aerial rush": {
-		"rush_run_frames": 12,
+		"rush_run_frames": 7,
 		"rush_dash_frames": 4
 	},
 	"Hits": {

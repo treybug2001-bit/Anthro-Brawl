@@ -29,7 +29,7 @@ const AIR_ONLY := {"dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL]}
 const BODY := Vector2(3.0, 8.0)
 ## This much more room it leaves around a teammate it could hurt.
 const MATE_ROOM := 3.0
-const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield", "shield_off"]
+const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield_on", "shield", "shield_off"]
 const CAN_ACT_IN_AIR := ["jump", "air_jump", "fall", "platform_drop", "tumble"]
 
 ## What each character's attacks reach, learned once: {id: {ground: {}, air: {}, rise}}
@@ -307,9 +307,11 @@ func _on_ledge(f, seen: Dictionary):
 		return Pad.new()
 	var close: bool = absf(seen.at.x - f.x) < 26.0
 	var pick := _rng.randf()
-	if pick < (0.45 if close else 0.15):
+	if pick < (0.32 if close else 0.04):
+		return Pad.make(0, 0, Pad.ATTACK)
+	if pick < (0.60 if close else 0.18):
 		return Pad.make(0, 0, Pad.SHIELD_L)
-	if pick < 0.7:
+	if pick < 0.78:
 		return Pad.make(0, 0, Pad.JUMP_X)
 	return Pad.make(-_way(f.x), 0)
 
@@ -377,6 +379,8 @@ func _recover(w, f):
 # --- On the stage ---
 
 func _play(w, f, q, seen: Dictionary):
+	if f.state == "shield_stun":
+		return _while_blocking(w, f, seen)
 	if f.grounded and not f.state in CAN_ACT or not f.grounded and not f.state in CAN_ACT_IN_AIR:
 		if f.state == "air_attack" and f.vy < 0.0:
 			return Pad.make(clampf((seen.at.x - f.x) / 8.0, -1, 1) if absf(f.x) < _edge - 12.0 else -_way(f.x), 0)
@@ -437,13 +441,32 @@ func _defend(w, f, seen: Dictionary) -> Variant:
 			_guard_until = w.frame + 14
 	if w.frame >= _guard_until or f.shield_hp < 16.0:
 		if f.info().get("shield", false) and absf(off.x) < 11.0 and absf(off.y) < 8.0 and _rng.randf() < 0.7:
-			return Pad.make(0, 0, Pad.GRAB)
+			return _grab_toward(f, _way(off.x))
 		return null
+	if f.state == "shield" and _judge("roll %d" % seen.count, lerpf(0.03, 0.14, _skill)):
+		# Out from under it: away from him, or past him where there is no room left.
+		_guard_until = 0
+		var out := -_way(off.x)
+		return Pad.make(out if absf(f.x + out * f.a.roll_x) < _edge - 6.0 else -out, 0, Pad.SHIELD_L)
 	var known: Dictionary = f.character.moves.get("dspecial", {})
 	if known.has("counter") and f.state in ["wait", "walk", "crouch"] and _judge("counter %d" % seen.count, 0.3):
 		_guard_until = 0
 		return Pad.make(0, -1, Pad.SPECIAL)
 	return Pad.make(0, 0, Pad.SHIELD_L)
+
+
+## A blocked hit still holds him. What he wants to do next he may press already.
+func _while_blocking(w, f, seen: Dictionary):
+	var off: Vector2 = seen.at - Vector2(f.x, f.y)
+	_guard_until = maxi(_guard_until, w.frame + 6)
+	if f.shield_stun <= 2 and seen.grounded and absf(off.x) < 11.0 and _judge("punish %d" % f.state_count, lerpf(0.05, 0.6, _skill)):
+		return _grab_toward(f, _way(off.x))
+	return Pad.make(0, 0, Pad.SHIELD_L)
+
+
+## A grab to this side. With the stick behind him he turns round as he reaches out.
+func _grab_toward(f, side: int):
+	return Pad.make(0.45 * side if side != f.facing else 0.0, 0, Pad.GRAB)
 
 
 ## The attack that will reach the other one and does the most good, or null.
@@ -459,9 +482,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 			continue
 		if f.state in ["dash", "run"] and not name in ["grab", "sspecial", "dspecial", "usmash", "fsmash"]:
 			continue
-		if f.state in ["shield", "shield_off"] and not name in ["grab"]:
-			continue
-		if f.state == "skid" and name in ["sspecial", "dspecial"]:
+		if f.state in ["shield_on", "shield", "shield_off"] and not name in ["grab"]:
 			continue
 		var m: Dictionary = attacks[name]
 		if m.first > 30 and not helpless:
@@ -495,7 +516,9 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 		# Did not see the chance.
 		return null
 	var how: Array = GROUND[best] if f.grounded else AIR_ONLY[best] if best in AIR_ONLY else AIR[best]
-	if f.grounded and best_side != f.facing and best in ["jab", "grab", "dtilt", "usmash", "dsmash", "nspecial", "dspecial"]:
+	if best == "grab":
+		return _grab_toward(f, best_side)
+	if f.grounded and best_side != f.facing and best in ["jab", "dtilt", "usmash", "dsmash", "nspecial", "dspecial"]:
 		# These do not turn him around, so he turns first.
 		_script.append(press(how, best_side))
 		return Pad.make(0.45 * best_side, 0)
@@ -623,7 +646,7 @@ func _go_to(f, x: float):
 	if absf(gap) < 4.0:
 		return Pad.new()
 	var way := _way(gap)
-	if f.state in ["squat", "crouch", "shield", "shield_off", "skid"]:
+	if f.state in ["squat", "crouch", "shield_on", "shield", "shield_off", "skid"]:
 		return Pad.new()
 	if absf(gap) < 11.0 and not f.state in ["dash", "run"]:
 		return Pad.make(0.5 * way, 0)

@@ -258,6 +258,9 @@ func test_shield_slips_off_edges() -> void:
 	fresh(w.surfaces[0].right - 6.0)
 	f._set_state("run", 0)
 	f.vx = f.a.run_speed
+	f.x = 0.0
+	go(1, 0, 0, 14)
+	f.x = w.surfaces[0].right - 6.0
 	go(1, 0, S, 40)
 	check("running into a shield still stops at the edge", f.state == "shield" and f.x == w.surfaces[0].right, [f.state, f.x])
 

@@ -4,6 +4,7 @@ Clips are baked per character, so each gets its own stance and timing. Pose
 fields are described in rig.py (STAND)."""
 import math
 from types import SimpleNamespace
+import clear
 from follow import alive
 from rig import flow, keys, make_clip, tween, ease
 
@@ -77,7 +78,7 @@ STYLE = {
                  "hand.R": (0.50, 0.36, -0.22), "aim.R": 1, "pole.R": (-0.5, 0.8, -0.5), "point.R": (0.66, -0.25, 0.40), "thumb.R": (-0.3, -0.8, 0.5),
                  "foot.L": (0.46, 0.20, 0), "foot.R": (-0.48, 0.24, 0), "knee.L": (1, 0.40, 0), "knee.R": (1, 0.55, 0), "tail": (6, 0, 0)},
         "bob": 0.032, "idle_frames": 224, "bobs": 2, "sway": 0.045, "wind": 4.0, "lean": 40, "walk_lean": 6,
-        "run_arm": 0.70, "run_frames": 24, "stride": 0.86, "run_lift": 0.42, "walk_frames": 46,
+        "run_arm": 0.70, "run_frames": 24, "stride": 0.86, "run_lift": 0.32, "walk_frames": 46,
         "sword": False, "flip": "front", "wing": (0, 0, 0),
     },
 }
@@ -440,7 +441,7 @@ def written(name, m):
     haul = mod(grab, hip=(0.02, 0, 0.0), hips=(16, 0, 0), spine=(22, 0, 0), head=(4, 0, 0), hand_L=(0.60, 0.20, -0.30), hand_R=(0.60, 0.20, -0.30), foot_L=(0.0, 0.05, 0.30), foot_R=(-0.12, 0.05, 0.05))
     over = mod(low0 if pilot or bull else low, hip=(0.0, 0, -0.44), hips=(34, 0, 0), spine=(34, 0, 0), foot_L=(0.20, 0.10, 0.02), foot_R=(-0.50, 0.12, 0.10), hand_L=(0.60, 0.20, -0.80), hand_R=(0.50, 0.24, -0.80))
     ledge_climb = flow((0, grab), (0.28, haul), (0.55, over), (0.78, low), (1, idle0))
-    ledge_jump = flow((0, grab), (0.55, haul), (1, coil))
+    ledge_jump = flow((0, grab), (0.50, haul), (0.78, mod(coil, hip=(-0.02, 0, -0.26), hand_L=(-0.02, 0.86, -0.42), hand_R=(-0.02, 0.86, -0.42))), (1, coil))
 
     def ledge_roll(t):
         if t < 0.5:
@@ -530,14 +531,14 @@ def written(name, m):
         slap.update({"hand.L": (0.84, 0.28, -0.40), "wrist.L": (-40, 0, 0)})
     tech = flow((0, slap), (0.22, slap), (0.46, spring), (0.66, mod(idle0, hip=(0, 0, -0.26))), (1, idle0))
 
-    def floor_roll(way):
+    def floor_roll(way, first=slap):
         """A somersault along the floor. way is 1 forward and -1 backward."""
         ball = mod(tuck, hip=(0, 0, -0.52))
         base = mod(low0 if pilot or bull else low, head_follows=True, feet_follow=True, foot_L=(0.2, 0.1, 0.5), foot_R=(0.1, 0.1, 0.46), hips=(16, 0, 0), grounded=0.8)
 
         def f(t):
             if t < 0.10:
-                return tween(slap, base, ease(t / 0.10))
+                return tween(first, base, ease(t / 0.10))
             if t > 0.76:
                 return tween(low, idle0, ease((t - 0.76) / 0.24))
             u = (t - 0.10) / 0.66
@@ -573,7 +574,9 @@ def written(name, m):
         # Driven down: the middle goes first, and everything else is left above.
         "hurt_down": (30, keys((0, driven), (0.20, mod(driven, spine=(-20, 0, 0), head=(-16, 0, 0))), (0.50, driven), (1, float_)), 1),
         "tumble": (40, tumble), "knockdown": (26, knockdown, 1), "down": (60, down), "getup": (30, getup), "clank": (16, clank, 1),
-        "tech": (26, tech), "roll_forward": (40, floor_roll(1), 1), "roll_back": (40, floor_roll(-1), 1), "wall_tech": (20, wall_tech), "ceiling_tech": (20, ceiling_tech),
+        "tech": (26, tech), "roll_forward": (40, floor_roll(1), 1), "roll_back": (40, floor_roll(-1), 1),
+        # The same out of the shield: he goes down behind his guard instead of coming off the floor.
+        "dodge_forward": (32, floor_roll(1, low), 1), "dodge_back": (32, floor_roll(-1, low), 1), "wall_tech": (20, wall_tech), "ceiling_tech": (20, ceiling_tech),
     })
 
     # --- Shields and grabs, the victim's side ---
@@ -878,7 +881,12 @@ def written(name, m):
     mule = {"hip": (0.16, 0, -0.46), "hips": (72, 24, 0), "spine": (16, 0, 0), "head": (-10, 40, 0), "foot.L": (-1.45, 0.02, 0.34), "leg.L": 1.45, "toe.L": 60, "foot.R": (0.16, 0.20, 0.0),
             "knee.R": (1, 0.7, 0), "hand.L": (0.55, 0.30, -0.86), "hand.R": (0.45, 0.40, -0.86), "aim.L": 1, "aim.R": 1, "tail": (20, 20, 0)}
 
+    # Ledge attack: swings himself up between his hands and shoots out over the edge, boots first.
+    vault = mod(over, hip=(-0.04, 0, -0.30), hips=(-6, 0, 0), spine=(34, 0, 0), head=(4, 0, 0), foot_L=(0.36, 0.14, 0.44), foot_R=(0.52, 0.04, 0.60), toe_L=0, toe_R=-10, knee_L=(1, 0.5, 0), hand_L=(0.20, 0.50, -0.84), hand_R=(0.10, 0.52, -0.84))
+    shoot = mod(slide_kick, hip=(0.24, 0, -0.60), hips=(-58, 20, 0), foot_R=(1.70, -0.05, 0.30))
+
     out.update({
+        "ledge_attack": cue(44, (0, grab), (4, haul), (8, over), (13, vault), (17, shoot), (21, mod(shoot, hip=(0.28, 0, -0.62), leg_R=1.32)), (30, low), (44, idle0)),
         "getup_attack": cue(44, (0, prone), (6, press), (12, perch), (16, sweep), (18, mod(sweep, leg_R=1.32)), (20, perch), (22, mule), (24, mod(mule, leg_L=1.32)), (30, low), (44, idle0)),
         "jab": cue(17, (0, idle0), (1, cock), (2, punch), (4, mod(punch, hip=(0.28, 0, -0.19), arm_R=1.5)), (8, jab_back), (17, idle0)),
         "ftilt": cue(27, (0, idle0), (3, chamber), (5, side_kick), (8, mod(side_kick, hips=(-50, 58, 0), leg_R=1.32)), (13, chamber), (27, idle0)),
@@ -921,6 +929,7 @@ FISTS = {
     "hurt_up": (0, 0), "hurt_down": (0, 0), "bombed": (0, 0), "antic": (0, 1), "win": ([(0, 1), (34, 0)], [(0, 1), (40, 0), (96, 1)]),
     "shield_break": (0, 0), "dizzy": (0, 0), "held": (1, 1), "held_hit": (0, 0), "thrown_f": (0, 0), "thrown_b": (0, 0), "thrown_u": (0, 0), "thrown_d": (0, 0), "helpless": (0, 0), "teeter": (0, 0),
     "ledge_catch": (1, 1), "ledge_hang": (1, 1), "ledge_climb": ([(0, 1), (12, 0)], [(0, 1), (12, 0), (24, 1)]), "ledge_roll": ([(0, 1), (12, 0)], [(0, 1), (12, 0), (24, 1)]), "ledge_jump": ([(0, 1), (8, 0)], 1),
+    "ledge_attack": ([(0, 1), (8, 0)], [(0, 1), (8, 0), (26, 1)]),
     "wall_tech": (0, 0), "ceiling_tech": (0, 0),
     "nspecial": ([(0, 0), (6, 1), (25, 0)], 1), "nspecial_air": ([(0, 0), (6, 1), (25, 0)], 1), "sspecial": (0, [(0, 1), (22, 0), (29, 1)]), "sspecial_air": (0, [(0, 1), (22, 0)]),
     "uspecial": ([(0, 0), (4, 1), (73, 0)], 1), "uspecial_air": ([(0, 0), (4, 1), (73, 0)], [(0, 1), (73, 0)]), "uspecial_fly": (1, 1),
@@ -937,6 +946,17 @@ def with_fists(name, frames, f, *step):
     return (frames, lambda t: {**f(t), "fist.L": pick(left, t * frames), "fist.R": pick(right, t * frames), "gun": 1 if first <= t * frames + 1e-6 <= last else 0}, *step)
 
 
-def bake(rig):
-    """Every clip as an action on the rig. Returns the body points of each."""
-    return {name: make_clip(rig, name, *spec) for name, spec in clips(rig.name, rig.m).items()}
+# Those that go on from their end to their beginning.
+LOOPS = ("idle", "walk", "run", "crouch", "fall", "fast_fall", "helpless", "shield", "teeter", "ledge_hang", "tumble", "down", "dizzy", "hold", "held", "carry_stand", "carry_walk", "carry_fall", "carried")
+
+
+def bake(rig, blend):
+    """Every clip as an action on the rig. Returns the body points of each. blend is his saved model: his limbs are kept out of that shape."""
+    tracks = clear.ask_helpers(rig.name.lower(), blend)
+    out = {}
+    for name, (frames, f, *step) in clips(rig.name, rig.m).items():
+        poses = clear.settled(rig, frames, f, *step)
+        for p, track in zip(poses, tracks.get(name, ())):
+            p.update(clear.pushes(track))
+        out[name] = make_clip(rig, name, frames, lambda t: poses[round(t * (len(poses) - 1))], *step)
+    return out

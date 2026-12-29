@@ -68,8 +68,9 @@ func test_mirrored() -> void:
 	check("facing left Flak is drawn as his own mirror image, ears and scarf too", worst < 0.02, [worst, when])
 	check("...and so are his meshes, lit from the right side", left.view._meshes.all(func(m): return "cull_back" in m.get_surface_override_material(0).shader.code), left.view._side)
 	check("...with the model never jumping, so nothing whips about in a turn", right.steps < 0.4 and left.steps < 0.4, [right.steps, left.steps])
-	var again := func(i: int) -> Vector2: return Vector2(1.0 if i / 12 % 2 == 0 else -1.0, 0.0)
-	var dance := draw("flak", 1, 200, again)
+	# Back and forth on the spot. Any slower and he runs, and a running turn takes him off the stage in the end.
+	var again := func(i: int) -> Vector2: return Vector2(1.0 if i / 9 % 2 == 0 else -1.0, 0.0)
+	var dance := draw("flak", 1, 206, again)
 	var apart: float = (dance.view._meshes[0].global_position - dance.view.global_position).length()
 	check("after many turns he is still drawn where he is", apart < 0.001 and dance.steps < 0.4, [apart, dance.steps])
 	check("his meshes are flipped only while he faces left", (dance.view._meshes[0].global_transform.basis.determinant() < 0.0) == (f.facing < 0), f.facing)

@@ -24,7 +24,7 @@
 	"states": {
 		"wait": "focus", "walk": "focus", "turn": "focus", "squat": "focus", "crouch": "focus", "squat_rise": "focus", "dash": "rush", "run": "rush", "skid": "guard", "skid_turn": "guard",
 		"jumpsquat": "windup", "jump": "leap", "air_jump": "leap", "fall": "focus", "landing": "focus", "landing_special": "guard", "landing_attack": "focus", "platform_drop": "focus", "air_dodge": "guard", "helpless": "worry",
-		"ledge_catch": "strain", "ledge_hang": "strain", "ledge_climb": "windup", "ledge_roll": "guard", "ledge_jump": "leap",
+		"ledge_catch": "strain", "ledge_hang": "strain", "ledge_climb": "windup", "ledge_roll": "guard", "ledge_jump": "leap", "ledge_attack": "strain", "ledge_strike": "strike", "roll_forward": "guard", "roll_back": "guard",
 		"shield_on": "guard", "shield": "guard", "shield_off": "guard", "shield_stun": "strain", "shield_break": "dread", "dizzy": "dizzy",
 		"catch": "windup", "hold": "grip", "carry": "strain", "carry_walk": "strain", "carry_squat": "strain", "carry_jump": "strain", "carry_air": "strain", "carry_land": "strain", "carry_throw": "strike", "carried": "dread", "held": "dread", "held_hit": "wince", "thrown": "pain", "grab_release": "worry", "clash": "strain",
 		"hurt_ground": "wince", "hurt_air": "wince", "launched": "pain", "tumble": "pain", "tech": "guard", "tech_forward": "guard", "tech_back": "guard", "wall_tech": "guard", "wall_tech_jump": "leap", "ceiling_tech": "guard",
@@ -33,7 +33,8 @@
 	"_moves": "The face for a move, [[from this frame, mood, how loud], ...]. Whoever has his own under fighters makes that one. A move without either goes by its hitboxes: windup, strike or roar, and back.",
 	"moves": {
 		"grab": [[1, "windup"], [6, "strike"], [14, "worry", 0.7], [24, "focus"]],
-		"getup_attack": [[1, "strain"], [15, "roar"], [28, "focus"]]
+		"getup_attack": [[1, "strain"], [15, "roar"], [28, "focus"]],
+		"ledge_attack": [[1, "strain"], [13, "roar"], [27, "focus"]]
 	},
 	"_rules": "roar_damage: moves that do at least this much are shouted. small_damage: below it, half as loud. weary_percent: from here on he is tired when nothing happens. sag_frames: a hit face lasts at least this long. glad_frames: how long he grins about a blow that sent somebody tumbling, and glad_ko_frames about one that nobody comes back from.",
 	"rules": {"roar_damage": 14, "small_damage": 6, "weary_percent": 100, "sag_frames": 12, "glad_frames": 48, "glad_ko_frames": 100},

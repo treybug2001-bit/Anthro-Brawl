@@ -173,10 +173,10 @@
 					"show": {"all": [[2, "left"], [20, "left", "jump"], [10, "left"], [6, "left", "up", "special"], [90, "left", "up"]]}
 				},
 				{
-					"say": "Up from the ledge in three ways: {side} climbs, {shield} rolls, {jump} jumps",
+					"say": "Up from the ledge in four ways: {side} climbs, {shield} rolls, {jump} jumps, {attack} attacks",
 					"why": "You grab a ledge by yourself when you fall close to it",
-					"start": {"ledge": 1}, "times": 3, "reset": true,
-					"goal": {"type": "enter", "states": ["ledge_climb", "ledge_roll", "ledge_jump"], "different": true},
+					"start": {"ledge": 1}, "times": 4, "reset": true,
+					"goal": {"type": "enter", "states": ["ledge_climb", "ledge_roll", "ledge_jump", "ledge_attack"], "different": true},
 					"show": {"all": [[24], [4, "left"]]}
 				}
 			]
@@ -207,6 +207,13 @@
 					"goal": {"type": "throw", "from_shield": true},
 					"misses": {"hit": "That one hit you. Hold {shield} before it lands", "early": "Block the attack first, then grab"},
 					"show": {"all": [[30], [36, "shield"], [6, "shield", "attack"]]}
+				},
+				{
+					"say": "Hold {shield} and flick {side} to roll, once each way",
+					"why": "Nothing can hit you on the way. At the end of it everything can",
+					"start": {"x": -10, "face": 1}, "dummy": {"x": 6}, "times": 2, "reset": true,
+					"goal": {"type": "enter", "states": ["roll_forward", "roll_back"], "different": true},
+					"show": {"all": [[24], [14, "shield"], [5, "shield", "left"]]}
 				}
 			]
 		},

@@ -39,7 +39,7 @@ const STAGGER := 5.0
 ## A turn takes this long.
 const TURN := 8.0
 ## He is put somewhere else at once in these, and slides there on the screen instead.
-const PUT := ["ledge_catch", "ledge_hang", "ledge_climb", "ledge_roll", "ledge_jump", "held", "held_hit", "hold", "carried", "thrown", "grab_release"]
+const PUT := ["ledge_catch", "ledge_hang", "ledge_climb", "ledge_roll", "ledge_jump", "ledge_attack", "ledge_strike", "held", "held_hit", "hold", "carried", "thrown", "grab_release"]
 const SLIDE := 6.0
 ## How far a hit character shakes during hitlag, in game units.
 const SHAKE := 0.7
@@ -48,12 +48,15 @@ const CLOTH := [
 	["scarf1", "scarf3", 0.9, 0.30, 0.6, 0.03],
 	["ear1.L", "ear2.L", 1.1, 0.25, 0.7, 0.03],
 	["ear1.R", "ear2.R", 1.1, 0.25, 0.7, 0.03],
-	["coat1", "coat2", 1.6, 0.40, 0.8, 0.03],
-	["tail1", "tail3", 2.4, 0.35, 0.3, 0.03],
-	["tail1", "tail2", 3.0, 0.40, 0.3, 0.03],
+	["coat1", "coat2", 1.6, 0.40, 0.8, 0.09],
+	["tail1", "tail3", 2.4, 0.35, 0.3, 0.04],
+	["tail1", "tail2", 3.0, 0.40, 0.3, 0.04],
 	["band1.L", "band3.L", 1.0, 0.30, 0.5, 0.03],
 	["band1.R", "band3.R", 1.0, 0.30, 0.5, 0.03],
 ]
+
+## Those that hang behind the legs, by their first bone.
+const OVER_LEGS := ["coat1", "tail1"]
 
 var main
 var fighter
@@ -241,6 +244,25 @@ func _add_cloth() -> void:
 		_cloth.set_drag(i, c[3])
 		_cloth.set_gravity(i, c[4])
 		_cloth.set_radius(i, c[5])
+		_cloth.set_enable_all_child_collisions(i, c[0] in OVER_LEGS)
+	if chains.any(func(c): return c[0] in OVER_LEGS):
+		_keep_off_legs()
+
+
+## A coat or a tail slides off the legs instead of hanging through them.
+func _keep_off_legs() -> void:
+	for side in [".L", ".R"]:
+		for part in [["thigh", "shin", 0.095], ["shin", "foot", 0.085]]:
+			var bone := _skeleton.find_bone(part[0] + side)
+			var next := _skeleton.find_bone(part[1] + side)
+			var along := _skeleton.get_bone_rest(next).origin
+			var leg := SpringBoneCollisionCapsule3D.new()
+			_cloth.add_child(leg)
+			leg.bone = bone
+			leg.position_offset = along * 0.5
+			leg.rotation_offset = Quaternion(Vector3.UP, along.normalized())
+			leg.radius = part[2]
+			leg.height = along.length() + part[2]
 
 
 ## Claws of light shine on the fist that wears them.

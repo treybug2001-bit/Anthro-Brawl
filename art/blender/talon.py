@@ -269,7 +269,7 @@ def make():
             for o in (-0.030, 0.0, 0.030):
                 c, h = sewn(c, h, b - o * (0.6 + a * 6), a, GLOVE * 0.45, GLOVE * 0.7, back * ramp(a, 0.012, 0.018) * ramp(0.062 - a, 0, 0.004), ())
             return c, h
-        r.attach(mesh("Glove" + s, add(0.012, hand(r, s, 1.5, fist=True), ring(w0 - r.dir("hand." + s) * 0.004, 0.060, 0.021, between_z(r.dir("hand." + s)))), w0 + v(-0.21, -0.09 if k > 0 else -0.31, -0.31), w0 + v(0.21, 0.31 if k > 0 else 0.09, 0.10), 0.0080, glove_color), "hand." + s, mats["linen"])
+        r.attach(mesh("Glove" + s, add(0.012, hand(r, s, 1.5, fist=True), ring(w0 + r.dir("hand." + s) * 0.004, 0.047, 0.019, between_z(r.dir("hand." + s)))), w0 + v(-0.21, -0.09 if k > 0 else -0.31, -0.31), w0 + v(0.21, 0.31 if k > 0 else 0.09, 0.10), 0.0080, glove_color), "hand." + s, mats["linen"])
 
     belt = squash(ring((0, 0, 0.865), 0.192, 0.026), (0, 0, 0.865), (0.96, 1.10, 1.2))
 
@@ -292,11 +292,13 @@ def make():
     def skirt_w(p):
         t = ramp(0.80 - p[:, 2], 0.0, 0.30)
         back = ramp(-p[:, 0], 0.02, 0.12)
-        out = {"hips": 1 - t}
         two = ramp(0.62 - p[:, 2], -0.06, 0.06)
-        out["coat1"], out["coat2"] = t * back * (1 - two), t * back * two
+        out = {"coat1": t * back * (1 - two), "coat2": t * back * two}
         left = ramp(p[:, 1], -0.06, 0.06)
-        out["thigh.L"], out["thigh.R"] = t * (1 - back) * left, t * (1 - back) * (1 - left)
+        # In front it goes along with a lifted leg from higher up, or the thigh comes through its side.
+        lap = ramp(0.82 - p[:, 2], 0.0, 0.17) * (1 - back)
+        out["thigh.L"], out["thigh.R"] = lap * left, lap * (1 - left)
+        out["hips"] = 1 - t * back - lap
         return out
 
     def skirt_color(p, n):
@@ -323,7 +325,10 @@ def make():
         c = mix(c, GOLD, ramp(-np.abs(np.abs(p[:, 0]) - 0.0145), -0.0028, -0.0018) * outer)
         c, h = sewn(c, h, p[:, 0], p[:, 2], CREAM * 0.5, CREAM * 0.7, a < M["hip_w"] - 0.02, (0.0065,))
         return c, h
-    r.attach(mesh("Trousers", rough(split_legs(add(0.035, egg((0, 0, 0.735), (0.142, 0.165, 0.10)), add(0, *legs)), r), 0.003, 17), (-0.22, -0.30, 0.20), (0.22, 0.30, 0.88), 0.0108, trouser_color), leg_weights(r), mats["linen"])
+    # Slimmer where the coat always hangs over them, so that a high kick doesn't push a thigh through the cloth.
+    whole = add(0.035, egg((0, 0, 0.735), (0.142, 0.165, 0.10)), add(0, *legs))
+    covered = lambda p: 0.030 * ramp(np.abs(np.arctan2(p[:, 1], p[:, 0] + 0.02)), 0.85, 1.35) * ramp(p[:, 2], 0.56, 0.66) * ramp(-p[:, 2], -0.86, -0.80)
+    r.attach(mesh("Trousers", rough(split_legs(lambda p: whole(p) + covered(p), r), 0.003, 17), (-0.22, -0.30, 0.20), (0.22, 0.30, 0.88), 0.0108, trouser_color), leg_weights(r), mats["linen"])
     for s, k in SIDES:
         a, kn = r.head["foot." + s], r.head["shin." + s]
         y = a[1]
@@ -390,7 +395,8 @@ def make():
             outer = np.maximum(feathers, joint)
             return {"wing1." + s: 1 - outer, "wing2." + s: outer}
         r.attach(mesh("Wing" + s, wing, *span(W, E_, T, v(-0.44, 0.31 * k, 0.45), v(-0.10, 0.2 * k, 1.42), pad=0.05), 0.0100, wing_color), wing_w, mats["plume"])
-    fan = [feather((-0.15, 0.03 * i, 0.72), (-0.43 + 0.012 * abs(i), 0.075 * i, 0.36 + 0.02 * abs(i)), 0.050, 0.014, (0, 1, 0)) for i in range(-2, 3)]
-    r.attach(mesh("TailFan", add(0.004, *fan), (-0.52, -0.26, 0.26), (-0.08, 0.26, 0.80), 0.0100, lambda p, n: mix(np.tile(TAIL, (len(p), 1)), TAIL_D * 0.9, ramp(np.sin(p[:, 1] * 85), 0.3, 1.0) * 0.6)), r.along(["hips", "tail1", "tail2"], (0.02, 0.05)), mats["plume"])
+    # The feathers hang under the coat and move with it, so they can only come out below its hem.
+    fan = [feather((-0.130, 0.026 * i, 0.66), (-0.285 + 0.010 * abs(i), 0.064 * i, 0.265 + 0.022 * abs(i)), 0.046, 0.013, (0, 1, 0)) for i in range(-2, 3)]
+    r.attach(mesh("TailFan", add(0.004, *fan), (-0.40, -0.24, 0.18), (-0.06, 0.24, 0.76), 0.0100, lambda p, n: mix(np.tile(TAIL, (len(p), 1)), TAIL_D * 0.9, ramp(np.sin(p[:, 1] * 85), 0.3, 1.0) * 0.6)), skirt_w, mats["plume"])
     bigger(BIG_HEAD, ("Head", "Beak", "Eye", "Cap"))
     return r

@@ -120,6 +120,16 @@
 			{"id": 1, "active": [15, 33], "at": "knee.R", "pos": [0, 0], "radius": 3.5, "damage": 11, "angle": 80, "bkb": 30, "kbg": 90, "shield_damage": 0, "group": 0}
 		]
 	},
+	"ledge_attack": {
+		"name": "Ledge attack", "frames": 42, "iasa": 42, "landing_lag": 0, "autocancel": [],
+		"climb": {"frames": 11, "x": 6},
+		"hurtboxes": [{"active": [1, 16], "state": "intangible"}],
+		"hitboxes": [
+			{"id": 0, "active": [15, 19], "at": "claw.R", "pos": [0, 0], "radius": 4, "damage": 8, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [15, 19], "at": "hand.R", "pos": [0, 0], "radius": 3.6, "damage": 8, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [15, 19], "at": "hand.L", "pos": [0, 0], "radius": 3.4, "damage": 7, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0}
+		]
+	},
 	"getup_attack": {
 		"name": "Getup attack", "frames": 46, "iasa": 46, "landing_lag": 0, "autocancel": [], "hurtboxes": [{"active": [1, 20], "state": "intangible"}],
 		"hitboxes": [

@@ -81,8 +81,10 @@ def attacks(b):
     # Up smash: the bell ringer. Both fists swung up from the floor in one half circle over his head, and he takes off after them.
     def bell(degrees, size, **kw):
         return {**mod(ready, **kw), **fists(degrees, size)}
-    bell_load = bell(-20, 1.0, hip=(-0.06, 0, -0.76), hips=(28, 0, 0), spine=(24, 0, 0), head=(-6, 0, 0), foot_L=(0.26, 0.26, 0), foot_R=(-0.26, 0.26, 0), wing=wing(66))
-    bell_low = bell(-34, 1.05, hip=(-0.08, 0, -0.82), hips=(32, 0, 0), spine=(26, 0, 0), head=(-8, 0, 0), foot_L=(0.26, 0.26, 0), foot_R=(-0.26, 0.26, 0), wing=wing(78))
+    # The fists swing back between his knees, so those point well out.
+    apart = dict(foot_L=(0.16, 0.42, 0), foot_R=(-0.16, 0.42, 0), knee_L=(1, 1.1, 0), knee_R=(1, 1.1, 0), turn_L=34, turn_R=34)
+    bell_load = bell(-8, 1.0, hip=(-0.10, 0, -0.66), hips=(28, 0, 0), spine=(24, 0, 0), head=(-6, 0, 0), wing=wing(66), **apart)
+    bell_low = bell(-20, 1.05, hip=(-0.12, 0, -0.70), hips=(32, 0, 0), spine=(26, 0, 0), head=(-8, 0, 0), wing=wing(78), **apart)
     bell_front = bell(82, 1.72, hip=(0.20, 0, -0.10), hips=(8, 0, 0), spine=(-4, 0, 0), head=(-16, 0, 0), foot_L=(0.22, 0.22, 0.10), foot_R=(-0.22, 0.22, 0.12), toe_L=40, toe_R=50, wing=wing(30))
     bell_top = bell(178, 1.66, hip=(0.06, 0, 0.50), hips=(-14, 0, 0), spine=(-22, 0, 0), head=(-44, 0, 0), foot_L=(0.12, 0.12, 0.46), foot_R=(-0.18, 0.14, 0.60), toe_L=62, toe_R=74, wing=wing(6))
     bell_back = bell(268, 1.42, hip=(0.24, 0, 0.36), hips=(-34, 0, 0), spine=(-38, 0, 0), head=(-40, 0, 0), foot_L=(0.42, 0.14, 0.60), foot_R=(0.10, 0.16, 0.50), toe_L=30, toe_R=50, wing=wing(20))
@@ -154,9 +156,9 @@ def attacks(b):
 
     # Back throw: heaves them up on both hands, turns right round under them and hurls them away behind.
     under = {**mod(low, hip=(0.14, 0, -0.44), hips=(22, 0, 0), spine=(16, 0, 0), head=(-6, 0, 0), wing=wing(20)), **fists(88, 1.22, -0.20), "thumb.L": (0, 0, 1), "thumb.R": (0, 0, 1)}
-    aloft = {**mod(ready, hip=(0.04, 0, 0.02), hips=(-16, 0, 0), spine=(-18, 0, 0), head=(-26, 0, 0), foot_L=(0.24, 0.22, 0), foot_R=(-0.22, 0.22, 0), wing=wing(50)), **fists(178, 1.40, -0.20), "thumb.L": (-1, 0, 0), "thumb.R": (-1, 0, 0)}
-    hurl = {**mod(aloft, hip=(-0.16, 0, -0.30), hips=(34, 172, 0), spine=(30, 0, 0), head=(4, 180, 0), foot_L=(0.30, 0.10, 0), foot_R=(-0.52, -0.06, 0), wing=wing(76)), **fists(-84, 1.42, 0.24)}
-    hurled = mod(hurl, hip=(-0.12, 0, -0.26), hips=(10, 220, 0), head=(4, 270, 0), aim_L=0, aim_R=0, arm_L=1, arm_R=1, hand_L=(0.20, 0.80, 0.10), hand_R=(0.30, 0.75, 0.0), foot_L=(0.24, 0.16, 0.10), foot_R=(-0.30, 0.16, 0.06), wing=wing(50))
+    aloft = {**mod(ready, hip=(0.04, 0, 0.02), hips=(-16, 0, 0), spine=(-18, 0, 0), head=(-26, 0, 0), foot_L=(0.24, 0.22, 0), foot_R=(-0.22, 0.22, 0), wing=wing(10)), **fists(178, 1.40, -0.20), "thumb.L": (-1, 0, 0), "thumb.R": (-1, 0, 0)}
+    hurl = {**mod(aloft, hip=(-0.16, 0, -0.30), hips=(34, 172, 0), spine=(30, 0, 0), head=(4, 180, 0), feet_turn=1, foot_L=(0.34, 0.20, 0), foot_R=(-0.42, 0.22, 0), wing=wing(44)), **fists(-84, 1.42, 0.24)}
+    hurled = mod(hurl, hip=(-0.12, 0, -0.26), hips=(10, 220, 0), head=(4, 270, 0), aim_L=0, aim_R=0, arm_L=1, arm_R=1, hand_L=(0.20, 0.80, 0.10), hand_R=(0.30, 0.75, 0.0), foot_L=(0.24, 0.16, 0.10), foot_R=(-0.30, 0.16, 0.06), wing=wing(64))
     about = mod(ready, hips=(0, 344, 0), head=(3, 356, 0))
 
     # Up throw: squats under them and launches them with both arms and one great beat of the wings.
@@ -191,6 +193,8 @@ def attacks(b):
         "bair": cue(36, (0, drop), (4, turn_load), (7, turn), (10, mod(turn, arm_R=1.64, hips=(4, -68, 0))), (14, turn_on), (26, mod(drop, head=(4, -30, 0))), (36, drop)),
         "uair": cue(36, (0, mod(drop, feet_follow=1, head_follows=1)), (4, curl), (6, rise_), (9, crest), (13, past), (19, round_), (27, flipped), (36, flipped_end)),
         "dair": cue(46, (0, drop), (7, hammer_load), (11, hammer_high), (14, hammer), (17, hammer_on), (24, mod(hammer_on, hips=(60, 0, 0), arm_L=1.1, arm_R=1.1, foot_L=(-0.30, 0.10, 0.90), foot_R=(-0.56, 0.12, 0.76))), (36, drop), (46, drop)),
+        # Hauls himself up, and the first boot he sets down on the stage goes through somebody's toes.
+        "ledge_attack": cue(48, (0, b.grab), (4, b.haul), (8, mod(b.over, wing=wing(16))), (13, stamp_load), (17, stamp), (21, stamp_in), (30, mod(stamp_in, hip=(0.0, 0, -0.52), foot_R=(0.60, 0.10, 0.10), leg_R=1.05, wing=wing(20))), (48, ready)),
         "getup_attack": cue(46, (0, b.prone), (7, press), (13, perch), (16, low_hook), (18, mod(low_hook, arm_R=1.52)), (20, tuck_in), (23, mule), (25, mod(mule, leg_R=1.36)), (32, crouched), (46, ready)),
         "grab": cue(30, (0, ready), (4, reach_back), (7, snatch), (9, snatch), (14, clutch), (20, mod(clutch, hip=(0.14, 0, -0.22))), (30, ready)),
         "catch": cue(8, (0, snatch), (3, mod(snatch, hip=(0.24, 0, -0.26))), (8, hold(0))),

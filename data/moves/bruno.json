@@ -153,6 +153,17 @@
 			{"id": 4, "active": [20, 23], "at": "knee.R", "pos": [0, 0], "radius": 3.6, "damage": 11, "angle": 361, "bkb": 18, "kbg": 85, "shield_damage": 0, "group": 0}
 		]
 	},
+	"ledge_attack": {
+		"name": "Ledge attack", "frames": 52, "iasa": 52, "landing_lag": 0, "autocancel": [],
+		"climb": {"frames": 13, "x": 8},
+		"hurtboxes": [{"active": [1, 19], "state": "intangible"}],
+		"hitboxes": [
+			{"id": 0, "active": [18, 22], "at": "hand.L", "pos": [0, 0], "radius": 4.4, "damage": 11, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 1, "active": [18, 22], "at": "hand.R", "pos": [0, 0], "radius": 4.4, "damage": 11, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 2, "active": [18, 22], "at": "elbow.L", "pos": [0, 0], "radius": 3.7, "damage": 11, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0},
+			{"id": 3, "active": [18, 22], "at": "elbow.R", "pos": [0, 0], "radius": 3.7, "damage": 11, "angle": 361, "bkb": 58, "kbg": 60, "shield_damage": 0, "group": 0}
+		]
+	},
 	"getup_attack": {
 		"name": "Getup attack", "frames": 48, "iasa": 48, "landing_lag": 0, "autocancel": [],
 		"hurtboxes": [{"active": [1, 22], "state": "intangible"}],
