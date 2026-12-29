@@ -14,6 +14,7 @@ const Help := preload("res://view/help.gd")
 const Training := preload("res://view/training.gd")
 const Effects := preload("res://view/effects.gd")
 const Gear := preload("res://view/gear.gd")
+const Bag := preload("res://view/bag.gd")
 const KoOverlay := preload("res://view/ko_overlay.gd")
 const CameraRig := preload("res://view/camera_rig.gd")
 const Versus := preload("res://sim/versus.gd")
@@ -135,6 +136,7 @@ var help = Help.new()
 var training = Training.new()
 var effects
 var gear
+var bag
 var ko_overlay = KoOverlay.new()
 var menus = Menus.new()
 var match_hud = MatchHud.new()
@@ -235,7 +237,7 @@ func _new_field(stage: String) -> void:
 
 ## Nothing flies, burns or glows any more, and time runs as usual.
 func _clear_effects() -> void:
-	for old in [effects, gear]:
+	for old in [effects, gear, bag]:
 		if old:
 			old.queue_free()
 	effects = Effects.new()
@@ -246,6 +248,10 @@ func _clear_effects() -> void:
 	# After the fighters have been placed for the picture, as needles and chain hang on their hands.
 	gear.process_priority = 1
 	add_child(gear)
+	bag = Bag.new()
+	bag.main = self
+	bag.process_priority = 1
+	add_child(bag)
 	_ko_victim = null
 	_pace = 1
 	_slowly = 1
@@ -768,6 +774,7 @@ func show_frame() -> void:
 		v.tick()
 	effects.tick()
 	gear.tick()
+	bag.tick()
 	camera_rig.tick(world.events)
 	hud.tick()
 	match_hud.tick()

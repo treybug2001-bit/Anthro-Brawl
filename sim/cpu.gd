@@ -82,7 +82,7 @@ static func learn(data, character: Dictionary) -> Dictionary:
 		if character.moves.has(name):
 			_try_out(data, character, name, AIR[name], out.air, true)
 	for name in AIR_ONLY:
-		if character.moves.get(name, {}).has("air_move"):
+		if character.moves.get(name, {}).has("air_move") or character.moves.get(name, {}).has("mash"):
 			_try_out(data, character, name, AIR_ONLY[name], out.air, true)
 	if character.moves.has("uspecial"):
 		var w = _empty_world(data, character, true)
@@ -363,6 +363,13 @@ func _recover(w, f):
 	if charge.has("snatch") and out > 34.0 and f.vy < 0.0 and f.y > -24.0 and f.jumps_used >= int(f.a.max_jumps) and not f.special.is_used_up("sspecial"):
 		# A long way out: his charge takes him most of it.
 		return Pad.make(home, 0, Pad.SPECIAL if _last.buttons & Pad.SPECIAL == 0 else 0)
+	var spin: Dictionary = f.character.moves.get("dspecial", {}).get("mash", {})
+	if not spin.is_empty() and f.vy < 0.0 and f.jumps_used >= int(f.a.max_jumps) and out > 14.0 and f.y < 14.0 and f.y > -rise * 0.7 and not f.special.is_used_up("dspecial_mash") and _judge("spin %d" % f.state_count, lerpf(0.3, 1.0, _skill)):
+		# His tornado first: with the button hammered it carries him most of the way, and the punch is still there after it.
+		_script.append(Pad.make(0, -1, Pad.SPECIAL))
+		for i in 48:
+			_script.append(Pad.make(home, 0, Pad.SPECIAL if i % 5 == 4 else 0))
+		return Pad.make(0, 0)
 	if f.vy < 0.0 and f.jumps_used >= int(f.a.max_jumps) and (f.y < -rise * 0.55 or low < -rise * 0.8) and not f.special.is_used_up("uspecial") and f.character.moves.has("uspecial"):
 		# The stick then stays where it is, as some pick their way only as they go.
 		var to: Vector2 = Vector2(side * (_edge + 1.5), 1.0) - Vector2(f.x, f.y)
@@ -501,7 +508,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 				continue
 			if f.grounded and absf(m.carry) > 20.0 and absf(f.x + m.carry * side) > _edge - 4.0:
 				continue
-			var worth := _worth(f, m, name, seen)
+			var worth := _worth(f, m, name, seen) * float(f.character.get("computer", {}).get(name, 1.0))
 			worth *= _rng.randf_range(lerpf(0.2, 0.75, _skill), 1.0)
 			if _would_hit_a_mate(w, f, m, reach) and _judge("spare %d" % f.state_count, lerpf(0.3, 0.97, _skill)):
 				continue
@@ -626,11 +633,12 @@ func _make_plan(f, seen: Dictionary, off: Vector2) -> void:
 	_plan_left = 12 + _rng.randi() % roundi(lerpf(60.0, 28.0, _skill))
 	var pick := _rng.randf()
 	var m: Dictionary = f.character.moves.get("nspecial", {})
-	if absf(off.x) > 45.0 and (m.has("shots") or m.has("stock")) and pick < 0.45 and seen.grounded:
+	var taste: Dictionary = f.character.get("computer", {})
+	if absf(off.x) > taste.get("shoot_from", 45.0) and (m.has("shots") or m.has("stock")) and pick < taste.get("shoot", 0.45) and seen.grounded:
 		_plan = "shoot"
 	elif absf(off.x) > 55.0 and m.get("wind", {}).get("keeps", false) and not f.special.fully_wound() and pick < 0.40:
 		_plan = "wind"
-	elif pick < lerpf(0.5, 0.10, _skill):
+	elif pick < lerpf(0.5, 0.10, _skill) + taste.get("wait", 0.0):
 		_plan = "wait"
 	elif pick < lerpf(0.6, 0.24, _skill):
 		_plan = "back"

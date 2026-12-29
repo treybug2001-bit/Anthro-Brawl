@@ -5,7 +5,7 @@ extends "res://tests/combat_base.gd"
 const Keeper := preload("res://sim/keeper.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const Face := preload("res://view/face.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const WAYS := {"nspecial": Vector2(0, 0), "sspecial": Vector2(1, 0), "uspecial": Vector2(0, 1), "dspecial": Vector2(0, -1)}
 const FULL := 96
 

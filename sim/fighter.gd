@@ -571,7 +571,7 @@ func _check(rule: String) -> String:
 			return "ledge_jump" if _take_jump() else ""
 		"ledge_attack":
 			var pressed: bool = mini(pad.attack_age, pad.c_age) <= _buffer()
-			return "ledge_attack" if pressed and _choose("ledge_attack") else ""
+			return "ledge_attack" if pressed and _choose(_ledge_attack()) else ""
 		"ledge_roll":
 			if pad.shield_age <= _buffer():
 				pad.shield_age = Reader.NEVER
@@ -1271,14 +1271,22 @@ func _choose_tilt() -> bool:
 		return _choose("utilt", toward)
 	if absf(pad.y) > absf(pad.x):
 		return _choose("dtilt")
-	return _choose("ftilt", toward) if pad.x != 0.0 else _choose("jab")
+	return _choose(_angled("ftilt", pad.y), toward) if pad.x != 0.0 else _choose("jab")
+
+
+## Some can aim this attack up or down with the stick a little to that side: {"angled": {"stick", "up": id, "down": id}}.
+func _angled(id: String, y: float) -> String:
+	var r: Dictionary = character.moves.get(id, {}).get("angled", {})
+	if r.is_empty() or absf(y) < r.stick:
+		return id
+	return r.up if y > 0.0 else r.down
 
 
 ## A fresh flick with attack, or the right stick.
 func _choose_smash() -> bool:
 	if pad.c_age <= _buffer():
 		if pad.c_x != 0:
-			return _choose("fsmash", pad.c_x)
+			return _choose(_angled("fsmash", pad.raw.cy / 80.0), pad.c_x)
 		return _choose("usmash" if pad.c_y > 0 else "dsmash")
 	if pad.attack_age > _buffer():
 		return false
@@ -1287,7 +1295,7 @@ func _choose_smash() -> bool:
 		if absf(pad.y) < c.smash_attack_y or pad.y_timer >= window:
 			return false
 		return _choose("usmash" if pad.y > 0.0 else "dsmash")
-	return absf(pad.x) >= c.smash_attack_x and pad.x_timer < window and _choose("fsmash", signi(pad.raw.sx))
+	return absf(pad.x) >= c.smash_attack_x and pad.x_timer < window and _choose(_angled("fsmash", pad.y), signi(pad.raw.sx))
 
 
 ## In a dash or run the plain attack is a dash attack. Letting go of the stick
@@ -1302,7 +1310,7 @@ func _choose_moving_attack(c_stick: bool) -> bool:
 	if not c_stick and not pushing and (absf(pad.y) > absf(pad.x) or pad.x_timer < state_frame):
 		return _choose_tilt()
 	if state == "dash" and state_frame <= int(c.smash_attack_window_frames):
-		return _choose("fsmash", pad.c_x if c_stick else (facing if pad.x == 0.0 else signi(pad.raw.sx)))
+		return _choose(_angled("fsmash", pad.raw.cy / 80.0 if c_stick else pad.y), pad.c_x if c_stick else (facing if pad.x == 0.0 else signi(pad.raw.sx)))
 	return _choose("dash_attack")
 
 
@@ -1374,13 +1382,19 @@ func _start_move() -> void:
 	_hitbox_trail = {}
 	charge = 0
 	_charge_held = pad.attack_held()
-	_move_stale = Combat.stale_mult(stale, move_id, c)
+	_move_stale = Combat.stale_mult(stale, _stales_as(move_id), c)
 	_stale_noted = false
 	if move.has("stall_frames") and not grounded:
 		hop_undecided = false
 		vy = 0.0
 		fast_falling = false
 	special.start()
+
+
+## Whoever is badly hurt may be slower to get up: {"slow": {"percent", "move"}} in the ledge attack.
+func _ledge_attack() -> String:
+	var r: Dictionary = character.moves.get("ledge_attack", {}).get("slow", {})
+	return r.move if not r.is_empty() and percent >= r.percent else "ledge_attack"
 
 
 func _drop_move() -> void:
@@ -1419,8 +1433,13 @@ func note_stale(id: String) -> void:
 	push_stale(id)
 
 
+## The same attack aimed another way gets stale together with it: {"stales": id}.
+func _stales_as(id: String) -> String:
+	return character.moves.get(id, {}).get("stales", id)
+
+
 func push_stale(id: String) -> void:
-	stale.push_front(id)
+	stale.push_front(_stales_as(id))
 	if stale.size() > 9:
 		stale.pop_back()
 
@@ -1432,7 +1451,7 @@ func stale_now() -> float:
 
 ## For a move that lets go of several things, each of which counts by itself.
 func renew_stale() -> void:
-	_move_stale = Combat.stale_mult(stale, move_id, c)
+	_move_stale = Combat.stale_mult(stale, _stales_as(move_id), c)
 
 
 ## Touching down during an aerial: a normal landing inside an auto-cancel
@@ -1754,9 +1773,18 @@ func release_grab() -> void:
 ## Armor: the most knockback he shrugs off right now. 0 without any. {"armor": [{"active": [from, to], "holds": knockback}]} in a move.
 func armor() -> float:
 	for r in move.get("armor", []):
-		if state_frame >= r.active[0] and state_frame <= r.active[1]:
+		if state_frame >= r.active[0] and state_frame <= r.active[1] and r.has("holds"):
 			return r.holds + special.extra("armor")
 	return 0.0
+
+
+## Does he take this hit without letting go of what he is doing? Armor can also go by damage, {"holds_damage": percent}, however
+## far that would send him, and work only as long as he stands: {"grounded": true}.
+func shrugs_off(knockback: float, damage: float) -> bool:
+	if knockback < armor():
+		return true
+	return move.get("armor", []).any(func(r): return r.has("holds_damage") and state_frame >= r.active[0] and state_frame <= r.active[1] \
+		and damage <= r.holds_damage + Combat.EPS and (grounded or not r.get("grounded", false)))
 
 
 ## The throw lets go here. The chest stays in place as the flying pose takes over.

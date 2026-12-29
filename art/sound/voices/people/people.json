@@ -25,6 +25,11 @@
 			"talk": 105,
 			"shout": 190,
 			"pain": 190
+		},
+		"trotter": {
+			"talk": 210,
+			"shout": 330,
+			"pain": 350
 		}
 	},
 	"self": {
@@ -61,6 +66,11 @@
 		"bruno": {
 			"talk": "Uh, look at me. I'm the biggest. This arm is big. And this arm is, uh, big too. Nobody stops me.",
 			"shout": "Smash! Out of my way! Big punch! Nobody stops me! Rraaargh!",
+			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"trotter": {
+			"talk": "Good morning, good morning! Come in, sit down, and tell me all about it. Now, this may sting a little, but trust me, I'm a doctor.",
+			"shout": "Clear! Here we go! Next patient! Doctor's orders! Hold still! Coming through!",
 			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
 		}
 	}

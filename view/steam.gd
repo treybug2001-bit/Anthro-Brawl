@@ -1,6 +1,7 @@
 extends MeshInstance3D
 ## What comes off Bruno in his specials: steam from a fist that is wound up and from his nostrils, dust where he
 ## scrapes the floor and charges, the whirlwind of his spin, and the floor jumping where he drops onto it.
+## Dr. Trotter's tornado blows from here as well.
 ## Drawn anew once per simulation frame, so it freezes and steps with everything else. Decoration only.
 
 const SmokePuff := preload("res://view/smoke_puff.gd")
@@ -14,6 +15,9 @@ const CRACK_FRAMES := 46
 const CHIP_FRAMES := 34
 ## The bands of the whirlwind: [height, how far out, how much of the way round, how fast, where it begins].
 const BANDS := [[0.8, 6.4, 0.62, 1.0, 0.0], [3.6, 7.4, 0.70, 1.15, 2.1], [6.6, 8.8, 0.55, 0.95, 4.0], [9.6, 10.2, 0.66, 1.1, 1.0], [12.8, 11.6, 0.60, 0.9, 3.2], [16.0, 13.2, 0.45, 1.05, 5.1]]
+## And those of somebody who spins with his arms out: widest at his hands.
+const ARM_BANDS := [[0.8, 5.2, 0.60, 1.0, 0.0], [3.4, 7.2, 0.66, 1.15, 2.1], [6.2, 10.4, 0.62, 0.95, 4.0], [8.0, 12.2, 0.72, 1.1, 1.0], [10.0, 11.6, 0.58, 1.0, 3.2], [13.2, 7.6, 0.45, 1.05, 5.1]]
+const CLEAN := Color(0.80, 0.92, 1.0)
 ## Lines of wind along a charge: [how far to the side, how long, how far back, how thick].
 const LINES := [[11.0, 20.0, 1.0, 0.45], [7.5, 27.0, 4.0, 0.60], [3.5, 17.0, 7.0, 0.38], [0.0, 25.0, 5.0, 0.50], [-3.0, 19.0, 6.0, 0.42], [-5.6, 28.0, 2.0, 0.55]]
 
@@ -31,6 +35,7 @@ var _heat := 0.0
 var _spin := 0.0
 var _rush := 0.0
 var _turn := 0.0
+var _arms := false
 var _way := Vector2.RIGHT
 var _dust_at := 0.0
 var _time := 0
@@ -58,7 +63,7 @@ func done() -> bool:
 
 ## Does this fighter need one of these now?
 static func wanted(f) -> bool:
-	return f.move.get("effect", "") == "steam" or f.special.fully_wound()
+	return f.move.get("effect", "") in ["steam", "tornado"] or f.special.fully_wound()
 
 
 ## 0 to 1: how much of a punch is in his arm, wound up now or put away.
@@ -108,7 +113,14 @@ func _move_on() -> void:
 	var spin := 0.0
 	var rush := 0.0
 	var feet := Vector2(f.x, f.y)
-	match f.move_id:
+	var tornado: bool = f.move.get("effect", "") == "tornado"
+	if tornado:
+		_arms = true
+		spin = 1.0 if n >= f.move.whirl.from_frame and n <= f.move.whirl.until_frame - 2 else 0.0
+		if spin > 0.0 and f.grounded and n % 4 == 0:
+			var side := 1.0 if n % 8 else -1.0
+			_puff(feet + Vector2(side * 5.0, 1.0), 2.8, 24, DUST, Vector2(side * 0.40, 0.08))
+	match "" if tornado else f.move_id:
 		"nspecial":
 			heat = share
 			if n % maxi(9 - int(6.0 * share), 3) == 0 and share > 0.1:
@@ -143,6 +155,7 @@ func _move_on() -> void:
 				_way = Vector2.DOWN
 				rush = 0.7
 		"uspecial":
+			_arms = false
 			spin = 1.0 if n >= 5 and n <= 31 else 0.0
 			if spin > 0.0 and f.grounded and n % 3 == 0:
 				var side := 1.0 if n % 2 else -1.0
@@ -282,7 +295,8 @@ func _draw_fist() -> void:
 func _draw_whirl() -> void:
 	var s: float = main.world_scale()
 	var at: Vector2 = main.draw_position(fighter)
-	for band in BANDS:
+	var wind := CLEAN if _arms else WIND
+	for band in ARM_BANDS if _arms else BANDS:
 		var steps := 30
 		var begin: float = band[4] - _turn * band[3]
 		var rows := []
@@ -294,7 +308,7 @@ func _draw_whirl() -> void:
 			var thick := 1.35 * pow(sin(PI * pow(u, 0.6)), 0.8)
 			var p: Vector3 = main.to_world(at.x + cos(a) * out, at.y + high) + Vector3(0, 0, sin(a) * out * s)
 			var alpha := 0.62 * _spin * pow(sin(PI * u), 0.7) * (0.62 + 0.38 * maxf(sin(a), 0.0))
-			rows.append([p + Vector3(0, thick * 0.5 * s, 0), p - Vector3(0, thick * 0.5 * s, 0), Color(WIND, alpha)])
+			rows.append([p + Vector3(0, thick * 0.5 * s, 0), p - Vector3(0, thick * 0.5 * s, 0), Color(wind, alpha)])
 		for i in steps:
 			_four(rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0], rows[i][2], rows[i + 1][2])
 

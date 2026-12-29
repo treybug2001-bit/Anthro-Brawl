@@ -15,6 +15,7 @@ const HERO := {
 		"talon": ["nspecial", 62, Vector3(-1.15, 0.0, 0.8), -52.0, "roar"],
 		"yuzu": ["fair", 8, Vector3(1.95, 1.62, 0.6), 208.0, "strike"],
 		"bruno": ["antic", 50, Vector3(-2.62, 0.0, 1.2), -55.0, "roar"],
+		"trotter": ["fsmash", 16, Vector3(-1.62, 1.86, 0.5), -36.0, "roar"],
 	},
 }
 const ICON := {

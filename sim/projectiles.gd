@@ -4,10 +4,10 @@ extends RefCounted
 
 const Combat := preload("res://sim/combat.gd")
 ## Things small enough to be swatted out of the air or sent back.
-const SMALL := ["needle", "bullet"]
+const SMALL := ["needle", "bullet", "pill"]
 
 var world
-## {id, kind, owner, move, x, y, px, py, vx, vy, age, life, box, stale, volley, hit}
+## {id, kind, owner, move, x, y, px, py, vx, vy, age, life, box, stale, volley, hit}, and those that fall also have {gravity, fall_cap, bounce, bounce_most}
 var list: Array = []
 var _made := 0
 
@@ -16,11 +16,19 @@ func _init(w) -> void:
 	world = w
 
 
+## The number the next one will get, for whoever wants to know what is in a hand before it is thrown.
+func next_id() -> int:
+	return _made + 1
+
+
 ## `from` is where its first frame starts to count, so it cannot appear behind someone standing close.
 func add(kind: String, owner, rule: Dictionary, from: Vector2, at: Vector2, speed: Vector2, volley: int) -> void:
 	_made += 1
 	list.append({"id": _made, "kind": kind, "owner": owner.index, "move": owner.move_id, "x": at.x, "y": at.y, "px": from.x, "py": from.y,
 		"vx": speed.x, "vy": speed.y, "age": 0, "life": int(rule.life_frames), "box": rule.box, "stale": owner.stale_now(), "volley": volley, "hit": []})
+	if rule.has("gravity"):
+		for key in ["gravity", "fall_cap", "bounce", "bounce_most"]:
+			list[-1][key] = rule[key]
 
 
 func step() -> void:
@@ -29,14 +37,44 @@ func step() -> void:
 		p.age += 1
 		p.px = p.x
 		p.py = p.y
+		if p.has("gravity"):
+			p.vy = maxf(p.vy - p.gravity, -p.fall_cap)
 		p.x += p.vx
 		p.y += p.vy
+		if p.has("bounce"):
+			_bounce(p)
 		if p.age >= p.life or world.is_out(p.x, p.y):
 			if p.kind in SMALL:
 				world.events.append({"type": p.kind + "_gone", "x": p.x, "y": p.y})
-		elif not p.kind in SMALL or not _sticks(p):
+		elif not p.kind in SMALL or p.has("bounce") or not _sticks(p):
 			left.append(p)
 	list = left
+
+
+## Hops along floors and platforms, a little lower every time, and comes back from walls and the underside of the stage.
+func _bounce(p: Dictionary) -> void:
+	var r: float = p.box.radius
+	for s in world.surfaces:
+		var from: float = p.py - r + s.dy
+		var to: float = p.y - r
+		if from >= s.y - 0.01 and to < s.y:
+			var x: float = lerpf(p.px, p.x, (from - s.y) / maxf(from - to, 0.001))
+			if x >= s.left and x <= s.right:
+				p.x = x
+				p.y = s.y + r
+				p.vy = minf(absf(p.vy) * p.bounce, p.bounce_most)
+				world.events.append({"type": p.kind + "_bounce", "x": p.x, "y": s.y})
+				return
+	for s in world.solids:
+		if p.x + r > s.left and p.x - r < s.right and p.y - r < s.top - 0.01 and p.y + r > s.bottom:
+			if p.px + r <= s.left or p.px - r >= s.right:
+				p.vx = -p.vx
+				p.x = s.left - r if p.px < s.left else s.right + r
+			else:
+				p.vy = -absf(p.vy)
+				p.y = s.bottom - r
+			world.events.append({"type": p.kind + "_bounce", "x": p.x, "y": p.y})
+			return
 
 
 ## Needles and bullets stop in the first floor, platform or wall they meet.
@@ -69,12 +107,13 @@ func _reflect() -> void:
 			var r: Dictionary = q.move.get("reflect", {})
 			if not world.can_hurt(p.owner, q.index) or r.is_empty() or q.state_frame < r.from_frame or q.state_frame > r.until_frame:
 				continue
-			var middle := Vector2(q.x, q.y + r.height)
+			var middle := Vector2(q.x + r.get("ahead", 0.0) * q.facing, q.y + r.height)
 			if not _touches(p, middle, middle, r.radius):
 				continue
 			p.owner = q.index
 			p.vx *= -r.speed_mult
-			p.vy *= -r.speed_mult
+			# What bounces goes back in a new arc.
+			p.vy = absf(p.vy) if p.has("bounce") else p.vy * -r.speed_mult
 			p.px = p.x
 			p.py = p.y
 			p.age = 0

@@ -5,7 +5,7 @@ extends "res://tests/combat_base.gd"
 const FighterView := preload("res://view/fighter_view.gd")
 const Face := preload("res://view/face.gd")
 const Wear := preload("res://view/skin.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const G := Pad.GRAB
 const FACE_BONES := ["jaw", "lid_up.L", "lid_up.R", "lid_low.L", "lid_low.R", "brow.L", "brow.R"]
 const HURTS := ["wince", "pain", "dread"]
@@ -74,7 +74,8 @@ func test_everyone_has_a_face() -> void:
 		check("%s has every bone his face needs" % id, wanted.all(func(b): return s.find_bone(b) >= 0), wanted.filter(func(b): return s.find_bone(b) < 0))
 		for i in 30:
 			show_frame()
-		check("...stands there with his eyes open and his mouth shut", turned(_views[0], "lid_up.L") > 15.0 and mouth(_views[0]) < 1.0, [turned(_views[0], "lid_up.L"), mouth(_views[0])])
+		# Dr. Trotter never quite stops smiling.
+		check("...stands there with his eyes open and his mouth shut", turned(_views[0], "lid_up.L") > 15.0 and mouth(_views[0]) < (5.0 if id == "trotter" else 1.0), [turned(_views[0], "lid_up.L"), mouth(_views[0])])
 
 
 func test_mouths_move_with_words() -> void:

@@ -16,6 +16,13 @@ def both_sides(**kw):
     return {k + s: x for k, x in kw.items() for s in (".L", ".R")}
 
 
+def turned(n, first, last, degrees):
+    """How far a swing has come round by frame n: slowly at first, and at full speed when it lets go."""
+    u = max(0.0, min(1.0, (n - first) / (last - first)))
+    slow = 0.30
+    return degrees * (u * u / (2 * slow) if u < slow else u - slow / 2) / (1 - slow / 2)
+
+
 def gait(u, stride, lift, duty, heel=-14, push=48):
     """Foot path for one leg. u is its place in the cycle, 0 at touchdown."""
     u %= 1.0
@@ -81,6 +88,15 @@ STYLE = {
         "run_arm": 0.70, "run_frames": 24, "stride": 0.86, "run_lift": 0.32, "walk_frames": 46,
         "sword": False, "flip": "front", "wing": (0, 0, 0),
     },
+    "Trotter": {
+        # Light on his big feet: knees soft, both fists up in front of the coat, and a small bounce in all of it. He looks half toward whoever is watching.
+        "idle": {"hip": (-0.02, 0, -0.17), "hips": (6, -36, 0), "spine": (6, -4, 0), "head": (2, -16, 0), "neck_limit": 1,
+                 "hand.L": (0.74, 0.47, -0.20), "pole.L": (-0.4, 1.0, -0.25), "thumb.L": (-0.2, 0, 1), "hand.R": (0.56, 0.42, -0.30), "pole.R": (-0.6, 0.9, -0.4), "thumb.R": (-0.2, 0, 1),
+                 "foot.L": (0.46, 0.18, 0), "turn.L": 8, "foot.R": (-0.44, 0.24, 0), "turn.R": 30, "knee.L": (1, 0.35, 0), "knee.R": (1, 0.6, 0), "fist.L": 1, "fist.R": 1},
+        "bob": 0.050, "idle_frames": 128, "bobs": 2, "sway": 0.040, "wind": 3.0, "lean": 30, "walk_lean": 2,
+        "run_arm": 0.80, "run_frames": 16, "stride": 1.00, "run_lift": 0.52, "walk_frames": 28,
+        "sword": False, "flip": "front", "wing": (0, 0, 0),
+    },
 }
 
 
@@ -97,6 +113,7 @@ def written(name, m):
     ninja = name == "Yuzu"
     pilot = name == "Flak"
     bull = name == "Bruno"
+    doc = name == "Trotter"
     idle0 = st["idle"]
     base0 = st.get("base", idle0)
     W = st["wing"]
@@ -135,6 +152,9 @@ def written(name, m):
             x, y = idle0["hand.L"], idle0["hand.R"]
             p["hand.L"] = (x[0] + 0.05 * math.cos(TAU * t), x[1] + 0.02 * c, x[2] + 0.09 * w)
             p["hand.R"] = (y[0] - 0.05 * math.cos(TAU * t), y[1] + 0.02 * c, y[2] - 0.09 * w)
+        if doc:
+            # Up on his toes with every bounce, one heel and then the other.
+            p["toe.L"], p["toe.R"] = 7 * max(0.0, b) * (1 + w) / 2, 5 + 9 * max(0.0, b) * (1 - w) / 2
         p["tail"] = (idle0.get("tail", (0, 0, 0))[0] + 4 * c, 16 * math.sin(TAU * t * 4), 0)
         return p
 
@@ -173,6 +193,11 @@ def written(name, m):
             p.update({"hip": (0.0, 0.05 * math.sin(TAU * t + 0.6), -0.12 + 0.035 * math.cos(2 * TAU * t + 0.8)), "hips": (6, -14 * sw, 5 * math.sin(TAU * t + 0.6)), "spine": (12, 26 * sw, -7 * math.sin(TAU * t + 0.6)), "head": (4, 0, 0), "neck_limit": 1,
                       "foot.L": (fl[0], 0.16, fl[2]), "foot.R": (fr[0], 0.16, fr[2]), "tail": (4, 18 * sw, 0),
                       "hand.L": (0.16 - 0.44 * sw, 0.52, -0.62), "hand.R": (0.16 + 0.44 * sw, 0.52, -0.62), "pole.L": (-0.7, 0.8, 0.0), "pole.R": (-0.7, 0.8, 0.0)})
+        if doc:
+            # On his rounds: belly first, arms swinging, a spring in both knees.
+            p.update({"hip": (0.02, 0.03 * math.sin(TAU * t + 0.6), -0.09 + 0.060 * math.cos(2 * TAU * t + 0.8)), "hips": (-3, -12 - 10 * sw, 4 * math.sin(TAU * t + 0.6)), "spine": (-2, 18 * sw, -5 * math.sin(TAU * t + 0.6)), "head": (2, -12, 3 * math.sin(TAU * t)), "neck_limit": 1,
+                      "foot.L": (fl[0] * 1.15, 0.10, fl[2] * 1.3), "foot.R": (fr[0] * 1.15, 0.10, fr[2] * 1.3), "fist.L": 1, "fist.R": 1,
+                      "hand.L": (0.22 - 0.58 * sw, 0.50, -0.60 + 0.12 * abs(sw)), "hand.R": (0.22 + 0.58 * sw, 0.50, -0.60 + 0.12 * abs(sw)), "pole.L": (-0.8, 0.7, 0.0), "pole.R": (-0.8, 0.7, 0.0)})
         return p
 
     # How a running swordsman carries his arms, aimed in the world.
@@ -229,6 +254,11 @@ def written(name, m):
             p.update({"hip": (-0.14, 0, -0.20 + 0.075 * math.cos(2 * TAU * (t - 0.40))), "hips": (36, -13 * sw, 0), "spine": (30, 26 * sw, 0), "head": (30, 0, 0), "neck_limit": 1,
                       "foot.L": (fl[0] - 0.10, 0.04, fl[2]), "foot.R": (fr[0] - 0.10, 0.04, fr[2]), "tail": (-34, 10 * sw, 0),
                       "hand.L": (0.14 - 0.62 * sw, 0.40, -0.40 - 0.20 * sw), "hand.R": (0.14 + 0.62 * sw, 0.40, -0.40 + 0.20 * sw), "pole.L": (-0.8, 0.7, 0.1), "pole.R": (-0.8, 0.7, 0.1), "fist.L": 1, "fist.R": 1})
+        if doc:
+            # An emergency. Short legs whirling, elbows bent, and the fists going up past his ears.
+            p.update({"hip": (0.0, 0, -0.10 + 0.085 * math.cos(2 * TAU * (t - 0.40))), "hips": (20, -8 - 16 * sw, 0), "spine": (12, 30 * sw, 0), "head": (6, -8, 4 * sw), "neck_limit": 1,
+                      "foot.L": (fl[0] - 0.08, 0.02, fl[2]), "foot.R": (fr[0] - 0.08, 0.02, fr[2]), "fist.L": 1, "fist.R": 1,
+                      "hand.L": (0.24 - 0.62 * sw, 0.46, -0.26 - 0.34 * sw), "hand.R": (0.24 + 0.62 * sw, 0.46, -0.26 + 0.34 * sw), "pole.L": (-0.8, 0.7, -0.3), "pole.R": (-0.8, 0.7, -0.3)})
         return p
 
     lunge = mod({"hip": (0.16, 0, -0.26), "hips": (st["lean"] * 0.8, -20, 0), "spine": (st["lean"] * 0.7, 24, 0), "head": (4, 0, 0),
@@ -247,6 +277,9 @@ def written(name, m):
         # Bursts out of the stance behind the open hand, the fist still held back.
         lunge.update({"hip": (0.16, 0, -0.30), "hips": (30, -34, 0), "spine": (18, -24, 0), "neck_limit": 1, "aim.L": 1, "aim.R": 1, "hand.L": (1.0, -0.04, 0.06), "arm.L": 1.22, "hand.R": (-0.30, 0.40, -0.22),
                       "foot.L": (0.92, 0.02, 0.12), "foot.R": (-1.10, 0.04, 0.10), "leg.R": 1.10, "pole.L": (-0.2, 0.3, -1), "pole.R": (-0.9, 0.5, -0.2), "point.L": (0.80, 0, 0.60), "thumb.L": (-0.6, -0.5, 0.5), "thumb.R": (0, -0.3, 1)})
+    if doc:
+        lunge.update({"hip": (0.14, 0, -0.22), "hips": (26, -18, 0), "spine": (14, 20, 0), "head": (4, -6, 0), "neck_limit": 1, "foot.L": (0.86, 0.06, 0.14), "foot.R": (-0.94, 0.06, 0.12),
+                      "hand.L": (-0.52, 0.56, -0.44), "hand.R": (0.80, 0.40, 0.06), "fist.L": 1, "fist.R": 1})
     push = mod(lunge, hip=(0.02, 0, -0.32), foot_L=(0.30, 0.05, 0.0), foot_R=(-0.70, 0.05, 0.02), toe_R=38, toe_L=0)
     dash = flow((0, push), (0.20, lunge), (0.55, mod(lunge, hip=(0.16, 0, -0.20), foot_L=(0.34, 0.0, 0.0), toe_L=0, foot_R=(-0.62, 0, 0.44), toe_R=58)),
                 (1, run(0.10)))
@@ -259,6 +292,9 @@ def written(name, m):
         brake = mod(idle0, hip=(-0.42, 0, -0.46), hips=(-16, -46, 0), spine=(-2, -8, 0), foot_L=(0.76, 0.10, 0.0), foot_R=(-0.42, 0.20, 0), toe_L=-16, hand_L=(0.92, 0.02, 0.16), hand_R=(0.10, 0.42, -0.10), tail=(24, 0, 0))
     if sword:
         brake["hand.R"] = (-0.62, 0.55, 0.02)
+    if doc:
+        # Heels in, toes up, and both arms going round to stay on them.
+        brake.update({"neck_limit": 1, "hips": (-20, -30, 0), "spine": (6, 14, 0), "head": (4, -10, 0), "foot.L": (0.66, 0.16, 0.0), "foot.R": (0.10, 0.22, 0), "toe.L": -22, "toe.R": -10, "hand.L": (0.62, 0.70, 0.10), "hand.R": (-0.30, 0.90, 0.10), "fist.L": 0, "fist.R": 0})
     skid = flow((0, mod(brake, hip=(-0.10, 0, -0.18))), (0.25, brake), (0.7, mod(brake, hip=(-0.18, 0, -0.22))), (1, idle0))
     skid_turn = flow((0, mod(brake, hip=(-0.12, 0, -0.2))), (0.35, brake), (0.6, mod(push, hips=(18, 0, 0))), (1, lunge))
     turn = flow((0, idle0), (0.5, mod(idle0, hip=(0, 0, -0.14), foot_L=(0.05, 0.12, 0.05), foot_R=(-0.05, 0.12, 0))), (1, idle0))
@@ -282,6 +318,11 @@ def written(name, m):
                     "hand.L": (0.56, 0.04, -0.72), "aim.L": 1, "arm.L": 1.02, "pole.L": (-0.5, 0.9, 0.0), "fist.L": 1, "hand.R": (0.42, 0.50, -0.34), "aim.R": 1, "pole.R": (-0.5, 0.9, 0.1), "tail": (10, 0, 0)})
         low0 = {k: x for k, x in low.items() if k[:4] not in ("aim.", "arm.", "fist")}
         low0.update({"hand.L": (0.55, 0.40, -0.55), "hand.R": (0.42, 0.55, -0.55)})
+    if doc:
+        # Ducks right down behind his fists, all head and shoes.
+        low.update({"hip": (-0.10, 0, -0.62), "hips": (18, -32, 0), "spine": (22, 0, 0), "head": (4, -12, 0), "neck_limit": 1, "foot.L": (0.34, 0.26, 0), "foot.R": (-0.30, 0.30, 0.04), "toe.R": 18, "knee.L": (1, 0.7, 0), "knee.R": (1, 0.45, 0), "turn.L": 16, "turn.R": 30,
+                    "hand.L": (0.80, 0.26, -0.30), "hand.R": (0.62, 0.46, -0.36), "pole.L": (-0.5, 0.9, 0.0), "pole.R": (-0.5, 0.9, 0.0), "fist.L": 1, "fist.R": 1})
+        low0 = {k: x for k, x in low.items() if k[:4] not in ("fist", "turn")}
     if ninja:
         # One palm on the floor in front, the claws spread out behind.
         low.update({"hip": (-0.10, 0, -0.56), "hips": (30, -34, 0), "spine": (22, 0, 0), "head": (0, 0, 0), "neck_limit": 1, "foot.L": (0.42, 0.22, 0), "foot.R": (-0.46, 0.22, 0.06), "toe.R": 30,
@@ -301,6 +342,8 @@ def written(name, m):
         coil["hand.R"] = (0.60, 0.40, -0.02)
     if ninja:
         coil.update({"hips": (26, -20, 0), "pole.L": (-0.7, 0.6, 0.0), "pole.R": (-0.7, 0.6, 0.0)})
+    if doc:
+        coil.update({"hip": (-0.06, 0, -0.50), "hand.L": (-0.56, 0.66, -0.44), "hand.R": (-0.56, 0.66, -0.44), "foot.L": (0.18, 0.20, 0), "foot.R": (-0.20, 0.22, 0), "fist.L": 1, "fist.R": 1})
     jumpsquat = flow((0, mod(idle0, hip=(0, 0, -0.2))), (1, coil))
     land = flow((0, mod(coil, hip=(0, 0, -0.30), hand_L=(0.2, 0.75, -0.20), hand_R=(0.2, 0.75, -0.20))), (0.35, mod(coil, hip=(0, 0, -0.44), hand_L=(0.3, 0.6, -0.55), hand_R=(0.5, 0.5, 0.0) if sword else (0.3, 0.6, -0.55))), (1, mod(idle0, hip=(0, 0, -0.14))))
     # Heavy landing out of an aerial. Stretched to the landing lag, so an L-cancel looks quicker.
@@ -325,6 +368,10 @@ def written(name, m):
     if ninja:
         rise.update({"hips": (12, -20, 0), "neck_limit": 1, "hand.L": (0.52, 0.42, 0.66), "hand.R": (-0.66, 0.40, -0.56), "foot.L": (0.30, 0.02, 0.66)})
         float_.update({"hips": (10, -30, 0), "neck_limit": 1, "hand.L": (0.62, 0.36, 0.20), "hand.R": (-0.62, 0.55, 0.16), "foot.L": (0.34, 0.06, 0.54), "foot.R": (-0.26, 0.10, 0.26)})
+    if doc:
+        # One fist straight up beside his ear and a knee after it.
+        rise.update({"neck_limit": 1, "hips": (2, -30, 0), "spine": (-6, -8, 0), "head": (-6, -10, 0), "hand.R": (0.36, 0.72, 0.98), "arm.R": 1.25, "pole.R": (-0.2, 1, 0), "hand.L": (-0.30, 0.66, -0.62), "foot.L": (0.44, 0.10, 0.74), "foot.R": (-0.34, 0.14, 0.04), "toe.L": 14, "toe.R": 62, "fist.L": 1, "fist.R": 1})
+        float_.update({"neck_limit": 1, "hips": (6, -30, 0), "spine": (8, 0, 0), "head": (6, -10, 0), "hand.L": (0.62, 0.72, 0.04), "hand.R": (0.02, 0.98, 0.06), "foot.L": (0.40, 0.18, 0.46), "foot.R": (-0.32, 0.22, 0.26), "toe.L": 18, "toe.R": 44, "fist.L": 1, "fist.R": 1})
     jump = flow((0, mod(rise, foot_L=(0, 0.04, 0.05), toe_L=60)), (0.25, rise), (1, float_))
 
     def fall(t):
@@ -336,6 +383,8 @@ def written(name, m):
             return mod(float_, **turn, hand_L=(0.62, 0.36 + 0.04 * b, 0.24 + 0.10 * b), hand_R=(-0.62, 0.55, 0.20 + 0.12 * c), foot_L=(0.34 + 0.03 * c, 0.06, 0.52 + 0.05 * b), foot_R=(-0.26 - 0.04 * c, 0.10, 0.26 - 0.06 * b))
         if bull:
             return mod(float_, **turn, hand_L=(0.42 + 0.06 * c, 0.74 + 0.03 * b, 0.12 + 0.15 * b), hand_R=(-0.12 - 0.06 * c, 0.90, 0.08 - 0.15 * b), foot_L=(0.28 + 0.06 * c, 0.12, 0.40 + 0.06 * b), foot_R=(-0.26 - 0.06 * c, 0.14, 0.24 - 0.06 * b))
+        if doc:
+            return mod(float_, **turn, hand_L=(0.62 + 0.05 * c, 0.74 + 0.03 * b, 0.10 + 0.16 * b), hand_R=(0.02 - 0.05 * c, 0.98, 0.10 - 0.16 * b), foot_L=(0.40 + 0.08 * c, 0.18, 0.44 + 0.07 * b), foot_R=(-0.32 - 0.08 * c, 0.22, 0.26 - 0.07 * b))
         if sword:
             # An agent falls with composure, and keeps his feet together.
             return mod(float_, hand_L=(0.46, 0.66 + 0.03 * b, 0.14 + 0.14 * b), hand_R=(-0.24, 0.84, 0.10 + 0.10 * b), foot_L=(0.24, 0.06, 0.34 + 0.03 * b), foot_R=(-0.28, 0.08, 0.20 - 0.03 * b))
@@ -351,6 +400,9 @@ def written(name, m):
     tuck = {"hip": (0, 0, 0.08), "spine": (46, 0, 0), "head": (24, 0, 0), "head_follows": True, "feet_follow": True,
             "foot.L": (0.42, 0.04, 0.62), "foot.R": (0.34, 0.06, 0.52), "toe.L": 20, "toe.R": 24,
             "hand.L": (0.66, 0.05, -0.34), "hand.R": (0.62, 0.05, -0.40), "tail": (20, 0, 0)}
+    if doc:
+        # There is no getting round that head: he pulls his knees up to it.
+        tuck.update({"spine": (30, 0, 0), "head": (14, 0, 0), "foot.L": (0.62, 0.22, 0.86), "foot.R": (0.50, 0.24, 0.78), "knee.L": (1, 0.6, 0), "knee.R": (1, 0.6, 0), "hand.L": (0.72, 0.44, -0.44), "hand.R": (0.70, 0.46, -0.48), "fist.L": 1, "fist.R": 1})
 
     def air_jump(t):
         if st["flip"] == "front":
@@ -374,6 +426,8 @@ def written(name, m):
     guard = {"hip": (0, 0, 0.0), "hips": (8, -46, 0), "spine": (18, -10, 0), "head": (8, -10, 0),
              "hand.L": (0.56, -0.16, 0.10), "hand.R": (0.62, -0.10, -0.06), "foot.L": (0.18, 0.02, 0.44), "foot.R": (-0.16, 0.04, 0.24),
              "toe.L": 30, "toe.R": 50, "tail": (0, 0, 0), "wing": (0, 0, 2)}
+    if doc:
+        guard.update({"neck_limit": 1, "hand.L": (0.86, 0.10, 0.02), "hand.R": (0.80, 0.16, -0.18), "foot.L": (0.36, 0.14, 0.56), "foot.R": (-0.10, 0.18, 0.40), "fist.L": 1, "fist.R": 1})
     air_dodge = flow((0, tween(float_, guard, 0.6)), (0.12, guard), (0.7, mod(guard, hips=(6, -52, 0))), (1, float_))
 
     def helpless(t):
@@ -408,6 +462,10 @@ def written(name, m):
             # A high guard: both forearms up in front of the beak, elbows tucked in.
             p.update({"hand.L": (0.86, -0.30, 0.44), "hand.R": (0.86, -0.22, 0.26), "aim.L": 1, "aim.R": 1, "arm.L": 1.18, "arm.R": 1.18, "pole.L": (0.3, 0.3, -1), "pole.R": (0.3, 0.3, -1),
                       "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "head": (4, 0, 0)})
+        if doc:
+            # Behind both forearms, chin down, one eye still on them.
+            p.update({"neck_limit": 1, "hip": (-0.06, 0, -0.30 + 0.014 * b), "hips": (8, -34, 0), "spine": (10 - 2.5 * b, 8, 0), "head": (8, 0, 0), "hand.L": (0.94, -0.10, 0.16), "hand.R": (0.92, -0.02, -0.06), "aim.L": 1, "aim.R": 1, "arm.L": 1.30, "arm.R": 1.30,
+                      "pole.L": (0.4, 0.6, -1), "pole.R": (0.4, 0.6, -1), "thumb.L": (-1, 0, 0.3), "thumb.R": (-1, 0, 0.3), "fist.L": 1, "fist.R": 1, "foot.L": (0.40, 0.22, 0), "foot.R": (-0.42, 0.26, 0)})
         if ninja:
             # The bare hand high, the claws held apart from it below.
             p.update({"hand.L": (0.74, 0.02, 0.12), "hand.R": (0.66, 0.16, -0.32)})
@@ -429,6 +487,9 @@ def written(name, m):
             "foot.L": (-0.06, 0.02, 0.10), "foot.R": (-0.20, 0.03, 0.04), "toe.L": 44, "toe.R": 52, "wing": (0, 0, 4 if big else 0)}
     if bull:
         grab.update({"fist.L": 1, "fist.R": 1, "hand.L": (0.70, -0.06, 0.74), "hand.R": (0.70, -0.06, 0.74)})
+    if doc:
+        # His arms have to go round his cheeks to get up there.
+        grab.update({"fist.L": 1, "fist.R": 1, "hand.L": (0.92, 0.30, 0.86), "hand.R": (0.92, 0.30, 0.86), "arm.L": 1.35, "arm.R": 1.35, "head": (-6, 0, 0), "foot.L": (0.02, 0.10, 0.12), "foot.R": (-0.20, 0.12, 0.04)})
     if sword:
         grab.update({"hand.R": (-0.62, 0.40, -0.62), "pole.R": (-0.5, 0.8, 0.3)})
 
@@ -557,12 +618,14 @@ def written(name, m):
     wall_tech = flow((0, wall), (0.6, mod(wall, hip=(0.34, 0, -0.03), spine=(30, 10, 0))), (1, float_))
     # Both palms and a bent head against the ceiling.
     # Hats and ears reach higher than the body the game stops at the ceiling.
-    duck = {"Flak": -0.36, "Halvard": -0.52, "Talon": -0.62, "Yuzu": -0.50, "Bruno": -0.86}[name]
+    duck = {"Flak": -0.36, "Halvard": -0.52, "Talon": -0.62, "Yuzu": -0.50, "Bruno": -0.86, "Trotter": -0.60}[name]
     under_roof = {"hip": (0, 0, duck), "hips": (14, 0, 0), "spine": (22, 0, 0), "head": (6, 0, 0), "hand.L": (0.22, 0.44, 0.92), "hand.R": (-0.10, 0.50, 0.92), "wrist.L": (-60, 0, 0),
                   "wrist.R": (-60, 0, 0), "foot.L": (0.34, 0.08, 0.62), "foot.R": (0.10, 0.10, 0.46), "toe.L": 20, "toe.R": 40, "tail": (0, 0, 0), "wing": (0, 0, 14 if big else 0)}
     if bull:
         # His head is too wide for hands beside it.
         under_roof.update({"hand.L": (0.46, 0.66, 0.70), "hand.R": (-0.30, 0.86, 0.62)})
+    if doc:
+        under_roof.update({"neck_limit": 1, "hand.L": (0.40, 0.90, 0.80), "hand.R": (-0.20, 0.96, 0.76), "arm.L": 1.3, "arm.R": 1.3})
     ceiling_tech = flow((0, under_roof), (0.65, mod(under_roof, hip=(0, 0, duck - 0.05), spine=(28, 0, 0))), (0.85, mod(under_roof, hip=(0, 0, duck * 0.45), spine=(16, 0, 0), hand_L=(0.40, 0.80, 0.40), hand_R=(-0.20, 0.88, 0.36), wrist_L=(-20, 0, 0), wrist_R=(-20, 0, 0))), (1, float_))
     clank = flow((0, mod(brake, hand_R=(-0.20, 0.60, 0.40), hand_L=(-0.10, 0.70, 0.30), spine=(-14, 10, 0))), (0.3, brake), (1, idle0))
     out.update({
@@ -667,7 +730,25 @@ def written(name, m):
         falling = mod(aloft_, hips=(-88, 0, 0), hand_L=(0.30 + 0.30 * b, 0.90, 0.10 + 0.15 * c), hand_R=(0.20 - 0.30 * b, 0.92, 0.05 + 0.15 * c), foot_L=(0.30 + 0.20 * b, 0.12, 0.20 + 0.08 * c), foot_R=(-0.05 - 0.20 * b, 0.12, 0.10 + 0.08 * c))
         flat = mod(limp, hips=(-90, 0, 0), spine=(4, 0, 0))
         return falling if n < 32 else tween(flat, mod(limp, hips=(-88, 0, 0), spine=(34, 0, 0), foot_L=(0.60, 0.10, 0.40), foot_R=(0.46, 0.12, 0.32)), n - 32)
+
+    # Swung round by the collar at the end of somebody's arm, flat out in the air: once and thrown ahead, or three times and a half and thrown behind.
+    # They turn with whoever has them, frame for frame: turned() is what the thrower's hips do, too.
+    def swung(total, first, last, degrees):
+        def f(t):
+            n = t * total
+            out_ = ease(max(0.0, min(1.0, (n - first) / (6 + 4 * (degrees > 400)))))
+            b, c = math.sin(TAU * n / 11), math.cos(TAU * n / 11)
+            flying = mod(limp, neck_limit=1, hips=(64, 0, 0), spine=(-16 + 4 * b, 0, 0), head=(-8 + 6 * c, 0, 6 * b), hand_L=(0.30 + 0.24 * b, 0.86, 0.20 + 0.20 * c), hand_R=(0.20 - 0.24 * b, 0.90, 0.30 - 0.20 * c),
+                         foot_L=(0.08 + 0.20 * b, 0.16, 0.06 + 0.06 * c), foot_R=(-0.06 - 0.20 * b, 0.18, 0.06 - 0.06 * c))
+            if sword:
+                flying.update({"swing": out_, "swing_at": 60, "swing_roll": 90})
+            p = tween(held(0), flying, out_)
+            h = p["hips"]
+            p["hips"] = (h[0], h[1] * (1 - out_) + turned(n, first, last, degrees), h[2])
+            return p
+        return (total, f, 1)
     out.update({
+        "swung_f": swung(20, 4, 20, 360), "swung_b": swung(42, 5, 42, 1260),
         "bombed": (33, bombed, 1),
         "lifted": (16, lifted, 1), "carried": (52, carried), "whirled": (24, whirled, 1),
         "thrown_cf": (11, flow((0, up_there), (5 / 11, mod(up_there, hips=(-100, 0, 0), spine=(10, 0, 0))), (1, mod(limp, hips=(-66, 0, 0), spine=(-22, 0, 0)))), 1),
@@ -696,6 +777,9 @@ def written(name, m):
     if name == "Yuzu":
         import anims_yuzu
         out.update(anims_yuzu.attacks(SimpleNamespace(**{k: x for k, x in locals().items() if k != "out"})))
+    if doc:
+        import anims_trotter
+        out.update(anims_trotter.attacks(SimpleNamespace(**{k: x for k, x in locals().items() if k != "out"})))
     if bull:
         import anims_bruno
         out.update(anims_bruno.attacks(SimpleNamespace(**{k: x for k, x in locals().items() if k != "out"})))

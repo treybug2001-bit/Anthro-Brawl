@@ -26,6 +26,8 @@ var _skeleton: Skeleton3D
 var _eye: ShaderMaterial
 var _bones := {}
 var _rest := {}
+## From the resting model into the bone that each of them hangs on.
+var _on := {}
 var _head: Transform3D
 var _age := 0
 var _blink_at := 90
@@ -63,11 +65,19 @@ func _init(skeleton: Skeleton3D, id: String, eye: ShaderMaterial, offset := 0) -
 	_blink_at = 60 + offset * 37
 	var head := skeleton.find_bone("head")
 	_head = skeleton.get_bone_global_rest(head)
-	for bone in skeleton.get_bone_children(head):
-		var bone_name := skeleton.get_bone_name(bone)
-		_bones[bone_name] = bone
-		_rest[bone_name] = skeleton.get_bone_global_rest(bone)
+	_know(head)
 	put_on("calm")
+
+
+## Remembers the bones on the head, and those in the sockets of tall eyes.
+func _know(parent: int) -> void:
+	for bone in _skeleton.get_bone_children(parent):
+		var bone_name := _skeleton.get_bone_name(bone)
+		_bones[bone_name] = bone
+		_rest[bone_name] = _skeleton.get_bone_global_rest(bone)
+		_on[bone_name] = _skeleton.get_bone_global_rest(parent).affine_inverse()
+		if bone_name.begins_with("socket."):
+			_know(bone)
 
 
 ## Is there such a mood?
@@ -234,6 +244,7 @@ func _apply(may_blink := false) -> void:
 		# His left is toward -Z.
 		var k := 1.0 if side == "L" else -1.0
 		var slant := deg_to_rad(now.slant) * k
+		_stretch("socket." + side)
 		_lid("lid_up." + side, open, slant)
 		_lid("lid_low." + side, -low, slant * 0.35)
 		var step: float = _own.get("brow_step", 0.02)
@@ -266,6 +277,17 @@ func _slip() -> void:
 		_move(bone_name, by, Basis(Vector3.BACK, deg_to_rad(float(s.get("pitch", 0.0)) * much)) * Basis(Vector3.RIGHT, deg_to_rad(float(s.get("roll", 0.0)) * much)))
 
 
+## Tall eyes are round ones in a socket that is drawn out upward, lids and all.
+func _stretch(bone_name: String) -> void:
+	if not _bones.has(bone_name):
+		return
+	var rest: Transform3D = _on[bone_name] * _rest[bone_name]
+	var axes: Basis = _rest[bone_name].basis
+	var size := Vector3.ONE
+	size[0 if absf(axes.x.y) > absf(axes.z.y) else 2] = _own.get("eye_tall", 1.0)
+	_skeleton.set_bone_pose(_bones[bone_name], Transform3D(rest.basis * Basis.from_scale(size), rest.origin))
+
+
 ## An eyelid slides over the ball by turning about its middle.
 func _lid(bone_name: String, up: float, slant: float) -> void:
 	if not _bones.has(bone_name):
@@ -281,7 +303,7 @@ func _move(bone_name: String, by: Vector3, turn: Basis) -> void:
 		return
 	var rest: Transform3D = _rest[bone_name]
 	var to := Transform3D(turn * rest.basis, rest.origin + by)
-	_skeleton.set_bone_pose(_bones[bone_name], _head.affine_inverse() * to)
+	_skeleton.set_bone_pose(_bones[bone_name], _on[bone_name] * to)
 
 
 ## Turns a direction in the world into one seen from the resting head. head is where the head bone is now.

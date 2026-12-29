@@ -1,6 +1,6 @@
 # Anthro Brawl
 
-A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Five characters, three stages, real matches
+A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters, three stages, real matches
 for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, nine short lessons for
 beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
@@ -11,8 +11,9 @@ beginners, a training mode with a dummy and every number on screen, a replay of 
 | Marshal Talon | Heavy rushdown | Eagle, high ranking officer |
 | Yuzu | Light, quick combo fighter, after Sheik in Melee | Capybara ninja |
 | Bruno | Heavy grappler, a mix of Bowser and Donkey Kong | Bull, masked champion of the ring |
+| Dr. Trotter | Slow, hard-hitting punisher, after Dr. Mario | Pig, family doctor |
 
-All five have full movesets and their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
+All six have full movesets and their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
 
 ## Play
 
@@ -163,6 +164,7 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | Marshal Talon | A military man who always follows his orders | "Nobody ordered a retreat!" |
 | Yuzu | A ninja determined to win, no matter what | "Again! Until I win!" |
 | Bruno | A huge brute, dumb as a rock, and only cares about his muscles | "Thank you, biceps!" |
+| Dr. Trotter | A cheerful family doctor who treats every fight like an appointment | "Take two and call me in the morning!" |
 
 Everybody has 34 to 40 lines, shouts and groans: when he is picked, before a match, after a knockout, when he comes back, when he wins, for his
 special moves, and for blows he deals and takes. His mouth moves with them.
@@ -242,11 +244,13 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_talon_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_yuzu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_bruno_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_trotter_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flak_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_halvard_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_talon_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_bruno_specials_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_trotter_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flow_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_pose_tests.gd
@@ -298,7 +302,7 @@ Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep 
 
     Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
 
-Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu` or `bruno`), or a stage (`airstrip`, `springs` or `rooftop`):
+Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), or a stage (`airstrip`, `springs` or `rooftop`):
 
     blender -b --factory-startup --python export.py -- flak
     blender -b --factory-startup --python stage.py -- springs
@@ -317,7 +321,7 @@ After changing only animations in `anims.py` or an `anims_<character>.py`, this 
 This overwrites the `.glb`, the two `.png` files and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
 Set `FIGHTER_OUT` to another folder to try something without touching the game.
 
-How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py`, `yuzu.py` and `bruno.py` make the shapes and say what each part is made of.
+How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py`, `yuzu.py`, `bruno.py` and `trotter.py` make the shapes and say what each part is made of.
 `grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
 model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
 In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
@@ -365,7 +369,7 @@ fists cannot come off: `tool_on` is where it is held on a circle round his chest
 In `view/swing_trail.gd` the streaks behind the three hang on the model itself, so the hammer's goes round behind him.
 
 `head` in a pose is an angle in the world, not against the chest: `(0, 0, 0)` looks straight at the target however the body turns.
-With `neck_limit` 1, as in all attacks of Halvard, Talon, Yuzu and Bruno, the head gets as close to that as a neck can (`NECK` in `rig.py`: 72 degrees to
+With `neck_limit` 1, as in all attacks of everybody but Flak, the head gets as close to that as a neck can (`NECK` in `rig.py`: 72 degrees to
 a side, 58 up, 46 down, 26 tipped).
 
 A hitbox with `"grab": true` catches instead of hitting. `throw` in a move says when the victim is let go, with what
@@ -392,6 +396,11 @@ Bruno's use `plunge` (a leap with somebody in his hands, which both steer, until
 `"keeps"` in `wind` (shield puts a blow away for later), `air_angle`, `land_move` and `"quake"` in a `rush` (a dive that ends in another move and shakes the
 floor) and `"only_in_air"` in a `leap`. `draw` in a hitbox hauls whoever it hits to a spot next to him, so that the next hit of the move meets them too.
 `view/steam.gd` draws the steam from his nose, the dust and the cracks.
+Dr. Trotter's use `shots` with `gravity`, `bounce` and `life_frames` (a capsule that hops along), `mash` (each press lifts him, `most` times and only once
+before he lands), `"turns": true` in a hitbox (whoever it hits looks the other way) and `armor` with `holds_damage` (by the strength of the hit, however far it
+would send him). `view/bag.gd` draws his capsules, the sheet and the sparks in his palm. `angled` in a move names the ones to use instead when the stick
+points a little `up` or `down`, `stales` lets them count as one move, `slow` in a ledge attack names the one for high damage, and hitboxes in a throw hit
+bystanders.
 `follow` with `"early": true` remembers a press made before its time, and `up` and `down` name the moves the stick can choose instead.
 `trail_frames` is how long the mark of a sword stays in sight.
 `blade` in a character file says where the sword is in his hand. `view/blade_light.gd` lights it. In a pose, `both` puts the left hand on it too.
@@ -813,7 +822,7 @@ Your table gives six values for each of the first three characters. Everything e
 - What leads into what: down throw into tilts and jab at around 30%, up throw into neutral air early and up air later, the throw up from overhead into up tilt, neutral
   air or up air, down air from close above into nearly everything on the ground, and neutral air into a grab at around 30%.
 - What he pays for it: big, easy to hit and to combo, no projectile, and a missed smash leaves him open for more than half a second.
-- A few combos of the others do not reach him, as he flies less far: twelve follow-ups at certain percents, listed as `NOT_ON_BRUNO` in
+- A few combos of the others do not reach him, as he flies less far: twelve follow-ups at certain percents, listed as `NOT_ON` in
   `tests/run_combo_tests.gd`. All the rest work on him, and nothing about the other four changed.
 - His other colors: Jungle King after Donkey Kong, Fire King after Bowser, and my own Midnight Villain and Crowd Favorite.
 
@@ -829,6 +838,38 @@ Your table gives six values for each of the first three characters. Everything e
   floor on both sides for 8. He can fall past the edge with it, so look first.
 - Computer against computer at level 9 he now wins 52% of his matches, in 244 of them. Without special moves it was 44%, with the first version of them 68%.
   What brought it down: less launch and less armor on his smashes, and longer endings on Stampede and Top Rope.
+
+**Dr. Trotter**
+- You gave me the picture, his stats, his moves and all damage, and Dr. Mario in Smash Ultimate for the way he moves. The name, his personality, his other
+  colors and everything not in your list are mine, and easy to change.
+- All your stats are in as they are: weight 100, walk 1.1, dash and run 1.5, air speed 0.9, fall 1.7 and 2.3, gravity 0.095, traction 0.06, 4 frames to leave the
+  ground, jumps of 29, 11.025 and 26.7, and no wall jump.
+- All your damage too, move by move. Down air and Tornado have the frames you gave. For all others there were none, so when they hit, how long they take
+  and how far they launch are my starting values, after Dr. Mario and to fit this game.
+- Jab is one, two and a kick: press attack again for the next one. Whoever is hit by the first is hit by all three.
+- Forward tilt and forward smash go up and down with the stick: 9, 8 and 7, and 20, 19 and 18. On a controller, tilt it a little. On a keyboard only straight
+  and down work, as up and a side together are an up tilt there.
+- Neutral air gets stronger the longer it is out, 10 and then 14. Forward air sends up. Down tilt sends them over to his other side.
+- Down air does 14.1 wherever it hits, but only the soles of his shoes spike. It cannot be canceled like a meteor. His legs send to the side.
+- Back throw takes them round three times. Anybody else who gets in the way of their boots takes 8. Up throw and down throw begin his combos: up smash,
+  up tilt and Tornado after both, and another grab early on.
+- Megavitamins: a two-tone capsule in one of five color pairs. It hops lower every time, comes back from walls and is gone after 78 frames.
+- Super Sheet: 12 near his hand, 10 further out. It turns them round and sends capsules, needles and other shots back half as strong again. In the air it holds him up,
+  once before he lands.
+- Super Jump Punch: five hits, 14 in all. It gets him 37 up, less than anybody else gets, and leaves him helpless.
+- Tornado: seven hits, 14.3 in all, on your frames. On the ground a hit of up to 10 does not stop him on frames 2 to 10, a stronger one does. In the air each press
+  of special lifts him, about 23 in all and once before he lands. He can use it and still punch after it. Blocked, he is open for a long time.
+- From the ledge he somersaults up for 8 with his legs and 6 with his body, and from 100% on he climbs up slowly and kicks for 10.
+- KO percents from mid-stage without DI: down smash 80 to 100 in front, forward smash 85 to 110, up smash 100 to 125, late neutral air 100 to 125,
+  forward air 110 to 140, back throw 115 to 145. Down tilt, the punch, the capsules and Tornado never do.
+- Your stats make him the slowest here, and his arms are the shortest. The computer won only 5% of its matches with him at first. So his blows are bigger than
+  his hands and shoes, most launch a little harder than I first had them, and he steps into forward tilt, down tilt and forward smash.
+- `"computer"` in his character file tells the computer how to play him: more capsules, and forward smash, forward air and the sheet only when it is worth it.
+  At level 9 it now wins 42% of its matches, in 267 of them: 70% against Flak, 58% against Talon, 35% against Bruno, 28% against Yuzu and 23%
+  against Halvard. Only computers read this, and the other five play as before.
+- His combos are in `tests/run_combo_tests.gd` with everybody else's. 44 single follow-ups of the others do not reach him, as he is heavy and falls slowly
+  (`NOT_ON` there), but all their other combos work on him.
+- His other colors: Night Shift, Surgeon, Country Doctor (with spots) and Field Medic. All mine.
 
 **Balance pass** (the four before Bruno)
 - You asked for a fairer cast that keeps its combos and gains new ones. The numbers changed are all in `data/moves/`: no weights, no speeds, no jumps.
@@ -1115,11 +1156,26 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
 
+**Dr. Trotter**
+- [ ] Is he the pig from your picture? Look at him from all sides, and at his five colors. Do you like the name?
+- [ ] Walk, run, jump, crouch and shield. Does he move like Dr. Mario: short steps, big gestures?
+- [ ] Jab three times, and aim forward tilt and forward smash up and down with the stick. Do you get the one you want?
+- [ ] Forward smash: does the palm look and sound electric?
+- [ ] Down air off the edge with the soles of his shoes. Can you hit with it on purpose, and does it feel worth the wait?
+- [ ] Neutral air: hit early, then late. Can you feel the difference?
+- [ ] Throw capsules from near, far and off a platform. Do they cover you, or are they in the way?
+- [ ] Super Sheet against Yuzu's needles and another doctor's capsules. Is the timing fair?
+- [ ] Tornado in a crowd, into a shield, and through a jab. Then hammer special in the air: does he climb enough to get back, and not too much?
+- [ ] Back throw at 120%. Three turns: funny or too long? Try it with a third fighter next to you.
+- [ ] Get back with Tornado and then Super Jump Punch. Is that still a weakness, as you wanted?
+- [ ] Listen to his voice through a whole match. Is that the doctor you had in mind?
+
+
 **Rolls, grabs, the ledge and turning**
 - [ ] Hold shield and flick to each side. Do rolls come when you want them, and never when you only want to tilt the shield?
 - [ ] Block an attack and grab, roll or jump at once. Does it come out the moment you are free?
 - [ ] Grab with the stick behind you, standing, running and out of the shield. Does he turn as you expect?
-- [ ] Hang from the ledge and press attack with all five. Does it help you to get back on stage, and is it fair to the one who waits there?
+- [ ] Hang from the ledge and press attack with everybody. Does it help you to get back on stage, and is it fair to the one who waits there?
 - [ ] Run, turn, stop and dash back and forth. Does it feel smooth now, or too slippery or too stiff?
 - [ ] Fight a computer. They really block now. Is the level you are used to still right for you?
 - [ ] Bruno's chest, and every fighter's hands, arms and legs in all moves: does anything still go through anything?

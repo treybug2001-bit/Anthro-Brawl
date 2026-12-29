@@ -125,7 +125,7 @@ func test_shield_tilt() -> void:
 
 ## A full shield covers everyone against every grounded attack. A raised or worn one leaves the feet open.
 func test_pokes() -> void:
-	for id in ["flak", "halvard", "talon", "yuzu", "bruno"]:
+	for id in ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]:
 		var through := []
 		for m in ["jab", "ftilt", "utilt", "dtilt", "fsmash", "usmash", "dsmash", "dash_attack", "shine"]:
 			for gap in [6.0, 9.0, 12.0]:
@@ -324,7 +324,7 @@ func test_grab_frames() -> void:
 
 
 func test_grab_beats_shield() -> void:
-	for id in ["flak", "halvard", "talon", "yuzu", "bruno"]:
+	for id in ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]:
 		guard(10.0, id)
 		both(Pad.make(0, 0, G), Pad.make(0, 0, S))
 		both(null, Pad.make(0, 0, S), 12)
@@ -561,7 +561,7 @@ func test_hold_ends_cleanly() -> void:
 
 ## Bodies must not sink into the floor while held or thrown, whoever it is.
 func test_held_bodies_stay_above_the_floor() -> void:
-	for id in ["flak", "halvard", "talon", "yuzu", "bruno"]:
+	for id in ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]:
 		for t in [["fthrow", 1, 0], ["bthrow", -1, 0], ["uthrow", 0, 1], ["dthrow", 0, -1]]:
 			hold(8.0, id)
 			var low := INF

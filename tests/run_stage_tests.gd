@@ -4,7 +4,7 @@ extends "res://tests/combat_base.gd"
 
 const Versus := preload("res://sim/versus.gd")
 const Cpu := preload("res://sim/cpu.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const STAGES := ["airstrip", "springs", "rooftop"]
 
 
@@ -219,7 +219,7 @@ func test_held_along() -> void:
 					continue
 				var gap: float = g.x - f.x
 				both(null, null, 20)
-				if f.surface != i or f.y != s.y or absf(g.x - f.x - gap) > 1.0 or g.y < s.y - 0.01:
+				if f.surface != i or f.y != s.y or absf(g.x - f.x - gap) > 1.0 or g.y + g.pose.lowest() < s.y - 0.01:
 					wrong.append([i, "hold", f.surface, f.y - s.y, g.y - s.y, g.x - f.x, gap])
 				both(throw)
 				var n := 0

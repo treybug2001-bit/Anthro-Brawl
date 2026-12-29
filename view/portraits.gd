@@ -98,7 +98,7 @@ func _studio(size: Vector2i) -> Dictionary:
 func _take_head(set_: Dictionary, id: String, color: int) -> void:
 	_put(set_, id, color)
 	set_.face.put_on(Face.eyes_of(id).get("portrait", "focus"))
-	_frame_head(set_)
+	_frame_head(set_, id)
 	set_.view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -177,7 +177,7 @@ func card(i: int, id: String, face: Face, color := 0) -> Texture2D:
 	var tick := Engine.get_physics_frames()
 	if set_.id != id or set_.color != color:
 		_put(set_, id, color)
-		_frame_head(set_)
+		_frame_head(set_, id)
 	elif set_.drawn == tick or (tick + i) % _every != 0:
 		# Never more often than a face can change, and with a lighter picture not every time. The two take turns.
 		return set_.view.get_texture()
@@ -187,15 +187,15 @@ func card(i: int, id: String, face: Face, color := 0) -> Texture2D:
 	return set_.view.get_texture()
 
 
-## Close up on the face, wherever the pose has it.
-func _frame_head(set_: Dictionary) -> void:
+## Close up on the face, wherever the pose has it. A bigger head is seen from further away.
+func _frame_head(set_: Dictionary, id: String) -> void:
 	var skeleton: Skeleton3D = set_.holder.find_children("*", "Skeleton3D", true, false)[0]
 	skeleton.force_update_all_bone_transforms()
 	var head := skeleton.find_bone("head")
 	var at: Vector3 = skeleton.get_parent().transform * skeleton.get_bone_global_pose(head).origin
 	at = set_.holder.get_child(0).transform * at
 	set_.camera.fov = 24.0
-	set_.camera.position = at + Vector3(0.04, 0.16, 1.75)
+	set_.camera.position = at + Vector3(0.04, 0.16, 1.75) * float(Face.eyes_of(id).get("portrait_far", 1.0))
 
 
 ## Puts a fighter in one of the big pictures, seen from the left or the right, and returns it.

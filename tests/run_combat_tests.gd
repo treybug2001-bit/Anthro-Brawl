@@ -686,7 +686,7 @@ func test_moves_reach() -> void:
 		"fsmash": Pad.make(1, 0, A), "usmash": Pad.make(0, 1, A), "dsmash": Pad.make(0, -1, A), "shine": Pad.make(0, -1, B)}
 	for id in inputs:
 		var reach := []
-		for target in ["flak", "halvard", "talon", "yuzu", "bruno"]:
+		for target in ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]:
 			var far := 0.0
 			for gap in range(2, 26):
 				versus(gap, target)

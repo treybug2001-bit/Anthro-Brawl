@@ -83,6 +83,8 @@ func tick() -> void:
 		_tint = Color(1.0, 0.72, 0.20)
 	elif fighter.move.get("effect", "") == "steam":
 		_tint = Color(1.0, 0.70, 0.40)
+	elif fighter.move.get("effect", "") in ["tornado", "fist"]:
+		_tint = Color(0.62, 0.84, 1.0)
 	elif not fighter.move.is_empty():
 		_tint = Color(0.95, 0.90, 0.72)
 	_draw_ribbons()

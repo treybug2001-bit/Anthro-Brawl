@@ -35,7 +35,7 @@ func _run() -> void:
 	book = GameData.load_json("res://data/lessons.json")
 	var parts := Array(OS.get_cmdline_user_args())
 	if parts.is_empty():
-		parts = ["flak", "halvard", "talon", "yuzu", "bruno", "words", "game"]
+		parts = ["flak", "halvard", "talon", "yuzu", "bruno", "trotter", "words", "game"]
 	for part in parts:
 		match part:
 			"words":

@@ -503,6 +503,7 @@ const ROSTER := {
 	"talon": {"weight": 104.0, "gravity": 0.13, "fall_speed": 2.9, "fast_fall_speed": 3.5, "run_speed": 2.3, "air_speed": 1.12},
 	"yuzu": {"weight": 90.0, "gravity": 0.12, "fall_speed": 2.13, "fast_fall_speed": 3.0, "run_speed": 1.8, "air_speed": 0.8},
 	"bruno": {"weight": 117.0, "gravity": 0.12, "fall_speed": 2.35, "fast_fall_speed": 2.95, "run_speed": 1.7, "air_speed": 0.95},
+	"trotter": {"weight": 100.0, "gravity": 0.095, "fall_speed": 1.7, "fast_fall_speed": 2.3, "run_speed": 1.5, "air_speed": 0.9},
 }
 
 

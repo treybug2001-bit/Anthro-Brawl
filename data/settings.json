@@ -5,7 +5,7 @@
 	"world_scale": 0.1,
 	"trigger_press": 0.35,
 	"character": "flak",
-	"roster": ["flak", "halvard", "talon", "yuzu", "bruno"],
+	"roster": ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"],
 	"stage": "airstrip",
 	"stages": ["airstrip", "springs", "rooftop"],
 	"training_dummy": true,

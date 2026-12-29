@@ -2,7 +2,7 @@ extends "res://tests/base.gd"
 ## Do bodies hang together: feet under their knees, and nobody frozen in the middle of an attack. Run:
 ##   Godot --headless --path . --script res://tests/run_pose_tests.gd
 
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 ## He waits in these on purpose, or cannot be seen: the counter, the wind-up of the flight, the vanishing.
 const WAITS := {"halvard": ["dspecial"], "flak": ["uspecial"], "yuzu": ["uspecial"]}
 

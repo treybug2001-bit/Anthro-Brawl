@@ -25,9 +25,11 @@ extends RefCounted
 ##   about   the stick pulled back early on turns him around
 ##   plunge  leaps with whoever he holds, both of them steer, and the throw lets go once they hit the floor
 ##   whirl   on the floor the stick slides him along while he spins
+##   mash    pressing special again and again in the air lifts him, once in a jump
 ## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor. A blow held back can
 ## be put away for later with shield: "keeps". A leap with "only_in_air" leaves him on the floor if that is where he is.
 ## A hitbox with a "draw" hauls whoever it hits to a spot next to him, for the next hit of the same move.
+## Shots fly straight, or fall and bounce along the floor: {"kind", "gravity", "fall_cap", "bounce", "bounce_most"}.
 
 ## How far each needle of a throw strays, as a share of the most.
 const FAN := [0.0, 1.0, -1.0, 0.5, -0.5, 0.0]
@@ -63,6 +65,8 @@ var wound := 0
 var kept := 0
 ## The damage of the hit he is answering.
 var owed := 0.0
+## Presses that still lift him in this move.
+var lifts := 0
 ## Has the next part of the move been asked for, and was the stick up or down?
 var _asked := false
 var _asked_y := 0.0
@@ -108,6 +112,7 @@ func start() -> void:
 		owed = 0.0
 	if f.move.has("hop") and not f.grounded:
 		_hop(f.move.hop)
+	lifts = int(f.move.mash.most) if f.move.has("mash") and not f.move_id + "_mash" in used else 0
 	_to_throw = 0
 	if f.move.has("needles"):
 		_to_throw = needles
@@ -170,7 +175,7 @@ func hold() -> void:
 		f.state_frame = f.move.wind.loop_frame
 	if f.move.has("plunge") and f.state_frame == f.move.plunge.hold_frame + 1 and not f.grounded:
 		f.state_frame = f.move.plunge.loop_frame
-	if f.move.has("shots") and f.state_frame == f.move.shots.again_frame + 1 and (f.pad.special_held() or f.pad.special_age <= f.move.shots.again_frame):
+	if f.move.get("shots", {}).has("again_frame") and f.state_frame == f.move.shots.again_frame + 1 and (f.pad.special_held() or f.pad.special_age <= f.move.shots.again_frame):
 		f.pad.special_age = f.Reader.NEVER
 		f.state_frame = f.move.shots.loop_frame
 
@@ -188,6 +193,8 @@ func run() -> bool:
 		_vanish(m.vanish)
 	if m.has("rush"):
 		_rush(m.rush)
+	if m.has("mash"):
+		_rise_by_mashing(m.mash)
 	if m.has("about") and not _asked and f.state_frame >= m.about.from_frame and f.state_frame <= m.about.until_frame and f.pad.x * f.facing <= -m.about.stick:
 		# Once in a move.
 		_asked = true
@@ -280,6 +287,17 @@ func _hop(r: Dictionary) -> void:
 	f.vy = r.first if r.has("first") else maxf(f.vy, r.again)
 	f.fast_falling = false
 	f.hop_undecided = false
+
+
+## Every press carries him up a little, as long as he has presses left. Those run out, and come back once he has landed.
+func _rise_by_mashing(r: Dictionary) -> void:
+	if f.grounded or lifts <= 0 or f.pad.special_age != 0 or f.state_frame < r.from_frame or f.state_frame > r.until_frame:
+		return
+	if not f.move_id + "_mash" in used:
+		used.append(f.move_id + "_mash")
+	lifts -= 1
+	f.vy = minf(maxf(f.vy, 0.0) + r.lift, r.top)
+	f.world.events.append({"type": "mash_lift", "x": f.x, "y": f.y, "fighter": f.index})
 
 
 ## Is somebody he could hit standing or floating right in front of him?
@@ -406,8 +424,9 @@ func let_fly() -> void:
 		var muzzle: Vector2 = f.body_point(r.at)
 		f.renew_stale()
 		volley += 1
-		f.world.projectiles.add("bullet", f, r, f.body_point("chest"), muzzle, Vector2(cos(angle) * f.facing, sin(angle)) * r.speed, volley)
-		f.world.events.append({"type": "shot", "x": muzzle.x, "y": muzzle.y, "side": f.facing, "fighter": f.index})
+		var kind: String = r.get("kind", "bullet")
+		f.world.projectiles.add(kind, f, r, f.body_point("chest"), muzzle, Vector2(cos(angle) * f.facing, sin(angle)) * r.speed, volley)
+		f.world.events.append({"type": "shot" if kind == "bullet" else kind + "_thrown", "x": muzzle.x, "y": muzzle.y, "side": f.facing, "fighter": f.index})
 	if m.has("vanish") and f.state_frame == m.vanish.gone_frame - 1:
 		volley += 1
 		var at := Vector2(f.x, f.y + f.a.ecb_height * 0.5)
@@ -776,4 +795,4 @@ func _go_on(id: String, start_frame := 1) -> void:
 
 
 func snapshot() -> Array:
-	return [needles, used, helpless_lag, links, chain_out, _rest, _caught, _hooked, way, _to_throw, volley, _volley_noted, rushing, _rush_speed, rising, wound, kept, owed, _asked, _asked_y]
+	return [needles, used, helpless_lag, links, chain_out, _rest, _caught, _hooked, way, _to_throw, volley, _volley_noted, rushing, _rush_speed, rising, wound, kept, owed, lifts, _asked, _asked_y]

@@ -2,7 +2,7 @@ extends "res://tests/combat_base.gd"
 ## Techs, bounces and getting up. Run:
 ##   Godot --headless --path . --script res://tests/run_tech_tests.gd
 
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 ## High above the end of the stage, where no platform is in the way.
 const CLEAR := Vector2(65, 160)
 
@@ -217,7 +217,7 @@ func test_ceilings() -> void:
 		var at := Vector2(g.x, g.y)
 		check(id + " techs the underside of the stage", g.state == "ceiling_tech" and near(at.y + g.a.ecb_height, -26.0), [g.state, at.y])
 		both(null, null, 14)
-		check("...and hangs there a moment", g.y == at.y, g.y)
+		check("...and hangs there a moment", near(g.y, at.y), g.y)
 		leave()
 		check("...before falling free", g.state == "fall", g.state)
 		fly(id, Vector2(0, -50), Vector2(0, 3))

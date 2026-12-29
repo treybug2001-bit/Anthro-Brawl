@@ -214,6 +214,51 @@
 				"hard_3": {"mood": "shout", "say": "Ouch!", "how": "A deep, dumb cry of pain."},
 				"protest_1": {"mood": "shout", "say": "Not the muscles!", "how": "A deep, dumb shout of horror."}
 			}
+		},
+		"trotter": {
+			"_personality": "A cheerful family doctor who treats a fight like an appointment. Warm, reassuring, a bit of a showman, and never once in doubt about his treatment.",
+			"voice": "A jolly, warm, middle-aged country doctor with a round, bouncy, slightly nasal tenor voice. Friendly, chuckling, reassuring bedside manner, clear and lively.",
+			"lines": {
+				"pick_1": {"mood": "talk", "say": "The doctor is in!", "how": "Bright, warm and welcoming, opening his door."},
+				"pick_2": {"mood": "talk", "say": "So, where does it hurt?", "how": "Warm and friendly, with a little chuckle."},
+				"gesture_1": {"mood": "talk", "say": "Next patient, please!", "how": "Bright and cheerful, calling into the waiting room."},
+				"gesture_2": {"mood": "talk", "say": "This won't hurt a bit.", "how": "Warm and reassuring, clearly not true."},
+				"gesture_3": {"mood": "talk", "say": "Open wide and say aah!", "how": "Playful and friendly, as if to a child."},
+				"ko_1": {"mood": "talk", "say": "Take two, and call me in the morning.", "how": "Warm, cheerful and satisfied."},
+				"ko_2": {"mood": "talk", "say": "You'll be just fine!", "how": "Bright and reassuring, a little doubtful at the end."},
+				"ko_3": {"mood": "shout", "say": "Nurse! We need a bed!", "how": "Loud, cheerful shout across a hospital."},
+				"back_1": {"mood": "talk", "say": "Physician, heal thyself.", "how": "Amused, shaking his head about himself."},
+				"back_2": {"mood": "talk", "say": "I'll write that one up.", "how": "Dry and good-humored, a little out of breath."},
+				"back_3": {"mood": "talk", "say": "Now, where were we?", "how": "Friendly and unbothered, back at work."},
+				"win_1": {"mood": "talk", "say": "A clean bill of health! For me.", "how": "Bright and proud, then a pleased chuckle."},
+				"win_2": {"mood": "talk", "say": "And that is why we get checkups.", "how": "Warm, friendly and a little smug."},
+				"win_3": {"mood": "shout", "say": "All better!", "how": "Loud, bright and delighted."},
+				"dizzy_1": {"mood": "talk", "say": "Oh dear. I need a doctor.", "how": "Dazed and woozy, slurring a little."},
+				"out_1": {"mood": "shout", "say": "I'm a doctor!", "how": "Shouting in disbelief as he is thrown far away."},
+				"out_2": {"mood": "shout", "say": "Whoooaaaa!", "long": [0.9, 2.2], "how": "A long, wobbling scream while falling."},
+				"pill_1": {"mood": "shout", "say": "Take one!", "how": "Quick, bright shout while throwing something."},
+				"pill_2": {"mood": "shout", "say": "Medicine!", "how": "Quick, bright shout while throwing something."},
+				"pill_3": {"mood": "shout", "say": "Catch!", "how": "Quick, bright and playful shout while throwing something."},
+				"sheet_1": {"mood": "shout", "say": "Turn around!", "how": "Quick, bright shout with a sweep of his arm."},
+				"sheet_2": {"mood": "shout", "say": "Fresh sheets!", "how": "Quick, bright and playful shout with a sweep of his arm."},
+				"tornado_1": {"mood": "shout", "say": "Emergency!", "how": "Loud, excited shout while spinning."},
+				"tornado_2": {"mood": "shout", "say": "Stand back!", "how": "Loud, excited shout while spinning."},
+				"light_1": {"mood": "shout", "say": "Hah!", "how": "One very short, bright shout with a quick punch."},
+				"light_2": {"mood": "shout", "say": "Hup!", "how": "One very short, light grunt with a quick kick."},
+				"light_3": {"mood": "shout", "say": "Hoh!", "how": "One very short, jolly shout with a quick punch."},
+				"heavy_1": {"mood": "shout", "say": "Clear!", "how": "One loud, sharp shout, like a doctor with a defibrillator."},
+				"heavy_2": {"mood": "shout", "say": "Say aah!", "how": "Loud, quick and gleeful, with a powerful punch."},
+				"heavy_3": {"mood": "shout", "say": "Hyaaah!", "how": "A loud fighting shout with all his strength."},
+				"heavy_4": {"mood": "shout", "say": "Doctor's orders!", "how": "Loud, quick and gleeful, with a powerful blow."},
+				"heavy_5": {"mood": "shout", "say": "Hold still!", "how": "Loud, quick and cheerful, with a powerful kick."},
+				"hurt_1": {"mood": "shout", "say": "Ow!", "how": "A very short cry of pain, surprised."},
+				"hurt_2": {"mood": "shout", "say": "Ugh!", "how": "A very short grunt of pain, hit in the stomach."},
+				"hurt_3": {"mood": "shout", "say": "Oof!", "how": "A very short grunt of pain."},
+				"hard_1": {"mood": "shout", "say": "Aagh!", "how": "A loud cry of pain, hit very hard."},
+				"hard_2": {"mood": "shout", "say": "Gah!", "how": "A loud, short cry of pain, hit very hard."},
+				"hard_3": {"mood": "shout", "say": "Aaargh!", "how": "A loud cry of pain, hit very hard."},
+				"protest_1": {"mood": "shout", "say": "That's malpractice!", "how": "Shouting in pain and outrage."}
+			}
 		}
 	}
 }

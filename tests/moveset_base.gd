@@ -1,7 +1,7 @@
 extends "res://tests/combat_base.gd"
 ## What every full moveset must pass, whoever it belongs to, and helpers for testing one.
 
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const G := Pad.GRAB
 const AERIALS := ["nair", "fair", "bair", "uair", "dair"]
 const THROWS := [["fthrow", 1, 0], ["bthrow", -1, 0], ["uthrow", 0, 1], ["dthrow", 0, -1]]
@@ -11,6 +11,8 @@ var GROUND := {"jab": Pad.make(0, 0, A), "ftilt": Pad.make(0.5, 0, A), "utilt": 
 var specials: Array = []
 ## How far past the head and body the edge of every hitbox must reach.
 var clear_by := 6.5
+## The most landing lag any of his aerials may have.
+var most_lag := 11
 
 
 ## Hanging still in the air with a target floating around him at this offset.
@@ -154,7 +156,7 @@ func test_hits_clear_the_body() -> void:
 func test_landing_lag() -> void:
 	for id in AERIALS:
 		var m: Dictionary = f.character.moves[id]
-		check("%s: short landing lag" % id, m.landing_lag >= 5 and m.landing_lag <= 11, m.landing_lag)
+		check("%s: short landing lag" % id, m.landing_lag >= 5 and m.landing_lag <= most_lag, m.landing_lag)
 		for r in m.autocancel:
 			for h in m.hitboxes:
 				check("...no auto-cancel while it hits", r[1] < h.active[0] or r[0] > h.active[1], [r, h.active])

@@ -6,7 +6,7 @@ const Versus := preload("res://sim/versus.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Face := preload("res://view/face.gd")
 const Main := preload("res://view/main.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const NEW := ["antic", "win", "hurt_up", "hurt_down"]
 ## Poses he can stay in for as long as he likes, or has to.
 const STAYS := ["idle", "crouch", "shield", "fall", "fast_fall", "helpless", "held", "ledge_hang", "teeter", "tumble", "dizzy", "hold"]

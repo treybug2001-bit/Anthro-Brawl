@@ -57,7 +57,7 @@ func test_same_seed_same_match() -> void:
 
 ## Thrown off with his jump still left, he should nearly always make it back.
 func test_comes_back() -> void:
-	for id in ["flak", "halvard", "talon", "yuzu", "bruno"]:
+	for id in ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]:
 		var back := 0
 		var tries := 10
 		for n in tries:

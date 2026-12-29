@@ -5,7 +5,7 @@ extends "res://tests/combat_base.gd"
 const Cpu := preload("res://sim/cpu.gd")
 const Versus := preload("res://sim/versus.gd")
 const G := Pad.GRAB
-const ALL := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const ALL := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 
 
 func as_(id: String) -> void:

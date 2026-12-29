@@ -220,11 +220,20 @@ func tick() -> void:
 				_spawn("clash", at, 3.4, 10)
 			"leap":
 				var like: String = main.world.fighters[e.fighter].move.get("effect", "")
-				_spawn("gilt" if like == "eagle" else "puff" if like == "steam" else "halo", at + Vector2(0.0, 1.5), 7.5, 14)
+				_spawn("gilt" if like == "eagle" else "puff" if like in ["steam", "fist"] else "halo", at + Vector2(0.0, 1.5), 7.5, 14)
 				_spawn("puff", at + Vector2(0.0, 1.0), 6.0, 12)
 			"quake":
 				_steam_of(main.world.fighters[e.fighter]).quake(at)
 				_spawn("heavy", at + Vector2(0.0, 1.0), 5.5, 9)
+			"pill_thrown":
+				_spawn("puff", at, 3.4, 9)
+			"pill_bounce":
+				_spawn("puff", at - Vector2(0.0, 1.2), 2.2, 8)
+			"pill_gone":
+				_spawn("puff", at, 3.0, 9)
+				_spawn("steel", at, 1.6, 6)
+			"mash_lift":
+				_spawn("puff", at + Vector2(0.0, 1.0), 6.5, 11)
 			"needle_stuck":
 				_spawn("clash", at, 1.5, 7)
 			"needle_gone":

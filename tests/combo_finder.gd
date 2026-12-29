@@ -11,7 +11,7 @@ const A := Pad.ATTACK; const J := Pad.JUMP_X; const G := Pad.GRAB; const B := Pa
 const TILTS := {"jab": [0.0, 0.0, 0, 0, A], "ftilt": [0.55, 0.0, 0, 0, A], "utilt": [0.0, 0.58, 0, 0, A], "dtilt": [0.0, -0.58, 0, 0, A], "usmash": [0.0, 0.0, 0, 1, 0], "dsmash": [0.0, 0.0, 0, -1, 0], "fsmash": [0.0, 0.0, 1, 0, 0]}
 const THROWS := {"uthrow": [0, 1], "dthrow": [0, -1], "fthrow": [1, 0], "bthrow": [-1, 0], "cuthrow": [0, 1], "cdthrow": [0, -1], "cfthrow": [1, 0], "cbthrow": [-1, 0]}
 const AERIALS := {"nair": [0.0, 0.0, 0, 0, A], "fair": [0.0, 0.0, 1, 0, 0], "bair": [0.0, 0.0, -1, 0, 0], "uair": [0.0, 0.0, 0, 1, 0], "dair": [0.0, 0.0, 0, -1, 0]}
-const SPECIALS := {"flak": ["shine", "sspecial"], "halvard": ["sspecial"], "talon": ["sspecial", "dspecial"], "yuzu": ["sspecial", "dspecial"]}  # Bruno has none yet
+const SPECIALS := {"flak": ["shine", "sspecial"], "halvard": ["sspecial"], "talon": ["sspecial", "dspecial"], "yuzu": ["sspecial", "dspecial"], "trotter": ["sspecial", "dspecial"]}  # Bruno has none yet
 const AIR_B := {"nspecial": [0.0, 0.0, 0, 0, B], "sspecial": [1.0, 0.0, 0, 0, B], "dspecial": [0.0, -1.0, 0, 0, B], "uspecial": [0.0, 1.0, 0, 0, B]}
 const PLANS := ["stay", "dash", "walk", "short", "late_short", "full", "turn_short", "double"]
 

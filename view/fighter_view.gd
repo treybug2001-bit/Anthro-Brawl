@@ -99,6 +99,8 @@ var _facing_seen := 0
 var _sliding := []
 var _aside := Vector2.ZERO
 var _last_aside := Vector2.ZERO
+## How far behind or in front of everybody else he is while somebody swings him round.
+var _deep := 0.0
 var _state_before := ""
 ## 1, or -1 while he is drawn as his own mirror image. The model itself is never flipped, as the cloth cannot
 ## swing in a flipped world. It moves about as if he faced right, at _side * x + _shift, and only what is
@@ -606,10 +608,26 @@ func _place(share := 1.0) -> void:
 	_shield.position = Vector3(middle.x, middle.y, 0) * main.world_scale()
 
 
+## The simulation is flat, so somebody who is whirled round by the collar would go right through whoever has him.
+## Here he goes round behind them and past in front, wherever the hand is.
+func _swing_round(share: float) -> void:
+	var by: int = fighter.held_by
+	if fighter.state == "thrown" and by >= 0 and by < main.fighter_views.size() and main.world.fighters[by].move.get("throw", {}).get("victim_clip", "").begins_with("swung"):
+		var other = main.fighter_views[by]
+		other._place(share)
+		other._draw_bones(share)
+		_deep = other.bone("hand.L").origin.z - bone("chest").origin.z
+	else:
+		_deep *= 0.8
+	if absf(_deep) > 0.001:
+		position.z += _deep
+
+
 func _process(_delta: float) -> void:
 	var share := clampf(main.frame_share(), 0.0, 1.0)
 	_place(share)
 	_draw_bones(share)
+	_swing_round(share)
 	_between = true
 	if _claw_light:
 		_claw_light.position = _drawn.get_bone_global_pose(_drawn.find_bone("hand.R")) * Vector3(0, 0.25, 0)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## The combos everybody can rely on. A change to a move that loses one of them shows up here.
-## Each part plays one fighter against one other: "-- flak halvard". Without that, all twenty-five pairs in turn.
+## Each part plays one fighter against one other: "-- flak halvard". Without that, all thirty-six pairs in turn.
 
 const Finder := preload("res://tests/combo_finder.gd")
 
@@ -90,14 +90,47 @@ const ROUTES := {
 		["uair", 60, "", "fair nair uair"],
 		["utilt", 60, "", "uair"],
 	],
+	"trotter": [
+		["nair", 0, "dtilt ftilt jab uspecial", "dsmash grab utilt"],
+		["nair", 30, "dash_attack grab sspecial", "dspecial fsmash jab usmash uspecial"],
+		["dair", 0, "dtilt ftilt jab uspecial utilt", ""],
+		["dair", 60, "uspecial", "dsmash dtilt ftilt grab jab nair uair usmash utilt"],
+		["dair", 90, "dspecial sspecial usmash uspecial", "bair dair fair fsmash nair uair utilt"],
+		["fair", 30, "", "dair dspecial fair nair sspecial uair uspecial"],
+		["bair", 0, "dash_attack grab sspecial usmash", "dspecial uspecial"],
+		["uair", 30, "", "uair uspecial"],
+		["utilt", 60, "", "bair dair dspecial fair nair uair uspecial"],
+		["dtilt", 30, "", "dtilt ftilt jab uspecial utilt"],
+		["dtilt", 90, "", "nair uspecial utilt"],
+		["dash_attack", 30, "ftilt jab", "dsmash uspecial utilt"],
+		["dash_attack", 90, "", "dspecial nair uair uspecial"],
+		["uthrow", 0, "bair dspecial nair uair usmash uspecial utilt", "sspecial"],
+		["uthrow", 30, "bair dspecial nair sspecial uair usmash uspecial utilt", ""],
+		["uthrow", 60, "bair dspecial nair uair uspecial", "dair sspecial"],
+		["uthrow", 90, "bair dair dspecial fair nair uair uspecial", "sspecial"],
+		["dthrow", 0, "dtilt ftilt grab jab uspecial", "dsmash dspecial nair uair usmash utilt"],
+		["dthrow", 30, "ftilt jab usmash uspecial", "bair dash_attack dsmash dspecial dtilt grab nair sspecial uair utilt"],
+		["dthrow", 60, "dspecial sspecial usmash uspecial", "bair dash_attack dsmash dtilt fsmash ftilt grab jab nair uair utilt"],
+		["dthrow", 90, "dspecial sspecial usmash uspecial", "bair dash_attack dsmash dtilt fsmash ftilt grab jab nair uair utilt"],
+	],
 }
 
-## What does not reach the heaviest and tallest of them any more, though it does all the others: {fighter: {"opener percent": what}}.
-const NOT_ON_BRUNO := {
-	"flak": {"jab 90": "fair"},
-	"halvard": {"nair 60": "dair", "dair 30": "dair", "bair 0": "bair dsmash dtilt"},
-	"talon": {"jab 60": "dsmash"},
-	"yuzu": {"utilt 60": "sspecial", "nair 30": "dsmash dtilt ftilt utilt"},
+## What does not reach somebody, though it does all the others: {who is hit: {fighter: {"opener percent": what}}}.
+## Bruno is the heaviest and tallest, and Dr. Trotter is heavy and falls slowly, so both are out of reach sooner.
+const NOT_ON := {
+	"bruno": {
+		"flak": {"jab 90": "fair"},
+		"halvard": {"nair 60": "dair", "dair 30": "dair", "bair 0": "bair dsmash dtilt"},
+		"talon": {"jab 60": "dsmash"},
+		"yuzu": {"utilt 60": "sspecial", "nair 30": "dsmash dtilt ftilt utilt"},
+	},
+	"trotter": {
+		"flak": {"bair 60": "fsmash", "uthrow 30": "usmash", "dash_attack 120": "dair fair nair shine"},
+		"halvard": {"dash_attack 90": "nspecial_cut usmash", "utilt 60": "dash_attack usmash", "uthrow 60": "nair", "ftilt 60": "jab", "dair 30": "dair", "fthrow 0": "dsmash"},
+		"talon": {"sspecial 90": "nair", "ftilt 60": "dash_attack", "dtilt 60": "dair usmash", "dair 60": "dtilt", "uair 30": "grab", "ftilt 30": "grab"},
+		"yuzu": {"ftilt 90": "dair nair", "dtilt 90": "dash_attack", "utilt 60": "sspecial", "uthrow 60": "usmash", "ftilt 60": "dash_attack", "fthrow 60": "grab", "fair 60": "fsmash", "dash_attack 60": "sspecial", "dair 60": "dash_attack", "uair 30": "uair", "fair 30": "dash_attack grab", "dthrow 30": "grab"},
+		"bruno": {"uair 60": "nair", "dair 60": "dtilt", "uthrow 30": "uair fair", "dthrow 30": "usmash", "cuthrow 30": "nair utilt", "uthrow 0": "nair utilt"},
+	},
 }
 
 var passed := 0
@@ -128,7 +161,7 @@ func _pair(who: String, foe: String) -> void:
 	for r in ROUTES[who]:
 		var found: Dictionary = finder.from(r[0], r[1])
 		var lost := []
-		var spared: PackedStringArray = NOT_ON_BRUNO.get(who, {}).get("%s %d" % [r[0], r[1]], "").split(" ", false) if foe == "bruno" else PackedStringArray()
+		var spared: PackedStringArray = NOT_ON.get(foe, {}).get(who, {}).get("%s %d" % [r[0], r[1]], "").split(" ", false)
 		for id in r[2].split(" ", false):
 			if found.get(id, []) != [true, true, true] and not id in spared:
 				lost.append(id)

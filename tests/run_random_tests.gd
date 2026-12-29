@@ -1,6 +1,6 @@
 extends "res://tests/base.gd"
 ## Random play: replays exactly, breaks no rules, reaches every state. Run:
-##   Godot --headless --path . --script res://tests/run_random_tests.gd [-- flak|halvard|talon|yuzu|bruno]
+##   Godot --headless --path . --script res://tests/run_random_tests.gd [-- flak|halvard|talon|yuzu|bruno|trotter]
 
 
 ## Moments random play hardly ever finds: [state, place, launch, stick and buttons to hold].
@@ -19,7 +19,7 @@ const SCENES := {
 func test_determinism_and_fuzz() -> void:
 	var rivals := OS.get_cmdline_user_args()
 	if rivals.is_empty():
-		rivals = ["flak", "halvard", "talon", "yuzu", "bruno"]
+		rivals = ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 	for rival in rivals:
 		_fuzz_against(rival)
 

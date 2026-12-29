@@ -271,8 +271,9 @@ func _first_clash(p, q) -> Array:
 
 
 ## A hit group touches each target once, until the move refreshes it. A chain only comes back for more so often.
+## Somebody who is being swung about is not hit with himself.
 func _spent(attacker, box: Dictionary, victim) -> bool:
-	return victim.index in attacker.hit_targets.get(box.group, []) or victim.chained > 1 and attacker.move.has("chain")
+	return victim.index in attacker.hit_targets.get(box.group, []) or victim.chained > 1 and attacker.move.has("chain") or attacker.holding == victim.index
 
 
 ## Finds every contact first and applies them after, so two attacks landing on
@@ -407,7 +408,7 @@ func _land_hit(hit: Dictionary) -> void:
 		var way: Vector2 = pull.to - Vector2(victim.x, victim.y)
 		side = -side if way.x * side < 0.0 else side
 		angle = rad_to_deg(Vector2(absf(way.x), way.y).angle())
-	if (pull.is_empty() or pull.has("drawn")) and kb < victim.armor():
+	if (pull.is_empty() or pull.has("drawn")) and victim.shrugs_off(kb, hit.damage):
 		# It hurts, and both freeze, but he goes on with what he was doing.
 		victim.hitlag = maxi(victim.hitlag, freeze)
 		events.append({"type": "armor", "x": hit.spot.x, "y": hit.spot.y, "damage": hit.damage, "victim": victim.index})
@@ -422,7 +423,12 @@ func _land_hit(hit: Dictionary) -> void:
 			events.append({"type": "graze", "x": hit.spot.x, "y": hit.spot.y})
 		return
 	victim.hit_by = attacker.index
+	var faced: int = victim.facing
 	victim.take_hit(kb, angle, side, freeze, not far and attacker.move.get("meteor_cancel", false), 0.0 if far else (attacker.vx + attacker.kx) * side, false, pull)
+	if box.get("turns", false):
+		# Whichever way he was looking, now it is the other one.
+		victim.facing = -faced
+		events.append({"type": "turned", "x": hit.spot.x, "y": hit.spot.y, "victim": victim.index})
 	_tell_hit(hit, kb, angle, side, freeze, late, crouched)
 	report.chased = chased
 

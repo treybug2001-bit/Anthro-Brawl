@@ -57,6 +57,12 @@
 				"dspecial": [[7, "light"]], "dspecial_drop": [[12, "elbow"]], "dspecial_land": []
 			},
 			"clips": {"antic": [[76, "gesture"]], "win": [[17, "win"]]}
+		},
+		"trotter": {
+			"_about": "A cheerful family doctor who treats every fight like an appointment. He is on their side, whatever it looks like.",
+			"kinds": {"light": {"chance": 0.35}, "ko": {"chance": 0.9}, "protest": {"chance": 0.4}},
+			"moves": {"nspecial": [[15, "pill"]], "sspecial": [[10, "sheet"]], "uspecial": [[2, "heavy"]], "dspecial": [[6, "tornado"]]},
+			"clips": {"antic": [[62, "gesture"]], "win": [[58, "win"]]}
 		}
 	}
 }

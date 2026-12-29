@@ -8,7 +8,7 @@ from rig import flow, tween
 
 def gestures(t):
     """t is everything anims.py knows about this character. Returns his clips."""
-    return {"Flak": flak, "Halvard": halvard, "Talon": talon, "Yuzu": yuzu, "Bruno": bruno}[t.name](t, t.mod, t.cue, t.idle0)
+    return {"Flak": flak, "Halvard": halvard, "Talon": talon, "Yuzu": yuzu, "Bruno": bruno, "Trotter": trotter}[t.name](t, t.mod, t.cue, t.idle0)
 
 
 def lift(mod, base, up, **kw):
@@ -137,4 +137,26 @@ def bruno(t, mod, cue, idle0):
     return {
         "antic": cue(100, (0, idle0), (14, loose), (24, loose), (36, other), (44, other), (52, drum_r), (57, drum_l), (62, drum_r), (67, drum_l), (72, drum_r), (80, shout), (88, shout), (100, idle0)),
         "win": cue(120, (0, ready), (10, load), (20, flex), (30, mod(flex, hip=(0, 0, -0.05), spine=(-8, 0, 0))), (40, more), (58, more), (70, side), (92, side), (100, flex), (120, ready)),
+    }
+
+
+def trotter(t, mod, cue, idle0):
+    # Rubs the sole of one shoe clean on the floor, looks down whether it is, and pounds his shoulder with a fist: fit as a fiddle.
+    x = idle0["hip"]
+    scuff = mod(idle0, hip=(-0.08, 0, -0.10), hips=(6, -34, 0), spine=(10, 0, 0), head=(24, 0, 6), hand_L=(0.24, 0.70, -0.56), hand_R=(0.10, 0.74, -0.60), thumb_L=(0, 0, 0), thumb_R=(0, 0, 0), foot_L=(0.54, 0.18, 0.05), toe_L=-14, fist_L=0.6, fist_R=0.6)
+    back = mod(scuff, hip=(-0.05, 0, -0.12), foot_L=(0.16, 0.18, 0.03), toe_L=10)
+    roll = mod(idle0, hip=(0, 0, -0.10), hips=(0, -30, 0), spine=(-4, 0, 0), head=(2, 0, 16), hand_L=(0.20, 0.62, -0.66), hand_R=(0.24, 0.60, -0.62), thumb_L=(0, 0, 0), thumb_R=(0, 0, 0))
+    thump = mod(roll, hip=(0, 0, -0.08), spine=(-8, 8, 0), head=(-4, 0, -8), hand_L=(0.52, -0.18, 0.0), pole_L=(0.0, 1.0, -0.5), arm_L=1.15, hand_R=(0.10, 0.60, -0.70))
+    off = mod(thump, spine=(-4, 0, 0), head=(-2, 0, -4), hand_L=(0.78, 0.10, 0.10))
+    # Dusts off his hands, one jump for joy with both fists in the air, and then a thumb for the patient: you will live.
+    stand = mod(idle0, hip=(0, 0, -0.05), hips=(0, -44, 0), spine=(-2, 0, 0), head=(0, -20, 0), foot_L=(0.18, 0.18, 0), foot_R=(-0.18, 0.20, 0), fist_L=0, fist_R=0, thumb_L=(-0.4, 0.2, 1), thumb_R=(-0.4, 0.2, 1))
+    clap = {"pole_L": (-0.3, 1, -0.3), "pole_R": (-0.3, 1, -0.3)}
+    dust1 = mod(stand, hand_L=(0.86, 0.02, 0.06), hand_R=(0.86, 0.04, -0.12), **clap)
+    dust2 = mod(stand, hand_L=(0.86, 0.02, -0.12), hand_R=(0.86, 0.04, 0.06), head=(0, -20, 5), **clap)
+    squat = mod(stand, hip=(-0.04, 0, -0.44), hips=(18, -44, 0), spine=(18, 0, 0), hand_L=(-0.20, 0.80, -0.50), hand_R=(-0.20, 0.80, -0.50), fist_L=1, fist_R=1, thumb_L=(0, 0, 0), thumb_R=(0, 0, 0))
+    joy = mod(squat, hip=(0, 0, 0.56), hips=(-6, -50, 0), spine=(-10, 0, 0), head=(-8, -16, 0), hand_L=(0.10, 0.84, 0.90), hand_R=(0.10, 0.84, 0.90), arm_L=1.4, arm_R=1.4, foot_L=(0.24, 0.34, 0.72), foot_R=(-0.24, 0.34, 0.72), toe_L=40, toe_R=50)
+    thumb = mod(stand, hip=(0.04, 0, -0.10), hips=(4, -52, 0), spine=(2, 10, 4), head=(2, -24, 8), hand_R=(0.96, 0.10, 0.10), arm_R=1.24, thumb_R=(-0.1, 0, 1), fist_R=1, hand_L=(-0.10, 0.62, -0.50), thumb_L=(0, 0, 0), fist_L=1, foot_L=(0.36, 0.20, 0), foot_R=(-0.30, 0.22, 0))
+    return {
+        "antic": cue(100, (0, idle0), (10, scuff), (17, back), (24, scuff), (31, back), (38, scuff), (50, roll), (58, mod(roll, head=(2, 0, -16))), (65, off), (69, thump), (74, off), (78, thump), (86, thump), (100, idle0)),
+        "win": cue(120, (0, idle0), (10, dust1), (15, dust2), (20, dust1), (25, dust2), (33, squat), (42, joy), (51, squat), (56, mod(squat, hip=(-0.02, 0, -0.30))), (68, thumb), (76, mod(thumb, arm_R=1.34, hip=(0.08, 0, -0.12))), (104, thumb), (120, idle0)),
     }

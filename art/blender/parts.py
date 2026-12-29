@@ -283,16 +283,19 @@ def brow(r, mats, side, line, thick, color, step=0.0046, tufts=(), mat="fur"):
     return r.attach(mesh("Brow" + side, shape_, *span(*line, pad=0.05), step, color), "brow." + side, mats[mat])
 
 
-def face_bones(r, warp, jaw, eyes, brow, lip=None, snarl=None, gaze=None):
-    """Bones for the face, all on the head. Places are given for the left side and before the head is enlarged."""
-    b = lambda n, a, d: r.bone(n, warp(v(*a)), warp(v(*a) + v(*d)), "head")
+def face_bones(r, warp, jaw, eyes, brow, lip=None, snarl=None, gaze=None, tall=False):
+    """Bones for the face, all on the head. Places are given for the left side and before the head is enlarged.
+    tall puts each eye and its lids into a socket, which the game stretches upward (eye_tall in data/faces.json)."""
+    b = lambda n, a, d, on="head": r.bone(n, warp(v(*a)), warp(v(*a) + v(*d)), on)
     b("jaw", jaw, (0.10, 0, -0.02))
     for s, k in SIDES:
         f = v(1, k, 1)
         g = v(*(gaze or (1, 0, 0))) * f
+        if tall:
+            b("socket." + s, v(*eyes) * f, g * 0.06)
         for n, at, d in (("lid_up.", eyes, g * 0.06), ("lid_low.", eyes, g * 0.06), ("brow.", brow, v(0.05, 0, 0)), ("lip.", lip, v(0.04, 0, 0)), ("snarl.", snarl, v(0.04, 0, 0))):
             if at is not None:
-                b(n + s, v(*at) * f, d)
+                b(n + s, v(*at) * f, d, "socket." + s if tall and n[:3] == "lid" else "head")
 
 
 def eye(r, mats, side, c, rad, gaze, lid_color, lash=0.0):
@@ -310,7 +313,7 @@ def eye(r, mats, side, c, rad, gaze, lid_color, lash=0.0):
     at = ball_.data.attributes.new("eye", "FLOAT_VECTOR", "POINT")
     at.data.foreach_set("vector", np.stack([0.5 + 0.5 * p @ out, 0.5 + 0.5 * p @ up, np.ones(len(p))], axis=1).astype(np.float32).ravel())
     skin.PARTS[ball_["paint"]]["dense"] = 0.0
-    r.attach(ball_, "head", mats["eye"])
+    r.attach(ball_, "socket." + side if "socket." + side in r.head else "head", mats["eye"])
     for name, sign, far in (("lid_up.", 1, 122), ("lid_low.", -1, 112)):
         rows = [(14, 0.995), (5, 1.0), (0.6, 1.035)] + [(a, 1.10 + 0.045 * math.exp(-(a / 9.0) ** 2)) for a in (1.5, 4, 8, 13, 19, 26)] + [(a, 1.10) for a in np.linspace(34, far, 13)]
         cols = np.radians(np.linspace(-89, 89, 33))

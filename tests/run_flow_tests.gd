@@ -2,7 +2,7 @@ extends "res://tests/base.gd"
 ## How bodies get from one animation into the next: without a jump, and there in time to hit. Run:
 ##   Godot --headless --path . --script res://tests/run_flow_tests.gd
 
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const FighterView := preload("res://view/fighter_view.gd")
 const Flow := preload("res://view/flow.gd")
 const PARTS := ["head", "chest", "hips", "hand.L", "hand.R", "foot.L", "foot.R"]

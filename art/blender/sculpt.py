@@ -208,7 +208,8 @@ def mesh(name, f, lo, hi, step=0.02, color=None, smooth=2):
     if skin.painting:
         skin.register(ob, color, verts, n)
     elif color is not None:
-        paint(ob, np.clip(color(verts, n), 0, 1))
+        c = color(verts, n)
+        paint(ob, np.clip(c[0] if isinstance(c, tuple) else c, 0, 1))
     return ob
 
 

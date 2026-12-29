@@ -105,13 +105,13 @@ func _portraits() -> void:
 		widest = minf(widest, _turned(p._live[0], "jaw"))
 	check("...until he shows off", widest < 14.0, widest)
 	p.rest()
-	for id in ["flak", "halvard", "yuzu", "talon", "bruno"]:
+	for id in ["flak", "halvard", "yuzu", "talon", "bruno", "trotter"]:
 		p.card(1, id, p._live[0].face)
 		var set_: Dictionary = p._cards[1]
 		var s: Skeleton3D = set_.holder.get_child(0).find_children("*", "Skeleton3D", true, false)[0]
 		s.force_update_all_bone_transforms()
 		var head: Vector3 = set_.holder.get_child(0).transform * (s.get_parent().transform * s.get_bone_global_pose(s.find_bone("head")).origin)
-		check("the card shows the head of %s right after a change" % id, absf(set_.camera.position.y - head.y - 0.16) < 0.02, [set_.camera.position.y, head.y])
+		check("the card shows the head of %s right after a change" % id, absf(set_.camera.position.y - head.y - 0.16 * float(load("res://view/face.gd").eyes_of(id).get("portrait_far", 1.0))) < 0.02, [set_.camera.position.y, head.y])
 	# Struck in the very frame his rush began: the sound comes when the move is gone.
 	main.world.fighters[0].move = {}
 	main.sounds._hear_event({"type": "rush", "x": 0.0, "y": 0.0, "fighter": 0})

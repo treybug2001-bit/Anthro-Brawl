@@ -4,7 +4,7 @@
   data/poses/<name>.json   the same animations as body points, for hurtboxes and hitboxes
 and art/blender/<name>.blend for hand editing.
 
-  blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu|bruno> [clips]
+  blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu|bruno|trotter> [clips]
 
 With "clips" the saved .blend is reused and only the animations are redone.
 FIGHTER_OUT names another project folder to write to, to try something out."""

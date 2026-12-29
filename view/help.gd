@@ -76,6 +76,16 @@ const PAGES := [
 		["{jump},   {down} + {attack}", "Boot slam", "Drives them down. So does the end of his chop, {side} + {attack} in the air"],
 		["", "Armor", "His smashes and his dash attack go right through weaker hits"],
 	]},
+	{"name": "DR. TROTTER", "id": "trotter", "rows": [
+		["{special}", "Megavitamins", "A capsule that hops along the floor and comes back from walls"],
+		["{side} + {special}", "Super Sheet", "Turns them around and sends shots back. Holds him up once in the air"],
+		["{up} + {special}", "Super Jump Punch", "Up through them, five hits. He cannot act again until he lands"],
+		["{down} + {special}", "Tornado", "Pulls them in, seven hits. In the air, press {special} again and again to rise"],
+		["", "Armor", "On the ground his tornado starts through hits of up to 10%"],
+		["{side} + {attack}", "Aim", "Tilt {move} a little up or down for his forward tilt and forward smash"],
+		["{down} + {attack}", "Stomp", "In the air. The soles of his shoes drive them straight down"],
+		["{attack}", "Back on stage", "From the ledge. From 100% on he climbs up slowly and kicks harder"],
+	]},
 	{"name": "TRAINING", "wide": 330.0, "step": 31.0, "rows": [
 		["{menu}", "{=Escape}", "Menu", "Pause, options, and back to the fighters"],
 		["{pause+}", "Freeze", "Stops time"],

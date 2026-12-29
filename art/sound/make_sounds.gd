@@ -220,5 +220,15 @@ func _initialize() -> void:
 	keep("whistle", room(hiss(toot, [3200, 4600, 3000], 0.42, 0.55, 0.6, 0.0, true), 0.25), 0.5)
 	keep("slap", hiss(hiss(thump(still(0.14), 340, 170, 0.04, 0.6), [3900, 2400, 1300], 0.030, 1.5, 0.9), [1900, 1200, 800], 0.05, 0.7, 0.9, 0.006), 0.55)
 	keep("quake", room(crush(hiss(hiss(thump(thump(still(1.05), 150, 30, 0.55, 1.7), 74, 26, 0.7, 0.9, 0.03), [1700, 620, 180], 0.16, 1.3, 1.0), [420, 220, 110], 0.55, 0.8, 1.0), 2.4), 0.4), 0.95)
+	# Dr. Trotter's: a capsule on the floor and popping, a sheet snapping open, and the current building up in his palm
+	keep("pill_bounce", ring(tone(hiss(still(0.11), [3000, 1900, 1200], 0.018, 0.5), 620, 940, 0.05, 0.8, 0.1), 1870, [1.0, 1.52], 0.05, 0.25), 0.34)
+	keep("pill_gone", hiss(tone(still(0.14), 980, 420, 0.05, 0.8, 0.2), [2600, 3800, 2400], 0.07, 0.5, 0.7), 0.30)
+	keep("sheet", hiss(hiss(hiss(thump(still(0.46), 190, 90, 0.07, 0.6, 0.10), [420, 1500, 600], 0.24, 1.2, 0.8, 0.0, true), [1500, 900, 500], 0.07, 1.1, 0.9, 0.10), [900, 1700, 700], 0.20, 0.45, 0.8, 0.19, true), 0.6)
+	var current := still(0.42)
+	for i in current.size():
+		var t := float(i) / RATE
+		var buzz := 1.0 if fmod(t * (96.0 + 60.0 * t), 1.0) < 0.30 else -0.3
+		current[i] = buzz * rng.randf_range(0.1, 1.0) * minf(t / 0.24, 1.0) * fade(maxf(t - 0.26, 0.0), 0.0, 0.07)
+	keep("zap", ring(current, 3300, [1.0, 1.31], 0.10, 0.12, 0.24), 0.42)
 	print("SOUNDS ", DirAccess.get_files_at("res://sounds").size())
 	quit()

@@ -134,7 +134,7 @@ static var _poses := {}
 const MOVE_WHOLE := ["frames", "iasa", "landing_lag", "charge_frame", "jump_cancel_frame", "stall_frames", "id", "group", "frame", "most", "links"]
 const HITBOX_KEYS := ["id", "active", "pos", "radius", "damage", "angle", "bkb", "kbg", "shield_damage", "group"]
 ## What special moves do beyond hitting. See sim/specials.gd.
-const SPECIAL_PARTS := ["stock", "needles", "chain", "vanish", "leap", "follow", "bounce", "shots", "rush", "reflect", "wind", "wound", "counter", "answer", "hop", "step", "strike", "snatch", "haul", "about", "plunge", "whirl"]
+const SPECIAL_PARTS := ["stock", "needles", "chain", "vanish", "leap", "follow", "bounce", "shots", "rush", "reflect", "wind", "wound", "counter", "answer", "hop", "step", "strike", "snatch", "haul", "about", "plunge", "whirl", "mash", "angled", "slow"]
 ## What a thrown needle or a blast hits with.
 const FAR_KEYS := ["id", "radius", "damage", "angle", "bkb", "kbg", "shield_damage"]
 
@@ -172,6 +172,7 @@ static func load_moves(id: String, poses: Dictionary) -> Dictionary:
 		for part in SPECIAL_PARTS:
 			if move.has(part):
 				_check_special(m, move[part], moves, poses)
+		assert(moves.has(move.get("stales", m)), "Move %s goes stale as an unknown move" % m)
 		assert(not move.has("throw") or poses.index.has(move.throw.grip), "Move %s holds by an unknown body point" % m)
 		assert(not move.has("air_move") or moves.has(move.air_move), "Move %s is an unknown move in the air" % m)
 		for list in [move.hitboxes, move.get("hurtboxes", []), move.get("refresh", [])]:

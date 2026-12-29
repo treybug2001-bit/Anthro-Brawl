@@ -7,7 +7,7 @@ const Voices := preload("res://view/voices.gd")
 const Face := preload("res://view/face.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Cpu := preload("res://sim/cpu.gd")
-const CAST := ["flak", "halvard", "talon", "yuzu", "bruno"]
+const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const KINDS := {"light": 3, "heavy": 5, "hurt": 3, "hard": 3, "protest": 1, "out": 2, "dizzy": 1, "pick": 2, "gesture": 3, "ko": 3, "back": 3, "win": 3}
 
 var v

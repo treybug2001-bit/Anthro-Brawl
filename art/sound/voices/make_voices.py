@@ -34,7 +34,7 @@ BATCH = 8
 
 def plain(text):
     text = text.lower().replace("-", " ").replace("marshall", "marshal").replace("tallon", "talon").replace("bye bye", "buh bye").replace("cmon", "come on")
-    return re.sub(r"[^a-z ]", "", text).split()
+    return [re.sub(r"^a+h$", "ah", w) for w in re.sub(r"[^a-z ]", "", text).split()]
 
 
 def wrong(heard, wanted):
@@ -147,6 +147,9 @@ def judge(studio, who, name, line, x, heard):
             points -= 1.0 + abs(long - np.clip(long, lo, hi)) * 2
         # A grunt that somebody takes for a sentence is none.
         points -= 0.3 * max(len(set(plain(heard))) - 2, 0)
+        # Nor is one that sounds like swearing.
+        if re.search(r"\b(f+u+c*k+|sh+i+t|fag|dick|cock|cunt|bitch|ass|damn|god|jesus)", heard.lower()):
+            points -= 6.0
     else:
         off = wrong(heard, say)
         points -= 3.0 * off

@@ -34,7 +34,7 @@ func test_reach() -> void:
 			# Flak's open palm, held out ahead of him, does the same.
 			# Bruno is tall, and holds both hands far out in front of him, where the blade of the forward smash comes down first.
 			var least := 1 if target == "bruno" and id == "fsmash" else 2
-			var most := 16 if target in ["yuzu", "bruno"] and id == "utilt" else (14 if target == "yuzu" or (target == "flak" and id == "utilt") else 12)
+			var most := 16 if target in ["yuzu", "bruno", "trotter"] and id == "utilt" else (14 if target == "yuzu" or (target == "flak" and id == "utilt") else 12)
 			check("...the tip of %s on %s is at the far end only" % [id, target], tips.size() >= least and tips[-1] == hits[-1] and tips[0] >= 9 and tips.size() <= most, tips)
 
 
