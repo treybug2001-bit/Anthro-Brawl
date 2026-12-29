@@ -176,14 +176,16 @@ func sides() -> Array:
 func _be_lost(code: String, file: String) -> void:
 	await until("all four are here", func(): return o.state == "lobby" and m.picks.size() == 4, 35.0)
 	if o.me == 1:
+		# Not before both others have seen all four: a slow one would hear of us coming and going at once.
+		await until("the other two have chosen", func(): return m.picks.size() == 4 and m.picks[2].id == "bruno" and m.picks[3].id == "bruno", 12.0)
 		await key(KEY_ESCAPE)
 		check("back leaves the lobby", o.state == "off" and m.screen == "online", [o.state, m.screen])
 	else:
 		var was: int = o.me
-		m.picks[was].id = "talon"
+		m.picks[was].id = "bruno"
 		o.tell_pick()
 		await until("somebody leaves, and we move up a seat", func(): return m.picks.size() == 3 and o.me == was - 1, 12.0)
-		check("our fighter with us", m.picks[o.me].id == "talon" and m.who_is(o.me) == "YOU" and m.who_is(0) == "P1", m.picks)
+		check("our fighter with us", m.picks[o.me].id == "bruno" and m.who_is(o.me) == "YOU" and m.who_is(0) == "P1", m.picks)
 		await key(KEY_ENTER)
 		await until("the match begins", func(): return o.state == "playing" and main.world.fighters.size() == 3, 15.0)
 		await until("the count is over", func(): return main.world.versus.phase == "play")
