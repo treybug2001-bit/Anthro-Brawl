@@ -1,7 +1,7 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Five characters, three stages, real matches
-for two to four against friends next to you or the computer, or against up to three friends far away, nine short lessons for
+for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, nine short lessons for
 beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
 | Character | Role | Who |
@@ -891,7 +891,7 @@ Your table gives six values for each of the first three characters. Everything e
 - Computers never go after a teammate. With team damage on they also hold back attacks that would hit him, but fast ones and long rushes still catch
   one now and then: about 15% of their damage at level 9.
 - The winning team cheers together, and a win in a best of 3 or 5 counts for all of them.
-- Replays from 1.4.0 still play. Online everybody needs the same version, as after every change of what is said over the line.
+- Online everybody needs the same version, as after every change of what is said over the line.
 
 **Colors** (`data/colors.json`)
 - Your three wishes: Star Pilot for Flak after Fox McCloud (light jacket, green trousers, red scarf), Bounty Racer for Marshal Talon after Captain
