@@ -8,6 +8,9 @@ const HOT := Color(1.0, 0.36, 0.26)
 const GOOD := Color(0.45, 1.0, 0.55)
 ## Player one to player four.
 const PLAYER := [Color(1.0, 0.40, 0.28), Color(0.32, 0.64, 1.0), Color(1.0, 0.84, 0.18), Color(0.36, 0.84, 0.42)]
+## In a team battle everybody has the colour of his team.
+const TEAM := [Color(1.0, 0.33, 0.24), Color(0.28, 0.60, 1.0)]
+const TEAM_NAMES := ["Red team", "Blue team"]
 
 static var _heavy: Font
 static var _plain: Font

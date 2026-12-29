@@ -169,6 +169,11 @@ func step(pads: Array) -> void:
 		versus.end_frame()
 
 
+## Do this fighter's attacks reach that one? Teammates only hurt each other if the rules say so.
+func can_hurt(by: int, whom: int) -> bool:
+	return by != whom and (versus == null or versus.can_hurt(by, whom))
+
+
 func is_out(x: float, y: float) -> bool:
 	return room_at(x, y) < 0.0
 
@@ -208,7 +213,7 @@ static func is_harmless(box: Dictionary) -> bool:
 ## A charge that runs into somebody, or into their shield, turns into its blow. All are found first
 ## and turned after, so it does not matter who is player one.
 func _resolve_touches(frozen: Array) -> void:
-	var found: Array = fighters.filter(func(f): return not frozen[f.index] and f.move.has("strike") and fighters.any(func(q): return q != f and _feels(f, q)))
+	var found: Array = fighters.filter(func(f): return not frozen[f.index] and f.move.has("strike") and fighters.any(func(q): return can_hurt(f.index, q.index) and _feels(f, q)))
 	for f in found:
 		f.special.strike()
 		f.update_shapes()
@@ -234,7 +239,7 @@ func _resolve_clashes(frozen: Array) -> void:
 		for j in range(i + 1, fighters.size()):
 			var p = fighters[i]
 			var q = fighters[j]
-			if frozen[i] or frozen[j] or p.state != "attack" or q.state != "attack" or p.move.get("no_clash", false) or q.move.get("no_clash", false):
+			if frozen[i] or frozen[j] or p.state != "attack" or q.state != "attack" or p.move.get("no_clash", false) or q.move.get("no_clash", false) or not can_hurt(i, j):
 				continue
 			var met := _first_clash(p, q)
 			if met.is_empty():
@@ -278,7 +283,7 @@ func _resolve_hits(frozen: Array) -> void:
 		if frozen[i]:
 			continue
 		for victim in fighters:
-			if victim.index == i:
+			if not can_hurt(i, victim.index):
 				continue
 			var hit := _contact(fighters[i], victim)
 			if not hit.is_empty():
@@ -426,7 +431,7 @@ func _hurt(victim, damage: float, by) -> void:
 	var before: float = victim.percent
 	victim.percent = minf(before + damage, 999.0)
 	if versus:
-		versus.note_damage(by.index, victim.percent - before)
+		versus.note_damage(by.index, victim.index, victim.percent - before)
 
 
 ## Hits send away from the attacker, even when they land behind him. What was thrown sends its own way.
@@ -486,7 +491,7 @@ func _resolve_grabs(frozen: Array) -> void:
 		var p = fighters[i]
 		if frozen[i] or p.hitlag > 0 or p.hitboxes.is_empty():
 			continue
-		var near: Array = fighters.filter(func(q): return q != p and q.hitlag == 0 and not q.info().get("no_grab", false) and _grab_reaches(p, q))
+		var near: Array = fighters.filter(func(q): return can_hurt(i, q.index) and q.hitlag == 0 and not q.info().get("no_grab", false) and _grab_reaches(p, q))
 		if not near.is_empty():
 			found.append([p, near.reduce(func(a, b): return b if _gap(p, b) < _gap(p, a) else a)])
 	if found.size() > 1:

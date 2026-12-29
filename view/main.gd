@@ -35,6 +35,7 @@ const FrameCounter := preload("res://view/frame_counter.gd")
 const Replays := preload("res://view/replays.gd")
 const Playback := preload("res://view/playback.gd")
 const Keeper := preload("res://sim/keeper.gd")
+const Style := preload("res://view/style.gd")
 
 const BUFFER_STEPS := [0, 4, 6, 9]
 const HOLD_BEFORE_REPEAT := 20
@@ -342,7 +343,7 @@ func show_step() -> void:
 	lesson_hud.clear()
 
 
-## picks: for each of the two to four who play {id, color, source, level}. See view/menus.gd.
+## picks: for each of the two to four who play {id, color, source, level, team}. See view/menus.gd.
 func begin_versus(picks: Array) -> void:
 	_picks = picks.duplicate(true)
 	_new_set()
@@ -379,14 +380,14 @@ func _set_up(stage: String) -> void:
 	_show_panels()
 
 
-## A match against others at their own computers. habits are the options each player brings along, me is our side.
-## From here on view/online.gd moves the world.
-func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn: Array) -> void:
+## A match against others at their own computers. habits are the options each player brings along, me is our side, and
+## teams says who is on which, if the rules want any. From here on view/online.gd moves the world.
+func begin_online(stage: String, fighters: Array, habits: Array, me: int, worn: Array, teams: Array = []) -> void:
 	mode = "versus"
 	# All have to play by the numbers in the files, whatever was tried out in the value editor.
 	data.load_play()
 	_new_field(stage)
-	_start_match(range(fighters.size()).map(func(i): return {"id": fighters[i], "source": Menus.AWAY, "color": worn[i]}), rules)
+	_start_match(range(fighters.size()).map(func(i): return {"id": fighters[i], "source": Menus.AWAY, "color": worn[i], "team": teams[i] if i < teams.size() else i % 2}), rules)
 	player_names = []
 	var seats := []
 	for i in fighters.size():
@@ -413,7 +414,7 @@ func watch(path: String, from_results := false) -> bool:
 	for key in h.numbers:
 		if data.common.has(key):
 			data.common[key] = h.numbers[key]
-	_start_match(range(h.fighters.size()).map(func(i): return {"id": h.fighters[i], "source": Menus.AWAY, "color": h.colors[i]}), h.rules)
+	_start_match(range(h.fighters.size()).map(func(i): return {"id": h.fighters[i], "source": Menus.AWAY, "color": h.colors[i], "team": h.teams[i] if h.rules.get("teams", false) else 0}), h.rules)
 	player_names = h.names.duplicate()
 	devices.set("seats", player_names.map(func(_n): return []))
 	match_hud.clear()
@@ -443,7 +444,26 @@ func _start_match(picks: Array, how: Dictionary) -> void:
 			Cpu.learn(data, world.fighters[i].character)
 			cpus[i] = Cpu.new(i, picks[i].level, randi())
 	character = world.fighters[0].character
-	world.versus = Versus.new(world, how)
+	var sides := range(picks.size()).map(func(i): return picks[i].get("team", i % 2)) if how.get("teams", false) else []
+	if sides and sides.min() == sides.max():
+		# Somebody has to be on the other one.
+		sides = range(picks.size()).map(func(i): return i % 2)
+	world.versus = Versus.new(world, how, sides)
+
+
+## The colour a player is known by: his own, or the one of his team.
+func color_of(i: int) -> Color:
+	return Style.TEAM[world.versus.team[i]] if in_teams() else Style.PLAYER[i]
+
+
+func in_teams() -> bool:
+	return world.versus != null and world.versus.in_teams()
+
+
+## Everybody's number from left to right, wherever they are shown in a row: teammates side by side, the red ones first.
+func in_order() -> Array:
+	var all := range(world.fighters.size())
+	return all.filter(func(i): return world.versus.team[i] == 0) + all.filter(func(i): return world.versus.team[i] != 0) if in_teams() else all
 
 
 ## Everybody who holds a controller is out, and the computers fight on among themselves.
@@ -471,8 +491,8 @@ func is_match_done() -> bool:
 
 
 func finish_match() -> void:
-	if world.versus.winner >= 0:
-		wins[world.versus.winner] += 1
+	for i in wins.size():
+		wins[i] += int(world.versus.has_won(i))
 	replays.end(true)
 	menus.open("results")
 
@@ -507,7 +527,7 @@ func keep_choices() -> void:
 	# As a guest online we play by somebody else's rules, and friends sit on the other seats. They are not ours to keep.
 	var all: Array = online.own_picks() if online.is_on() else menus.everyone()
 	GameData.save_json(choices_path, {"rules": rules if not online.is_on() or online.is_host() else online.own_rules(), "options": options, "stage": stage_choice, "controls": controls.sets,
-		"fighters": all.map(func(p): return p.id), "colors": all.map(func(p): return p.color), "levels": all.map(func(p): return p.level), "many": menus.many,
+		"fighters": all.map(func(p): return p.id), "colors": all.map(func(p): return p.color), "levels": all.map(func(p): return p.level), "teams": all.map(func(p): return p.team), "many": menus.many,
 		"lessons": {"learned": menus.learned, "fighter": menus.lesson_fighter}})
 
 
@@ -547,6 +567,10 @@ func _recall_choices() -> void:
 	for i in mini(levels.size(), all.size()) if levels is Array else 0:
 		if levels[i] is float:
 			all[i].level = clampi(int(levels[i]), 1, Cpu.BEST)
+	var sides = kept.get("teams")
+	for i in mini(sides.size(), all.size()) if sides is Array else 0:
+		if sides[i] is float:
+			all[i].team = clampi(int(sides[i]), 0, 1)
 	if kept.get("many") is float:
 		menus.many = clampi(int(kept.many), 2, all.size())
 	var taught = kept.get("lessons")
@@ -822,19 +846,21 @@ func _process(delta: float) -> void:
 		return
 	var frozen := _pace == KO_FREEZE_PACE
 	ko_focus = lerpf(ko_focus, 1.0 if frozen else 0.0, 1.0 - exp((-14.0 if frozen else -6.0) * delta))
-	var hero = _hero()
-	if hero != null:
-		subjects = [CameraRig.subject(hero, draw_position(hero))]
-	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect(), hero != null)
+	var heroes := _heroes()
+	if heroes:
+		subjects = heroes.map(func(f): return CameraRig.subject(f, draw_position(f)))
+	# One stands large in the picture. Of a team all have to be in it.
+	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect(), heroes.size() == 1)
 	_aim_camera()
 
 
-## Whoever has won and shows it, once the fire of the last knockout has burned down. Null while nobody does.
-func _hero():
+## Whoever has won and still stands, once one of them shows it and the fire of the last knockout has burned down.
+## Nobody before that.
+func _heroes() -> Array:
 	if world.versus == null or world.versus.phase != "over" or world.versus.age <= END_SLOW_FRAMES or world.versus.winner < 0:
-		return null
-	var f = world.fighters[world.versus.winner]
-	return f if f.pose.cheered and f.state == "wait" else null
+		return []
+	var all: Array = world.fighters.filter(func(f): return world.versus.has_won(f.index) and not f.info().get("out_of_play", false))
+	return all if all.any(func(f): return f.pose.cheered and f.state == "wait") else []
 
 
 func _aspect() -> float:

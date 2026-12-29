@@ -1,5 +1,5 @@
 {
-	"version": 2,
+	"version": 3,
 	"ports": [47600, 47601, 47602, 47603],
 	"address_servers": [["stun.cloudflare.com", 3478], ["stun.l.google.com", 19302]],
 	"open_router": true,

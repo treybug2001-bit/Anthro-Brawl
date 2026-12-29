@@ -123,23 +123,25 @@ func _rules() -> void:
 		await key(KEY_DOWN)
 	await key(KEY_ENTER)
 	check("arrow keys and Enter open the rules", m.screen == "rules", m.screen)
-	check("three stocks and eight minutes to begin with", main.rules.stocks == 3 and main.rules.minutes == 8, main.rules)
+	check("three stocks and eight minutes to begin with, and no teams", main.rules.stocks == 3 and main.rules.minutes == 8 and not main.rules.teams and not main.rules.team_damage, main.rules)
+	await key(KEY_DOWN)
+	await key(KEY_DOWN)
 	await key(KEY_RIGHT)
 	check("right adds a stock", main.rules.stocks == 4, main.rules.stocks)
 	for i in 4:
 		await key(KEY_LEFT)
 	check("left takes them away, down to endless", main.rules.stocks == 0, main.rules.stocks)
-	m._row.rules = 1
+	m._row.rules = 3
 	for i in 8:
 		m.act(KEYS, "left")
 	check("without stocks there has to be a timer", main.rules.minutes == 0 and main.rules.stocks == 3 or main.rules.minutes > 0, main.rules)
-	for row in [2, 3, 4, 5]:
+	for row in [0, 1, 4, 5, 6, 7]:
 		var before: String = m.rows()[row].text + m.rows()[row].value
 		m._row.rules = row
 		m.act(KEYS, "right")
 		check("%s can be changed" % m.rows()[row].text.to_lower(), m.rows()[row].text + m.rows()[row].value != before)
 	choose("BACK TO THE USUAL RULES")
-	check("and everything goes back to usual at once", main.rules == main.data.rules, main.rules)
+	check("and everything goes back to usual at once", main.rules == main.data.rules and m.many == 2, [main.rules, m.many])
 	await key(KEY_ESCAPE)
 	check("Escape goes back to the title", m.screen == "title", m.screen)
 

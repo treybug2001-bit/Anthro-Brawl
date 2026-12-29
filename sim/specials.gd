@@ -282,11 +282,11 @@ func _hop(r: Dictionary) -> void:
 	f.hop_undecided = false
 
 
-## Is somebody standing or floating right in front of him?
+## Is somebody he could hit standing or floating right in front of him?
 func _is_close(reach: float) -> bool:
 	for q in f.world.fighters:
 		var gap: float = (q.x - f.x) * f.facing
-		if q != f and gap >= 0.0 and gap < reach and absf(q.y - f.y) < f.a.ecb_height * 1.5:
+		if f.world.can_hurt(f.index, q.index) and gap >= 0.0 and gap < reach and absf(q.y - f.y) < f.a.ecb_height * 1.5:
 			return true
 	return false
 

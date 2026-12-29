@@ -114,7 +114,7 @@ func _gesture(rule: Dictionary) -> String:
 		if now:
 			rested = 0
 			return rule.gesture
-	elif versus.winner == fighter.index and versus.age >= rule.win_from and not cheered:
+	elif versus.has_won(fighter.index) and versus.age >= rule.win_from and not cheered:
 		cheered = true
 		return rule.win
 	return rule.clip

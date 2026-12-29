@@ -1,6 +1,6 @@
 extends RefCounted
-## A real match for two to four, everyone for himself: the count before it, stocks, the clock, coming back after a
-## knockout, dropping out, and who wins.
+## A real match for two to four, everyone for himself or in teams: the count before it, stocks, the clock, coming back
+## after a knockout, dropping out, and who wins.
 ## It counts frames like the rest of the simulation, so the same inputs always play the same match.
 ##
 ## Rules, from data/rules.json or changed by the players:
@@ -9,6 +9,8 @@ extends RefCounted
 ##   tie            who wins when time runs out on equal stocks: "percent" or "sudden death"
 ##   start_percent  damage everyone begins every stock with
 ##   launch_rate    all knockback times this
+##   teams          teams fight each other. A team is out with the last stock of its last fighter, and wins or loses together
+##   team_damage    attacks reach teammates too. Only means something with teams
 
 const Pad := preload("res://sim/pad.gd")
 const FPS := 60
@@ -27,13 +29,16 @@ var clock := -1
 var played := 0
 var sudden := false
 var stocks: Array = []
-## Who has won, or -1. Only means something once the phase is "over".
+## Which team everyone is on. Without teams everyone is one of his own.
+var team: Array = []
+## Who has won, or -1. Of a team, whoever has done best. Only means something once the phase is "over".
 var winner := -1
 ## What ended it: "stocks", "time", "sudden death", "called" or "left".
 var ended_by := ""
 ## One record per fighter, for the results: {kos, selfs, falls, dealt, best_combo}. falls counts every stock lost.
+## What he does to his own team is no merit, and only counts as "own": the damage he has done them.
 var tally: Array = []
-## Where everyone has come in: 1 for the winner, or 0 while it is still open.
+## Where everyone has come in: 1 for the winner, or 0 while it is still open. A team comes in together.
 var places: Array = []
 
 ## The players have had enough: whoever is ahead wins on the next frame.
@@ -45,15 +50,19 @@ var quit: Array = []
 var _out: Array = []
 
 
-func _init(w, how: Dictionary) -> void:
+## sides: for each fighter the team he is on, or nothing if everyone fights for himself.
+func _init(w, how: Dictionary, sides: Array = []) -> void:
 	world = w
 	rules = how.duplicate()
 	c = w.data.common
+	team = sides.duplicate() if in_teams() else range(world.fighters.size())
 	world.launch_rate = rules.launch_rate
 	clock = int(rules.minutes * 60 * FPS) if rules.minutes > 0 else -1
 	for f in world.fighters:
 		stocks.append(int(rules.stocks))
 		tally.append({"kos": 0, "selfs": 0, "falls": 0, "dealt": 0.0, "best_combo": 0})
+		if in_teams():
+			tally[-1].own = 0.0
 		places.append(0)
 		quit.append(false)
 	_line_up(rules.start_percent, still_in())
@@ -63,9 +72,46 @@ func endless() -> bool:
 	return rules.stocks <= 0
 
 
-## Everyone whose place is still open.
+func in_teams() -> bool:
+	return rules.get("teams", false)
+
+
+## Do these two fight on the same side? Nobody is his own teammate.
+func are_mates(i: int, k: int) -> bool:
+	return i != k and team[i] == team[k]
+
+
+## Do this one's attacks reach that one? Those of a teammate only if the rules say so.
+func can_hurt(i: int, k: int) -> bool:
+	return team[i] != team[k] or i != k and rules.get("team_damage", false)
+
+
+## Has he won, by himself or with his team?
+func has_won(i: int) -> bool:
+	return winner >= 0 and team[i] == team[winner]
+
+
+## Everyone who still fights.
 func still_in() -> Array:
+	return _undecided().filter(func(i): return not is_beaten(i))
+
+
+## Everyone whose place is still open, also those who are out and hope for their team.
+func _undecided() -> Array:
 	return range(places.size()).filter(func(i): return places[i] == 0)
+
+
+## The teams these are on, each once.
+func _teams_of(who: Array) -> Array:
+	var out := []
+	for i in who:
+		if not team[i] in out:
+			out.append(team[i])
+	return out
+
+
+func _members(t: int) -> Array:
+	return range(team.size()).filter(func(i): return team[i] == t)
 
 
 ## Out for good, while the others play on.
@@ -79,17 +125,43 @@ func _spots(kind: String, count: int) -> Array:
 	return stage.get("crowd", {}).get(str(count), stage)[kind]
 
 
-## These on their marks, on the ground, facing the middle. The others stay out.
+## The marks for these, in the same order. Teammates stand together, and two teams on the two sides of the stage.
+func _marks_for(who: Array) -> Array:
+	var starts := _spots("starts", who.size())
+	if not in_teams():
+		return range(who.size()).map(func(n): return starts[n % starts.size()])
+	var sides := _teams_of(who)
+	sides.sort()
+	if sides.size() == 2 and who.size() > 2:
+		# One against two: the gap is between the teams.
+		starts = _spots("starts", 4)
+	var order := []
+	for t in sides:
+		order.append_array(who.filter(func(i): return team[i] == t))
+	var out := []
+	for i in who:
+		var n: int = order.find(i)
+		if team[i] == sides[-1]:
+			# The last team fills the marks from the right.
+			n += starts.size() - order.size()
+		var foes: Array = who.filter(func(k): return team[k] != team[i])
+		var s: Array = starts[n].duplicate()
+		s[2] = 1 if foes.is_empty() or order.find(foes[0]) > order.find(i) else -1
+		out.append(s)
+	return out
+
+
+## These on their marks, on the ground, facing the middle, or in teams the others. The others stay out.
 func _line_up(percent: float, who: Array) -> void:
 	world.projectiles.list.clear()
-	var starts := _spots("starts", who.size())
+	var starts := _marks_for(who)
 	for i in world.fighters.size():
 		var f = world.fighters[i]
 		if not i in who:
 			f.respawn()
 			f.leave_play(_way_back(i))
 			continue
-		var s: Array = starts[who.find(i) % starts.size()]
+		var s: Array = starts[who.find(i)]
 		f.respawn()
 		f.x = s[0]
 		f.y = s[1]
@@ -165,7 +237,7 @@ func end_frame() -> void:
 		played += 1
 	for o in _out:
 		_lose_stock(o[0], o[1])
-	if still_in().any(is_beaten) and _drop_out():
+	if _undecided().any(is_beaten) and _drop_out():
 		return
 	for f in world.fighters:
 		if f.state == "gone" and f.state_frame >= int(c.match_gone_frames) and not is_beaten(f.index):
@@ -175,8 +247,10 @@ func end_frame() -> void:
 	if phase == "play" and called:
 		_rank(true)
 		# Nobody plays on for this. The first of those who are level has it.
-		while places.count(1) > 1:
-			places[places.rfind(1)] = 2
+		var level := _teams_of(_in_place(1))
+		for t in level.slice(1):
+			for i in _members(t):
+				places[i] = 2
 		_finish("called")
 		return
 	if phase == "play" and clock > 0:
@@ -191,24 +265,32 @@ func _lose_stock(i: int, by: int) -> void:
 	if not endless():
 		stocks[i] -= 1
 	tally[i].falls += 1
-	if by >= 0:
-		tally[by].kos += 1
-	else:
+	if by < 0:
 		tally[i].selfs += 1
+	elif not are_mates(by, i):
+		tally[by].kos += 1
 	_tell("stock", {"fighter": i, "left": stocks[i], "by": by})
+	if in_teams() and is_beaten(i):
+		_tell_beaten(i)
+
+
+## Out for good, while his team fights on.
+func _tell_beaten(i: int) -> void:
+	if _members(team[i]).any(func(k): return not is_beaten(k)):
+		_tell("beaten", {"fighter": i, "place": 0})
 
 
 ## Somebody has taken damage. Throws, needles and counters all count.
-func note_damage(by: int, amount: float) -> void:
+func note_damage(by: int, to: int, amount: float) -> void:
 	if phase == "play":
-		tally[by].dealt += amount
+		tally[by]["own" if are_mates(by, to) else "dealt"] += amount
 
 
 func _note_combos() -> void:
 	if phase != "play":
 		return
 	for r in world.reports.values():
-		if r.has("hits") and r.frame == world.frame:
+		if r.has("hits") and r.frame == world.frame and not are_mates(r.attacker, r.victim):
 			tally[r.attacker].best_combo = maxi(tally[r.attacker].best_combo, r.hits)
 
 
@@ -219,54 +301,83 @@ func points(i: int) -> int:
 	return tally[i].kos - tally[i].falls + (tally[1 - i].selfs if tally.size() == 2 else 0)
 
 
-## Whoever has lost his last stock comes in behind everyone who is left. Returns true when that was the end of it.
+## A team that has lost its last stock comes in behind all that are left. Without teams everyone is one of his own.
+## Returns true when that was the end of it.
 func _drop_out() -> bool:
-	var beaten := still_in().filter(is_beaten)
-	var left := places.count(0) - beaten.size()
-	for i in beaten:
-		places[i] = left + 1
-	if left == 0 and beaten.any(func(i): return quit[i]):
+	var all := _teams_of(_undecided())
+	var beaten := all.filter(func(t): return _members(t).all(is_beaten))
+	if beaten.is_empty():
+		return false
+	var went_home := func(t): return _members(t).all(func(i): return quit[i])
+	var left := all.size() - beaten.size()
+	for t in beaten:
+		_place(t, left + 1)
+	if left == 0 and beaten.any(went_home):
 		# The last ones fall together. Whoever stayed until then comes in before those who went home.
-		var stayed := beaten.filter(func(i): return not quit[i])
+		var stayed := beaten.filter(func(t): return not went_home.call(t))
 		if stayed.is_empty():
 			stayed = [beaten[0]]
-		for i in beaten:
-			places[i] = 1 if i in stayed else 1 + stayed.size()
+		for t in beaten:
+			_place(t, 1 if t in stayed else 1 + stayed.size())
 	if left > 1:
-		for i in beaten:
+		for i in range(team.size()).filter(func(k): return team[k] in beaten):
 			_tell("beaten", {"fighter": i, "place": places[i]})
 		return false
-	for i in still_in():
+	for i in _undecided():
 		places[i] = 1
-	_finish("left" if beaten.all(func(i): return quit[i]) else "sudden death" if sudden else "stocks")
+	_finish("left" if beaten.all(went_home) else "sudden death" if sudden else "stocks")
 	return true
 
 
-## Time is up. Everyone who is still in gets his place.
+func _place(t: int, at: int) -> void:
+	for i in _members(t):
+		places[i] = at
+
+
+func _in_place(at: int) -> Array:
+	return range(places.size()).filter(func(i): return places[i] == at)
+
+
+## Time is up. Every team that is still in gets its place, and everyone on it.
 func _rank(by_percent: bool) -> void:
-	var all := still_in()
-	for i in all:
-		places[i] = 1 + all.filter(func(k): return _is_ahead(k, i, by_percent)).size()
+	var all := _teams_of(_undecided())
+	for t in all:
+		_place(t, 1 + all.filter(func(o): return _is_ahead(_members(o), _members(t), by_percent)).size())
 
 
-func _is_ahead(i: int, k: int, by_percent: bool) -> bool:
-	var a: float = points(i) if endless() else stocks[i]
-	var b: float = points(k) if endless() else stocks[k]
+## Are these ahead of those? A team counts everything together.
+func _is_ahead(these: Array, those: Array, by_percent: bool) -> bool:
+	var a := _worth(these)
+	var b := _worth(those)
 	if a == b and by_percent:
 		# Less damage is better.
-		a = -world.fighters[i].percent
-		b = -world.fighters[k].percent
+		a = -_damage_on(these)
+		b = -_damage_on(those)
 	return a > b and not is_equal_approx(a, b)
 
+
+func _worth(who: Array) -> float:
+	var out := 0.0
+	for i in who:
+		out += points(i) if endless() else stocks[i]
+	return out
+
+
+## Whoever is out carries none.
+func _damage_on(who: Array) -> float:
+	var out := 0.0
+	for i in who:
+		out += 0.0 if is_beaten(i) else world.fighters[i].percent
+	return out
 
 
 ## The places are given. Whoever shares the first one plays on for it.
 func _finish(how: String) -> void:
-	var first := range(places.size()).filter(func(i): return places[i] == 1)
-	if first.size() > 1:
-		_sudden_death(first)
+	var first := _in_place(1)
+	if _teams_of(first).size() > 1:
+		_sudden_death(first.filter(func(i): return not quit[i]))
 		return
-	winner = first[0]
+	winner = first.reduce(func(a, b): return b if is_beaten(a) and not is_beaten(b) or is_beaten(a) == is_beaten(b) and _is_ahead([b], [a], true) else a)
 	ended_by = how
 	phase = "over"
 	age = 0
@@ -288,7 +399,7 @@ func _sudden_death(who: Array) -> void:
 
 ## Is this the stock that decides it?
 func on_last_stock(i: int) -> bool:
-	return not endless() and stocks[i] == 1 and places.count(0) == 2
+	return not endless() and stocks[i] == 1 and _teams_of(still_in()).size() == 2 and _members(team[i]).all(func(k): return k == i or is_beaten(k))
 
 
 ## The clock the way it is shown, "7:59". Rounds up, so it only reads 0:00 when it is over.
@@ -304,4 +415,4 @@ func _tell(type: String, more: Dictionary) -> void:
 
 
 func snapshot() -> Array:
-	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, quit, rules]
+	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, quit, rules] + (team if in_teams() else [])

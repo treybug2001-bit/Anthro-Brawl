@@ -80,9 +80,13 @@ func _process(delta: float) -> void:
 
 
 func _card_area(i: int) -> Rect2:
-	# Closer together the more there are.
+	# Closer together the more there are, and teammates side by side.
 	var step: float = [350.0, 350.0, 350.0, 330.0, 300.0][_count()]
-	return Rect2(Vector2(size.x * 0.5 + (i - (_count() - 1) * 0.5) * step - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
+	var apart := 0.0
+	if main.in_teams() and _count() > 2:
+		step = 282.0
+		apart = 27.0 * (1 if main.world.versus.team[i] > 0 else -1)
+	return Rect2(Vector2(size.x * 0.5 + (main.in_order().find(i) - (_count() - 1) * 0.5) * step + apart - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
 
 
 func _draw() -> void:
@@ -134,7 +138,7 @@ func _draw_tags() -> void:
 			continue
 		var p: Vector2 = main.draw_position(f)
 		var at: Vector2 = main.to_screen(p.x, p.y + f.a.ecb_height + 6.5)
-		var col: Color = Style.PLAYER[i]
+		var col: Color = main.color_of(i)
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -9), at + Vector2(7, -9), at]), col)
 		Style.write(self, at + Vector2(0, -13), main.player_names[i], 17, col, 0.5, 5)
 
@@ -153,7 +157,7 @@ func _draw_card(on: Control, i: int) -> void:
 		return
 	var f = main.world.fighters[i]
 	var r := _card_area(i)
-	var col: Color = Style.PLAYER[i]
+	var col: Color = main.color_of(i)
 	Style.bar(on, r, Color(Style.DARK, 0.80))
 	Style.bar(on, Rect2(r.position.x - 4, r.position.y, 7, r.size.y), col)
 	var head: Texture2D = main.portraits.card(i, f.character.id, main.fighter_views[i].face, main.colors[i])
@@ -162,10 +166,11 @@ func _draw_card(on: Control, i: int) -> void:
 	Style.write(on, Vector2(left, r.position.y + 17), main.player_names[i], 14, col)
 	Style.write(on, Vector2(left + Style.width(main.player_names[i], 14) + 7, r.position.y + 17), f.character.name, 14, Style.DIM)
 
-	if v.is_beaten(i) and v.places[i] > 1:
+	if v.is_beaten(i) and (v.places[i] > 1 or v.in_teams()):
 		var word := "LEFT" if v.quit[i] else "OUT"
 		Style.write(on, Vector2(left, r.position.y + 57), word, 36, Style.DIM, 0.0, 6)
-		Style.write(on, Vector2(left + Style.width(word, 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
+		if not v.in_teams():
+			Style.write(on, Vector2(left + Style.width(word, 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
 	elif f.state != "gone":
 		var p: float = f.percent
 		var hot := clampf(p / 150.0, 0.0, 1.0)
@@ -201,7 +206,7 @@ func _draw_stocks(on: Control, at: Vector2, i: int, id: String) -> void:
 		return
 	for n in count:
 		var spot := Rect2(at + Vector2(n * 23.0, 0), Vector2(19, 19))
-		on.draw_circle(spot.get_center(), 10.5, Color(Style.PLAYER[i], 0.85))
+		on.draw_circle(spot.get_center(), 10.5, Color(main.color_of(i), 0.85))
 		on.draw_texture_rect(head, spot, false)
 
 

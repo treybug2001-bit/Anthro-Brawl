@@ -4,10 +4,10 @@ extends Node
 ## others need to know. The lobby and its code stay until the host closes it: friends can come and go. What they say:
 ##
 ##   hello   version, fingerprints and options: do the two games fit together? The host adds whether a match is on
-##   lobby   from the host: who sits where, as which fighter, and ready or not. Everybody is choosing now
-##   pick    which fighter, and ready or not
+##   lobby   from the host: who sits where, as which fighter, on which team, and ready or not. Everybody is choosing now
+##   pick    which fighter, which team, and ready or not
 ##   rules   the host's rules. They count for all
-##   start   the host begins a match: stage, rules, fighters, everybody's options, and which one is yours
+##   start   the host begins a match: stage, rules, fighters, teams, everybody's options, and which one is yours
 ##   loaded  everything is on screen here
 ##   go      from the host: it is on screen everywhere, the match begins
 ##   want    after a match: "rematch" or "fighters"
@@ -48,8 +48,8 @@ var code := ""
 var note := ""
 ## Is that good news?
 var note_is_good := false
-## The host's friends, in the order of their seats: {peer, habits, id, color, ready, side, loaded}. The first of them has
-## the seat after his. side is the one he played in the last match or plays in the one that is on, or -1 if he came later.
+## The host's friends, in the order of their seats: {peer, habits, id, color, team, ready, side, loaded}. The first of them
+## has the seat after his. side is the one he played in the last match or plays in the one that is on, or -1 if he came later.
 var friends: Array = []
 ## Host: friends who are here but have to wait. Guest: a match is on over there, and we get in after it.
 var waiting := 0
@@ -408,7 +408,8 @@ func _hear_hello(peer, m: Dictionary) -> void:
 		return
 	if not _friend_of(peer).is_empty():
 		return
-	friends.append({"peer": peer, "habits": _clean_habits(m.get("habits")), "id": main.data.settings.roster[friends.size() % main.data.settings.roster.size()], "color": 0, "ready": false, "side": -1, "loaded": false})
+	friends.append({"peer": peer, "habits": _clean_habits(m.get("habits")), "id": main.data.settings.roster[friends.size() % main.data.settings.roster.size()], "color": 0,
+		"team": main.menus.smaller_team([main.menus.picks[0]] + friends), "ready": false, "side": -1, "loaded": false})
 	peer.say({"t": "rules", "rules": main.rules})
 	if state in ["hosting", "lobby"]:
 		_say("Your friend is here" if friends.size() == 1 else "P%d is here" % (friends.size() + 1), true)
@@ -425,6 +426,7 @@ func _hear_friend(f: Dictionary, m: Dictionary) -> void:
 			if m.get("id") in main.data.settings.roster:
 				f.id = m.id
 				f.color = Colors.clean(m.id, _whole(m.get("color")))
+				f.team = clampi(_whole(m.get("team")), 0, 1)
 				f.ready = m.get("ready") == true
 				if state == "lobby":
 					_tell_seats()
@@ -489,7 +491,7 @@ func _gather(afresh: bool) -> void:
 ## How the seats look, for everybody but us as they are here.
 func _seats() -> Array:
 	var p: Dictionary = main.menus.picks[0]
-	return [{"id": p.id, "color": p.color, "ready": p.ready and state == "lobby"}] + friends.map(func(f): return {"id": f.id, "color": f.color, "ready": f.ready})
+	return [{"id": p.id, "color": p.color, "team": p.team, "ready": p.ready and state == "lobby"}] + friends.map(func(f): return {"id": f.id, "color": f.color, "team": f.team, "ready": f.ready})
 
 
 func _tell_seats() -> void:
@@ -510,7 +512,7 @@ func _hear_lobby(m: Dictionary) -> void:
 	for s in m.seats:
 		if not s is Dictionary or not s.get("id") in main.data.settings.roster:
 			return
-		seats.append({"id": s.id, "color": Colors.clean(s.id, _whole(s.get("color"))), "ready": s.get("ready") == true})
+		seats.append({"id": s.id, "color": Colors.clean(s.id, _whole(s.get("color"))), "team": clampi(_whole(s.get("team")), 0, 1), "ready": s.get("ready") == true})
 	var afresh := state != "lobby"
 	var was := me
 	me = m.you
@@ -520,6 +522,8 @@ func _hear_lobby(m: Dictionary) -> void:
 			_say("You are in", true)
 			main.sounds.play("revive")
 			was = 0
+			# The host has put us where somebody is missing.
+			main.menus.picks[0].team = seats[me].team
 		state = "lobby"
 		wants = []
 	elif seats.size() < main.menus.picks.size():
@@ -539,7 +543,7 @@ func tell_pick() -> void:
 		_tell_seats()
 	else:
 		var p: Dictionary = main.menus.picks[me]
-		link.peers[0].say({"t": "pick", "id": p.id, "color": p.color, "ready": p.ready})
+		link.peers[0].say({"t": "pick", "id": p.id, "color": p.color, "team": p.team, "ready": p.ready})
 
 
 func tell_rules() -> void:
@@ -621,6 +625,11 @@ func start(fresh_set: bool) -> void:
 	if players.is_empty():
 		return
 	var mine: Dictionary = main.menus.picks[0]
+	if main.rules.teams and players.all(func(f): return f.team == mine.team):
+		# A whole team has left, or somebody has just changed sides.
+		_gather(true)
+		_say("Somebody has to be on the other team")
+		return
 	var sides := [0] + players.map(func(f): return f.side)
 	if fresh_set or main.wins.max() >= main.wins_needed():
 		main.wins = sides.map(func(_s): return 0)
@@ -631,7 +640,7 @@ func start(fresh_set: bool) -> void:
 		f.side = players.find(f) + 1 if f in players else -1
 		f.loaded = false
 	var picks := [mine] + players
-	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": picks.map(func(p): return p.id), "colors": Colors.apart(picks), "wins": main.wins,
+	var m := {"t": "start", "match": (_number + 1) & 255, "stage": main.next_stage(), "rules": _clean_rules(main.rules), "fighters": picks.map(func(p): return p.id), "colors": Colors.apart(picks), "teams": picks.map(func(p): return p.team), "wins": main.wins,
 		"habits": [_habits()] + players.map(func(f): return f.habits), "reach": [0.0] + players.map(func(f): return f.peer.ping_ms), "you": 0}
 	for f in players:
 		f.peer.say(m.merged({"you": f.side}, true))
@@ -639,9 +648,11 @@ func start(fresh_set: bool) -> void:
 
 
 func _is_fair(m: Dictionary) -> bool:
-	for key in ["fighters", "habits", "wins", "colors", "reach"]:
+	for key in ["fighters", "habits", "wins", "colors", "teams", "reach"]:
 		if not m.get(key) is Array or m[key].size() != m.fighters.size():
 			return false
+	if not m.teams.all(func(t): return t is int and t in [0, 1]) or _clean_rules(m.get("rules")).teams and m.teams.min() == m.teams.max():
+		return false
 	return m.get("stage") in main.data.settings.stages and m.fighters.size() >= 2 and m.fighters.size() <= MOST and m.fighters.all(func(id): return id in main.data.settings.roster) \
 		and m.get("you") is int and m.you >= 0 and m.you < m.fighters.size() and (m.you == 0) == link.is_host
 
@@ -662,10 +673,10 @@ func _begin(m: Dictionary) -> void:
 	# The host settles what everybody wears, in case several reached for the same.
 	var worn := range(count).map(func(i): return Colors.clean(m.fighters[i], _whole(m.colors[i])))
 	if not link.is_host:
-		main.menus.seat_friends(range(count).map(func(i): return {"id": m.fighters[i], "color": worn[i], "ready": false}))
-	main.menus.picks[me].merge({"id": m.fighters[me], "color": worn[me]}, true)
+		main.menus.seat_friends(range(count).map(func(i): return {"id": m.fighters[i], "color": worn[i], "team": m.teams[i], "ready": false}))
+	main.menus.picks[me].merge({"id": m.fighters[me], "color": worn[me], "team": m.teams[me]}, true)
 	_reach = m.reach.map(func(r): return clampf(r, 0.0, 5000.0) if r is float and is_finite(r) else 0.0)
-	main.begin_online(m.stage, m.fighters, m.habits.map(_clean_habits), me, worn)
+	main.begin_online(m.stage, m.fighters, m.habits.map(_clean_habits), me, worn, m.teams)
 	roll = Rollback.new(main.world, how, me, _number, _delay(), _cast)
 	# With several others, one who is gone must not stop them for long.
 	link.patience = int(how.silent_ms if count == 2 or not link.is_host else how.silent_among_many_ms)

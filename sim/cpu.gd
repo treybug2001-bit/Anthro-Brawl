@@ -6,7 +6,8 @@ extends RefCounted
 ## Levels run from 1 to 9. Higher ones look later, wait less, and block, tech and steer their launches more often.
 ##
 ## With more than one opponent it picks one to go after and looks round again every so often. It still watches the
-## others: it blocks whoever attacks it, and hits whoever comes within reach.
+## others: it blocks whoever attacks it, and hits whoever comes within reach. It never goes after a teammate, and where
+## teammates can be hurt it holds back the attacks that would hit one, more often the better it is.
 
 const GameData := preload("res://sim/game_data.gd")
 const Pad := preload("res://sim/pad.gd")
@@ -26,6 +27,8 @@ const AIR := {
 const AIR_ONLY := {"dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL]}
 ## Half as wide and as tall as a fighter, for judging whether an attack will reach.
 const BODY := Vector2(3.0, 8.0)
+## This much more room it leaves around a teammate it could hurt.
+const MATE_ROOM := 3.0
 const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield", "shield_off"]
 const CAN_ACT_IN_AIR := ["jump", "air_jump", "fall", "platform_drop", "tumble"]
 
@@ -40,6 +43,8 @@ var target := -1
 var _choose_at := 0
 ## What it has seen of each of the others, newest last: {fighter: [glimpses]}
 var _seen := {}
+## Those on its own team.
+var _mates: Array = []
 var _delay := 12
 var _skill := 0.5
 ## Pads still to come of something that takes several frames.
@@ -165,6 +170,7 @@ func think(w) -> Variant:
 	var f = w.fighters[me]
 	if w.versus and w.versus.is_beaten(me):
 		return Pad.new()
+	_mates = range(w.fighters.size()).filter(func(i): return w.versus != null and w.versus.are_mates(me, i))
 	for other in w.fighters:
 		if other != f:
 			_look(other)
@@ -201,9 +207,9 @@ func _pick_target(w, f) -> void:
 		return
 	_choose_at = w.frame + 40 + _rng.randi() % 50
 	var best := -INF
-	var to: int = target if target >= 0 else (me + 1) % w.fighters.size()
+	var to: int = target if target >= 0 else range(1, w.fighters.size()).map(func(n): return (me + n) % w.fighters.size()).filter(func(i): return not i in _mates)[0]
 	for q in w.fighters:
-		if q == f or w.versus and w.versus.is_beaten(q.index):
+		if q == f or q.index in _mates or w.versus and w.versus.is_beaten(q.index):
 			continue
 		var pull := _temptation(w, f, q) + _rng.randf() * 16.0
 		if pull > best:
@@ -230,7 +236,8 @@ func _temptation(w, f, q) -> float:
 	# Somebody else is already busy with him. Leaves him alone more often than not, or everyone would chase the same one.
 	for other in w.fighters:
 		if other != f and other != q and Vector2(other.x, other.y).distance_to(Vector2(q.x, q.y)) < minf(off.length(), 24.0):
-			out -= 22.0
+			# And next to a teammate there is no room to swing where that hurts him.
+			out -= 60.0 if other.index in _mates and w.can_hurt(me, other.index) else 22.0
 	return out
 
 
@@ -379,7 +386,7 @@ func _play(w, f, q, seen: Dictionary):
 		return guard
 	var all := [seen]
 	for i in _seen:
-		if i != seen.who:
+		if i != seen.who and not i in _mates:
 			all.append(_glimpse(i))
 	for s in all:
 		if w.frame >= _ready_at and not s.safe and not s.state in ["gone", "revive"]:
@@ -417,6 +424,8 @@ func _defend(w, f, seen: Dictionary) -> Variant:
 	if not f.grounded:
 		return null
 	for i in _seen:
+		if not w.can_hurt(i, me):
+			continue
 		var s := seen if i == seen.who else _glimpse(i)
 		var away: Vector2 = s.at - Vector2(f.x, f.y)
 		var threat: bool = s.state in ["attack", "air_attack"] and not s.move.is_empty() and absf(away.x) < 26.0 and absf(away.y) < 24.0
@@ -473,6 +482,8 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 				continue
 			var worth := _worth(f, m, name, seen)
 			worth *= _rng.randf_range(lerpf(0.2, 0.75, _skill), 1.0)
+			if _would_hit_a_mate(w, f, m, reach) and _judge("spare %d" % f.state_count, lerpf(0.3, 0.97, _skill)):
+				continue
 			if worth > best_worth:
 				best = name
 				best_worth = worth
@@ -489,6 +500,28 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 		_script.append(press(how, best_side))
 		return Pad.make(0.45 * best_side, 0)
 	return press(how, best_side if f.grounded else f.facing)
+
+
+## Is a teammate where this attack goes, or will he be there before it is over? Only matters where it would hurt him.
+func _would_hit_a_mate(w, f, m: Dictionary, reach: Rect2) -> bool:
+	for i in _mates:
+		if not w.can_hurt(me, i) or w.versus.is_beaten(i):
+			continue
+		var seen: Dictionary = _seen[i][-1]
+		for t in [0, m.first, m.last]:
+			var off: Vector2 = seen.at + seen.speed * t * Vector2(1.0, 0.5) - Vector2(f.x, f.y)
+			if not f.grounded:
+				off -= Vector2(f.vx, f.vy) * t
+			if reach.intersects(Rect2(off.x - BODY.x, off.y, BODY.x * 2.0, BODY.y * 2.0).grow(MATE_ROOM)):
+				return true
+	return false
+
+
+## Does a teammate stand between him and the one he wants to throw something at?
+func _mate_in_the_way(w, f, off: Vector2) -> bool:
+	return _mates.any(func(i):
+		var to: Vector2 = _seen[i][-1].at - Vector2(f.x, f.y)
+		return w.can_hurt(me, i) and to.x * off.x > 0.0 and absf(to.x) < absf(off.x) + 12.0 and absf(to.y) < BODY.y * 2.0)
 
 
 ## Damage, what it takes to do it, and whether it would finish him.
@@ -555,7 +588,7 @@ func _move(w, f, seen: Dictionary):
 			_plan_left = 0
 			if f.facing != toward:
 				return Pad.make(0.42 * toward, 0)
-			return _shoot(f)
+			return _shoot(f) if not _mate_in_the_way(w, f, off) else _go_to(f, seen.at.x - toward * 5.0)
 		"wind":
 			_plan_left = 0
 			return Pad.make(0.42 * toward, 0) if f.facing != toward else Pad.make(0, 0, Pad.SPECIAL)

@@ -8,6 +8,7 @@ extends RefCounted
 ##   when                                  the moment it began, in seconds since 1970
 ##   stage, rules, fighters, colors        as in view/main.gd
 ##   names                                 what everybody was called on screen
+##   teams                                 which team everybody was on, or [] if there were none. Files from before 1.5 have none
 ##   habits                                each one's options that change what a press does
 ##   numbers                               shared numbers that were tried out in the value editor and are not in the files
 ##   me                                    online which side was ours, or -1
@@ -225,6 +226,12 @@ static func _is_fair(h: Dictionary) -> bool:
 		return false
 	var r: Variant = h.get("rules")
 	if not r is Dictionary or not r.get("tie") is String or not ["stocks", "minutes", "start_percent", "launch_rate"].all(func(key): return is_number(r.get(key)) and r[key] >= 0 and r[key] < 1000):
+		return false
+	for key in ["teams", "team_damage"]:
+		if not r.get(key, false) is bool:
+			return false
+	var teams: Variant = h.get("teams", [])
+	if not teams is Array or not teams.all(func(t): return t is int and t >= 0 and t < many) or teams.size() != (many if r.get("teams", false) else 0) or teams and teams.min() == teams.max():
 		return false
 	return h.fighters.all(func(id): return id is String) and h.colors.all(func(n): return n is int) and h.names.all(func(n): return n is String and n.length() <= 24) \
 		and h.habits.all(_are_habits) and h.kos.all(func(k): return k is Array and k.size() == 2 and k[0] is int and k[1] is int and k[1] >= 0 and k[1] < many)

@@ -8,6 +8,7 @@ extends RefCounted
 const GameData := preload("res://sim/game_data.gd")
 const Recording := preload("res://sim/recording.gd")
 const Colors := preload("res://view/colors.gd")
+const Style := preload("res://view/style.gd")
 
 const ENDING := ".replay"
 const HABITS := ["tap_jump", "input_buffer_frames"]
@@ -46,7 +47,7 @@ func begin(me := -1) -> void:
 	var ids: Array = w.fighters.map(func(f): return f.character.id)
 	tape.begin(ids.size())
 	tape.head = {"version": main.online.game_version(), "print": GameData.print_of(main.data.stage.id, ids), "when": int(Time.get_unix_time_from_system()), "stage": main.data.stage.id,
-		"rules": w.versus.rules.duplicate(), "fighters": ids, "colors": main.colors.duplicate(), "names": main.player_names.duplicate(),
+		"rules": w.versus.rules.duplicate(), "fighters": ids, "colors": main.colors.duplicate(), "names": main.player_names.duplicate(), "teams": w.versus.team.duplicate() if w.versus.in_teams() else [],
 		"habits": w.fighters.map(func(f): return _habits.merged(f.habits, true)), "numbers": _tried_out(), "me": me,
 		"check_every": int(main.online.how.hash_every_frames if me >= 0 else how.check_every_frames), "frames": 0, "kos": [], "played": 0, "winner": -1, "kept": false}
 
@@ -247,5 +248,9 @@ static func length_text(frames: int) -> String:
 static func result_text(head: Dictionary) -> String:
 	if head.winner < 0:
 		return "Broken off"
+	if head.rules.get("teams", false):
+		if head.me >= 0:
+			return "Your team won" if head.teams[head.me] == head.teams[head.winner] else "The other team won"
+		return Style.TEAM_NAMES[mini(head.teams[head.winner], 1)] + " won"
 	var who: String = head.names[head.winner]
 	return {"YOU": "You won", "FRIEND": "Your friend won"}.get(who, who + " won")

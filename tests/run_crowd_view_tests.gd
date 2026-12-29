@@ -260,7 +260,7 @@ func _online() -> void:
 	o._own = {"rules": main.rules, "picks": home}
 	o.state = "lobby"
 	o.me = 1
-	var seats := ["flak", "yuzu", "talon", "talon"].map(func(id): return {"id": id, "color": 0, "ready": false})
+	var seats := ["flak", "yuzu", "talon", "talon"].map(func(id): return {"id": id, "color": 0, "team": 0, "ready": false})
 	m.seat_friends(seats, 0)
 	m.picking_for = "online"
 	check("online everybody has a seat", m.picks.size() == 4 and sources() == [m.AWAY, KEYS, m.AWAY, m.AWAY], sources())

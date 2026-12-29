@@ -94,7 +94,7 @@ func _feel_event(e: Dictionary) -> void:
 			_feel(e.victim, "ko")
 			# Between two it is always good news for the other one.
 			var by: int = 1 - e.victim if main.world.fighters.size() == 2 else e.by
-			if by >= 0:
+			if by >= 0 and not (main.in_teams() and main.world.versus.are_mates(by, e.victim)):
 				_feel(by, "ko_given")
 
 

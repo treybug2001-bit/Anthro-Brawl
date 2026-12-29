@@ -219,7 +219,8 @@ func fallen(i: int, by := -1) -> void:
 	_meet()
 	if main.world.versus != null and main.world.versus.phase != "over":
 		_gone[i] = true
-		if by >= 0 and by != i:
+		# Nobody boasts of having got rid of his own mate.
+		if by >= 0 and by != i and not main.world.versus.are_mates(by, i):
 			_remarks.append([by, "ko", _clock + how.rules.ko_after])
 	var m := _of(i)
 	var age: int = main.world.frame - m.since

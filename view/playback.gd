@@ -230,7 +230,7 @@ func draw(on: Control) -> void:
 		# Who lost a stock here.
 		var x: float = line.position.x + line.size.x * k[0] / tape.frames
 		on.draw_rect(Rect2(x - 2.5, y - 10, 5, 20), Color(Style.DARK, a))
-		on.draw_rect(Rect2(x - 1.5, y - 9, 3, 18), Color(Style.PLAYER[k[1]], a))
+		on.draw_rect(Rect2(x - 1.5, y - 9, 3, 18), Color(main.color_of(k[1]), a))
 	on.draw_circle(Vector2(line.position.x + line.size.x * now / tape.frames, y), 7.0, Color(1, 1, 1, a), true, -1.0, true)
 	var help := "{ok}  Pause     {turn}  %d seconds     {choose}  Speed     {more}  Next knockout     {back}  Leave" % int(how.jump_seconds)
 	if is_lost:

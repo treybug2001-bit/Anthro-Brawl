@@ -2,8 +2,8 @@ extends "res://tests/run_online_tests.gd"
 ## Four real games on this computer, over the network: three friends with one code, a match for four in which one leaves,
 ## a rematch for three while he comes back and waits, and the lobby again with all of them. The host starts the others.
 ## With "crash" at the end: one leaves the select, the game of another one breaks off in the middle of the match, and the
-## last one goes after it.
-##   Godot --headless --path . --script res://tests/run_online_crowd_tests.gd [-- crash]
+## last one goes after it. With "teams" it is the first course again as a team battle: two change sides in the lobby.
+##   Godot --headless --path . --script res://tests/run_online_crowd_tests.gd [-- crash|teams]
 
 const HERE_FILE := "res://tests/run_online_crowd_tests.gd"
 ## Everything that is checked after a match, on every computer.
@@ -49,13 +49,14 @@ func pick(id: String, color: int) -> void:
 func _be_host() -> void:
 	rng.seed = 7
 	var crash := "crash" in OS.get_cmdline_user_args()
+	var teams := "teams" in OS.get_cmdline_user_args()
 	await choose("ONLINE")
 	await choose("MAKE A LOBBY")
 	await until("the lobby can be found", func(): return o.finder and o.finder.is_open())
 	var files := []
 	var others := []
 	for i in 3:
-		files.append(OS.get_user_data_dir().path_join("%s_test_%d_%d.json" % ["crash" if crash else "crowd", OS.get_process_id(), i + 1]))
+		files.append(OS.get_user_data_dir().path_join("%s_test_%d_%d.json" % ["crash" if crash else "teams" if teams else "crowd", OS.get_process_id(), i + 1]))
 		others.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", HERE_FILE, "--", "guest", o.code, files[i], str(there.port), str(there.address_port)]))
 	if not await until("three friends get in with the same code", func(): return o.friends.size() == 3 and m.picks.size() == 4, 35.0):
 		for other in others:
@@ -68,19 +69,25 @@ func _be_host() -> void:
 	main.rules.stocks = 1
 	main.rules.launch_rate = 1.5
 	main.rules.set_length = 5
+	main.rules.teams = teams
+	main.rules.team_damage = teams
+	if teams:
+		check("whoever comes sits where somebody is missing", sides() == [0, 1, 0, 1], sides())
 	o.tell_rules()
 	await pick("halvard", 1)
-	await until("everybody is ready", func(): return m._all_ready())
+	await until("everybody is ready", func(): return m._all_ready() and (not teams or sides() == [0, 0, 1, 1]))
 	check("two who want the same clothes get different ones", m.picks.filter(func(p): return p.id == "halvard").size() == 2 and m.worn().size() == 4 and range(4).all(func(i): return range(i).all(func(k): return m.picks[i].id != m.picks[k].id or m.worn()[i] != m.worn()[k])), [m.picks, m.worn()])
 	await key(KEY_ENTER)
 	await key(KEY_ENTER)
 	await until("the match begins for all four", func(): return o.state == "playing" and main.world.fighters.size() == 4)
 	check("everybody is called by his place", main.player_names == ["YOU", "P2", "P3", "P4"], main.player_names)
+	if teams:
+		check("two against two, as they have chosen", main.in_teams() and main.world.versus.team == [0, 0, 1, 1] and main.world.versus.rules.team_damage, main.world.versus.team)
 	check("every fighter is played by one computer", o.friends.map(func(f): return f.side) == [1, 2, 3] and main.cpus.all(func(q): return q == null))
 	await until("the count is over", func(): return main.world.versus.phase == "play")
 	await mash(4.0)
 	await until("one leaves in the middle, and the others play on", func(): return main.world.versus.quit.count(true) == 1 and o.friends.size() == 2, 10.0)
-	check("he is out in the match", main.world.versus.places.max() >= 3 or main.world.versus.phase == "over", main.world.versus.places)
+	check("he is out in the match", main.world.versus.is_beaten(3) and main.world.versus.quit[3] and (teams or main.world.versus.places.max() >= 3 or main.world.versus.phase == "over"), main.world.versus.places)
 	print("        rollbacks %d, deepest %d, again %d of %d, stalled %d, sat out %d, delay %d, ping %d" % [o.roll.rollbacks, o.roll.deepest, o.roll.played_again, main.world.frame, o.roll.stalled, o.roll.sat_out, o.roll.delay, o.ping_ms()])
 	check("the games never differed", o.roll.epoch == 0, o.roll.epoch)
 	await walk_off()
@@ -92,6 +99,8 @@ func _be_host() -> void:
 	await frames(50)
 	await choose("NEXT MATCH")
 	await until("the rest wants the next match too", func(): return o.state == "playing" and main.world.fighters.size() == 3, 10.0)
+	if teams:
+		check("...on the same sides", main.world.versus.team == [0, 0, 1], main.world.versus.team)
 	check("those who are left keep what they have won", main.wins.size() == 3 and main.wins[0] == ends[0][5][0], [main.wins, ends])
 	await until("the one who left comes back with the same code, and waits", func(): return o.waiting == 1 and o.friends.size() == 3, 12.0)
 	check("the match does not mind", o.state == "playing" and main.world.fighters.size() == 3)
@@ -103,6 +112,8 @@ func _be_host() -> void:
 	await choose("CHANGE FIGHTERS")
 	await until("all four sit together again", func(): return o.state == "lobby" and m.screen == "select" and m.picks.size() == 4 and o.waiting == 0)
 	await until("...and see it", func(): return o.friends.all(func(f): return f.ready), 10.0)
+	if teams:
+		check("the one who came back fills the smaller team", sides() == [0, 0, 1, 1], sides())
 	o.leave()
 	main.to_title()
 	for i in 3:
@@ -156,6 +167,10 @@ func _lose_them(files: Array) -> void:
 	await watch_again(saved, end, ["YOU", "P2", "P3"], 0)
 
 
+func sides() -> Array:
+	return m.picks.map(func(p): return p.team)
+
+
 # --- The friends ---
 
 func _be_lost(code: String, file: String) -> void:
@@ -202,10 +217,16 @@ func _be_guest(code: String, file: String) -> void:
 	await until("the code leads into the lobby", func(): return o.state == "lobby", 20.0)
 	await until("all four are here", func(): return m.picks.size() == 4, 25.0)
 	check("our seat is ours", m.who_is(o.me) == "YOU" and m.picks[o.me].source == KEYS, [o.me, m.picks])
+	var teams := file.get_file().begins_with("teams")
 	var is_leaver: bool = o.me == 3
 	var side: int = o.me
 	var end := []
 	var saved := ""
+	if teams:
+		await until("it is going to be a team battle", func(): return m._in_teams())
+		if side in [1, 2]:
+			await key(KEY_T)
+			await until("two change sides, and everybody sees it", func(): return sides() == [0, 0, 1, 1])
 	if side == 2:
 		# Wants to be the same as the host, who has been quicker by the time it takes to hear of it.
 		await until("the host is ready", func(): return m.picks[0].ready)
@@ -215,6 +236,8 @@ func _be_guest(code: String, file: String) -> void:
 		await pick(["", "yuzu", "", "talon"][side], 1)
 	await until("the match begins", func(): return o.state == "playing", 15.0)
 	check("our rules are the host's", main.rules.stocks == 1 and main.world.versus.stocks == [1, 1, 1, 1])
+	if teams:
+		check("on the side we have chosen", main.in_teams() and main.world.versus.team == [0, 0, 1, 1] and main.world.versus.can_hurt(0, 1) and main.world.versus.are_mates(0, 1), main.world.versus.team)
 	check("we are one of four", main.world.fighters.size() == 4 and main.player_names[side] == "YOU" and main.player_names[0] == "P1", main.player_names)
 	await until("the count is over", func(): return main.world.versus.phase == "play")
 	await mash(3.0 if is_leaver else 5.0)

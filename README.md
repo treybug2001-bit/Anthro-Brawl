@@ -40,14 +40,17 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
   starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
 - When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%, for those who are level at the top.
   The rules can also send every tie on stocks to sudden death.
-- Two to four fight, everyone against everyone. On the fighter select, E or the right trigger adds a computer, and Q or the left trigger takes one away.
+- Two to four fight, everyone against everyone or in teams. On the fighter select, E or the right trigger adds a computer, and Q or the left trigger takes one away.
+- Team battles: turn Teams on in the rules, and everybody is on the red or the blue side. T or the left shoulder button on the fighter select changes
+  sides, and any split works, also one against three. A team is out with its last fighter, and the whole other team wins. Team damage, right below it in
+  the rules, decides whether your attacks hit your own teammates or go right through them. It is off to begin with.
 - Fighter select: left and right choose, Enter or A picks. Then you pick for the computers too, one after the other, and up and down set their level, 1 to 9.
 - Others join by pressing A on their own gamepad: they get the place of a computer, or a new one. Back, before picking, gives the place to a computer again.
   Only one of you can play on the keyboard. A fourth gamepad gets the place of the keyboard.
 - With three or four, whoever has no stocks left is out, and the match goes on until one is left. If only computers are left, Pause, End it here goes
   straight to the results, and whoever is ahead wins.
 - Colors: C, or X or the right shoulder button, on the fighter select puts the next of five sets on your fighter, and the left shoulder button goes
-  back. The discs under his name show all of them. Two of the same fighter never look alike. Your last colors are remembered.
+  back (in a team battle it changes sides). The discs under his name show all of them. Two of the same fighter never look alike. Your last colors are remembered.
 - Then comes the stage, or Random. Any of you can choose. Change stage is also in the pause menu and after a match,
   where a best of 3 or 5 goes on from where it was. Your last choice is remembered.
 - Enter, P or Escape pauses, or Start on a gamepad. In training, Escape or up on the D-pad opens the menu, while P and Start only freeze the game.
@@ -227,7 +230,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, menus, colors, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, team battles, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 replays, online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -252,6 +255,8 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_match_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_crowd_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_crowd_view_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_team_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_team_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -269,6 +274,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_online_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd -- crash
+    Godot_console.exe --headless --path . --script res://tests/run_online_crowd_tests.gd -- teams
     Godot_console.exe --headless --path . --script res://tests/run_random_tests.gd
 
 `run_net_tests.gd` plays over a pretended internet with delay, loss and routers. `run_online_tests.gd` starts a second real game by itself
@@ -850,7 +856,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
 **Three and four players**
-- My choices: everyone against everyone, without teams. Lessons and training stay as they were, for two.
+- My choice: lessons and training stay as they were, for two.
 - Four is the limit because the stages, the screen and the four fighters are made for it. No stage got bigger. Where three or four start and come
   back is in `data/stages/*.json` under `crowd`.
 - A knockout belongs to whoever hit the victim last. So does a combo: hits by two different fighters do not count as one.
@@ -861,6 +867,23 @@ Your table gives six values for each of the first three characters. Everything e
 - The computer picks its opponent again every now and then. It likes whoever is close or badly hurt, hits back at whoever hit it, and mostly keeps
   out of a fight between two others. It has nothing against people in particular, and blocks blows from anybody.
 - The slow motion on the last hit only comes when just two are left and one of them is on his last stock.
+
+**Team battles** (`teams` and `team_damage` in `data/rules.json`)
+- You asked for teams and a setting for team damage. The rest is my choice: two teams, red and blue, of any size, and everybody has his own stocks.
+- Without team damage attacks, grabs, needles, whips and reflectors pass a teammate as if he were not there, and swords of one team do not clash. With
+  it everything counts as against anybody else, with the same damage and launch.
+- Damage to a teammate has its own line in the results. It is no damage dealt and no combo, and knocking him out is no knockout, but his stock is gone.
+- Teams with two only is a normal match with red and blue. So turning teams on with two on the fighter select brings two computers along, and turning
+  them off sends them home.
+- If you change sides, a computer from over there takes your place, so two against two stays two against two. A computer you choose for changes alone.
+  Friends online always choose for themselves. A match does not begin while one side is empty.
+- When time runs out, the stocks of a team are added up, then the damage of those still in. Dead level, or the last of both teams falling in the same
+  frame, means sudden death for everybody on both teams, also for those who were out.
+- Red starts on the left and blue on the right. Tags, damage displays, stocks and revival platforms have the color of the team. The fighters keep their clothes.
+- Computers never go after a teammate. With team damage on they also hold back attacks that would hit him, but fast ones and long rushes still catch
+  one now and then: about 15% of their damage at level 9.
+- The winning team cheers together, and a win in a best of 3 or 5 counts for all of them.
+- Replays from 1.4.0 still play. Online everybody needs the same version, as after every change of what is said over the line.
 
 **Colors** (`data/colors.json`)
 - Your three wishes: Star Pilot for Flak after Fox McCloud (light jacket, green trousers, red scarf), Bounty Racer for Marshal Talon after Captain
@@ -974,8 +997,9 @@ Your table gives six values for each of the first three characters. Everything e
 **Online** (`data/net.json`)
 - Codes have five letters and digits: 33 million different ones. The friend asks for the lobby at once and then more and more rarely, and hears
   after about 7 seconds that there is none.
-- Two to four players, without computer fighters or teams. The host is player one, the others follow in the order they came. If somebody leaves the
-  select, those after him move up. The host's rules count for all, and your own come back afterwards.
+- Two to four players, without computer fighters. The host is player one, the others follow in the order they came. If somebody leaves the
+  select, those after him move up. The host's rules count for all, also teams and team damage, and your own come back afterwards.
+- In a team battle whoever comes joins the smaller team. If one side is empty after a match, all go back to the select.
 - Automatic input delay: 1 frame up to 45 ms ping, 2 up to 100, 3 up to 160, 4 up to 300, else 5. Each player has his own. With three or four, what
   counts is the way to the host and on to the friend who is furthest away.
 - Tap jump and the input buffer stay as each player has set them.
@@ -1049,11 +1073,20 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow-motion zoom on KO hits closes in less than before (84 units, `camera_ko_height`), and only during the hit freeze.
 - Panels turn see-through while a fighter or a KO fire is behind them.
 
-Not in yet: teams, computer fighters online, watching a match online, and finding strangers to play with.
+Not in yet: computer fighters online, watching a match online, and finding strangers to play with.
 
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Team battles**
+- [ ] Versus, Tab or Y for the rules, Teams on. Is it clear at once who is on which side, and how to change it?
+- [ ] Fight two against two with a friend or a computer on your side. Can you always tell friend from foe in the middle of it?
+- [ ] The same with team damage on. Is it fun, or do you hit each other too easily? Does your computer teammate hit you too often?
+- [ ] Play alone against two or three. Is it a challenge or hopeless? Which level of computers is right for it?
+- [ ] Get knocked out while your teammate fights on. Is that quick enough?
+- [ ] The results: are they fair to both of you?
+- [ ] Online: let friends change sides in the lobby, and let one leave in the middle.
 
 **Voices**
 - [ ] Does each of them sound like his personality, and always like the same man? Which line is badly acted, silly in the wrong way or hard to understand?

@@ -4,5 +4,7 @@
 	"tie": "percent",
 	"start_percent": 0,
 	"launch_rate": 1.0,
-	"set_length": 1
+	"set_length": 1,
+	"teams": false,
+	"team_damage": false
 }

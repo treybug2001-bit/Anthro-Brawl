@@ -67,7 +67,7 @@ func _reflect() -> void:
 			continue
 		for q in world.fighters:
 			var r: Dictionary = q.move.get("reflect", {})
-			if q.index == p.owner or r.is_empty() or q.state_frame < r.from_frame or q.state_frame > r.until_frame:
+			if not world.can_hurt(p.owner, q.index) or r.is_empty() or q.state_frame < r.from_frame or q.state_frame > r.until_frame:
 				continue
 			var middle := Vector2(q.x, q.y + r.height)
 			if not _touches(p, middle, middle, r.radius):
@@ -93,10 +93,10 @@ func meet() -> void:
 		if not p.kind in SMALL:
 			continue
 		for q in world.fighters:
-			if q.index != p.owner and q.hitboxes.any(func(h): return not world.is_harmless(h.box) and _touches(p, h.from, h.to, h.box.radius)):
+			if world.can_hurt(q.index, p.owner) and q.hitboxes.any(func(h): return not world.is_harmless(h.box) and _touches(p, h.from, h.to, h.box.radius)):
 				gone.append(p.id)
 		for q in list:
-			if q.owner != p.owner and _touches(p, Vector2(q.px, q.py), Vector2(q.x, q.y), q.box.radius):
+			if world.can_hurt(q.owner, p.owner) and _touches(p, Vector2(q.px, q.py), Vector2(q.x, q.y), q.box.radius):
 				gone.append(p.id)
 	for p in list:
 		if p.id in gone:
@@ -114,7 +114,7 @@ func resolve() -> void:
 	for p in list:
 		var spent := false
 		for victim in world.fighters:
-			if spent or victim.index == p.owner or victim.index in p.hit or victim.held_by >= 0:
+			if spent or not world.can_hurt(p.owner, victim.index) or victim.index in p.hit or victim.held_by >= 0:
 				continue
 			var hit := _contact(p, victim)
 			if hit.is_empty():
