@@ -17,7 +17,7 @@ All six have full movesets and their four special moves. The controls are in the
 
 ## Play
 
-![Bruno, Marshal Talon, Flak, Yuzu and Halvard fighting on a rooftop at night](.launcher/launcher-hero.png)
+![Bruno, Dr. Trotter, Marshal Talon, Flak, Yuzu and Halvard fighting on a rooftop at night](.launcher/launcher-hero.png)
 
 Download `AnthroBrawl-Windows.zip` from the latest release on this page, unpack it anywhere and start `AnthroBrawl.exe`. It needs 64-bit Windows and
 a graphics card with Vulkan. The game is not signed, so Windows may warn before the first start.
