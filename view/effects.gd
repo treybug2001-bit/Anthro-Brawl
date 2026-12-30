@@ -8,12 +8,14 @@ const Burner := preload("res://view/burner.gd")
 const Gale := preload("res://view/gale.gd")
 const WarEagle := preload("res://view/war_eagle.gd")
 const Steam := preload("res://view/steam.gd")
+const HitSparks := preload("res://view/hit_sparks.gd")
 const Style := preload("res://view/style.gd")
 
 const LIFE := 12
 
 var main
 var _sparks: Array = []
+var hits := HitSparks.new()
 var _meshes := {}
 
 const BOLT_FRAMES := 16
@@ -74,8 +76,12 @@ func _ready() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
+	# Over the sparks of the blow.
+	mat.render_priority = 2
 	node.material_override = mat
 	add_child(node)
+	hits.main = main
+	add_child(hits)
 
 
 ## A flat star, or a hollow outline when hole is above 0.
@@ -125,6 +131,7 @@ func tick() -> void:
 		if s.age >= s.life:
 			s.node.queue_free()
 	_sparks = _sparks.filter(func(s): return s.age < s.life)
+	hits.tick()
 	for s in _storms:
 		s.age += 1
 	_storms = _storms.filter(func(s): return s.age < BOLT_FRAMES)
@@ -142,23 +149,9 @@ func tick() -> void:
 		var at := Vector2(e.x, e.y)
 		match e.type:
 			"hit":
-				_spawn("heavy" if e.tumble else "hit", at, 2.6 + e.damage * 0.22)
-				if e.tumble:
-					_spawn("hit", at, 1.6 + e.damage * 0.14)
-				if e.sweet and e.at != "tip":
-					# A boot or fist caught just right: the same star, in brass.
-					_spawn("brass", at, 3.4 + e.damage * 0.22, 14)
-					_spawn("gilt", at, 3.0 + e.damage * 0.30, 14)
-				elif e.sweet:
-					# The point of the blade: a lilac star in a purple ring, like the trail of the sword.
-					_spawn("point", at, 3.4 + e.damage * 0.22, 14)
-					_spawn("halo", at, 3.0 + e.damage * 0.30, 14)
-				if e.electric:
-					# The end of the chain stings.
-					_spawn("spark", at, 4.2)
-					_spawn("aura", at, 3.6)
+				_strike(e, at)
 				if e.lethal:
-					_storms.append({"at": at, "angle": atan2(sin(deg_to_rad(e.angle)), cos(deg_to_rad(e.angle)) * e.side), "age": 0})
+					_storms.append({"at": at, "angle": way_of(e).angle(), "age": 0})
 			"shield":
 				_spawn("ring", at, 2.4 + e.damage * 0.16)
 				_spawn("shard", at, 1.8 + e.damage * 0.10)
@@ -177,7 +170,9 @@ func tick() -> void:
 			"escape":
 				_spawn("grab", at, 5.0)
 			"pummel":
-				_spawn("hit", at, 2.6 + e.damage * 0.22)
+				for f in main.world.fighters:
+					if f.state == "held_hit" and f.x == e.x:
+						hits.add(at, Vector2(-f.facing, 0.3), "light", e.damage, f.hitlag)
 			"tech":
 				# A bright ring where they catch themselves.
 				var at_wall: float = -e.side * 3.0 if e.where == "wall" else 0.0
@@ -274,6 +269,24 @@ func tick() -> void:
 	_fly()
 	_steam()
 	_carry_back()
+	hits.draw()
+
+
+## A blow that landed.
+func _strike(e: Dictionary, at: Vector2) -> void:
+	var tint := ""
+	if e.electric:
+		# The end of a chain stings pink, what comes out of a palm is blue.
+		tint = "volts" if main.world.fighters[e.attacker].move.get("effect", "") == "volts" else "sting"
+	elif e.sweet:
+		# The point of the blade is purple like the trail of the sword, a boot or fist caught just right is brass.
+		tint = "point" if e.at == "tip" else "brass"
+	hits.add(at, way_of(e), HitSparks.force_of(e.damage, e.tumble), e.damage, main.world.fighters[e.victim].hitlag, tint, e.sweet)
+
+
+## Where a blow sends its victim.
+static func way_of(e: Dictionary) -> Vector2:
+	return Vector2(cos(deg_to_rad(e.angle)) * e.side, sin(deg_to_rad(e.angle)))
 
 
 ## Bruno's steam and dust.

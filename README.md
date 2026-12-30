@@ -262,6 +262,7 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_crowd_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_team_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_team_view_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_spark_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -351,8 +352,8 @@ its offset (forward, up). Without `at`, `pos` is measured from the feet. `data/p
 Blender export and tells the simulation where each body point is on every frame. Do not edit it by hand.
 
 Halvard has two more points to hang hitboxes on, `blade` (its middle) and `tip`. `"sweet": true` marks a sweetspot. It only
-changes the spark and the readout: the box wins because it has the lowest ID. A tip gets a lilac star and TIP, any other
-sweetspot a brass star and SWEETSPOT.
+changes the spark and the readout: the box wins because it has the lowest ID. A tip sparks purple and says TIP, any other
+sweetspot sparks gold and says SWEETSPOT, both with a thin ring. `view/hit_sparks.gd` draws them and holds all their sizes and colors.
 
 His sword sits at a fixed 36 degrees to the forearm (`LEAN` in `halvard.py`), and the rig never bends that wrist. His hand is sculpted
 around the hilt, and hand and sword keep one size even when the arm stretches. `BLADE` is the length: after changing it, rebuild the model
@@ -663,8 +664,8 @@ Your table gives six values for each of the first three characters. Everything e
 - Up tilt and up air cover front and back alike: the sword is as far, as high and as long on one side as on the other. Up tilt
   reaches about 23 units each way on the ground. It comes up from a deep fold and ends in a lunge turned after the sword. Up air is a
   backflip under the blade, and he is upright again before he can act.
-- The tip of his sword is the sweetspot of every attack but the getup attack: more damage, more knockback, a lilac star
-  in a purple ring, and TIP in the hit panel. The rest of the blade and the sword arm hit too, for less, so nothing passes
+- The tip of his sword is the sweetspot of every attack but the getup attack: more damage, more knockback, a purple
+  spark in a thin ring, and TIP in the hit panel. The rest of the blade and the sword arm hit too, for less, so nothing passes
   through a target standing right next to him.
 - On the ground he reaches further than Flak with everything but up smash, which goes straight up. In return most of his attacks
   start and recover a little later than Flak's, and his close hits KO later than the tip. Forward smash from mid-stage KOs Flak from
@@ -974,6 +975,20 @@ Your table gives six values for each of the first three characters. Everything e
 - Everybody grins for a moment after sending somebody flying. Throws, grabs and special moves have faces of their own.
 - No timing, speed or combo changed. The test for frozen poses is new: in every pose somebody can stay in, something has to move.
 
+**Hit sparks** (`view/hit_sparks.gd`, only looks)
+- You picked the first five of my suggestions: color and shape, direction, a clear view of the fighters, different strengths, and timing with the freeze.
+- They are drawn in ink like the lightning of a knockout: a dark edge, a strong color, a white-hot heart. The old stars came out as sand, close to the wood
+  of the springs and Flak's jacket.
+- The longest spikes point where the blow sends its victim, before any DI.
+- Three strengths of different shape. Light, under 7 damage: six short yellow spikes. Medium: eight orange ones. Whatever sends somebody flying: eleven red
+  ones, and a ring around the way he goes.
+- The first two frames are a full star. From the fourth on the middle is open, so the fist and the one it hits can be seen.
+- A spark stays together for as long as the freeze lasts and flies apart as the victim takes off. Before, all lasted 12 frames.
+- Sweetspots keep their colors, purple for the point of the sword and gold for the rest, in a ring that is thinner and gone after 8 frames. The sting of
+  Yuzu's chain is pink. Trotter's palm is blue now, like the current in it.
+- The lightning of a knockout, and the signs for shields, armor, clashes and grabs, are as they were. No damage, freeze, launch or combo changed, and old
+  replays still play.
+
 **Faces and skins** (`data/faces.json`)
 - Eighteen moods. He winds up with bared teeth, strikes with an open mouth, and shouts on anything of 14 damage or more. Below 6 damage
   it is only half as loud.
@@ -1161,6 +1176,14 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Hit sparks**
+- [ ] Jab, smash and launch somebody. Can you feel the difference between the three by the spark alone?
+- [ ] Do the spikes show you where a hit sends them? Try up, sideways and down.
+- [ ] Can you see the fist and the one it hits during the freeze?
+- [ ] Try all three stages, and four players. Does a spark ever get lost in the picture, or is it ever too much?
+- [ ] Moves with many hits, like Trotter's Tornado and Bruno's Twister: exciting, or too much flicker?
+- [ ] Knock somebody out. Do spark and lightning go together?
 
 **Dr. Trotter**
 - [ ] Is he the pig from your picture? Look at him from all sides, and at his five colors. Do you like the name?

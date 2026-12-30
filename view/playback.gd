@@ -11,7 +11,7 @@ const Style := preload("res://view/style.gd")
 
 const PICTURE_EVERY := 60
 ## Before the moment somebody jumps to, so many frames are played in full view, or the trails, sparks and scarves would be missing.
-const LEAD_IN := 18
+const LEAD_IN := 24
 ## A long way takes more than one tick. No tick spends more than this on it, in milliseconds.
 const MOST_WORK := 12
 
