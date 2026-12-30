@@ -16,8 +16,10 @@ var _udp := PacketPeerUDP.new()
 var _guests: Array = []
 
 
+## Tests that run side by side begin at different doors, or one moves in where another has just closed and is taken for it.
 func open() -> void:
-	for p in range(47700, 47760):
+	for i in 60:
+		var p := 47700 + (OS.get_process_id() / 4 + i) % 60
 		if _door.listen(p, "127.0.0.1") == OK:
 			port = p
 			break
