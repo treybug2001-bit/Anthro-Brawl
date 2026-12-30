@@ -4,6 +4,7 @@ extends "res://tests/base.gd"
 
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
 const FighterView := preload("res://view/fighter_view.gd")
+const SwingTrail := preload("res://view/swing_trail.gd")
 
 
 ## Models only come alive once the game is running, a moment after the start.
@@ -199,3 +200,25 @@ func test_sword_stays_in_his_hand() -> void:
 	check("the sword is as long in every pose", sizes.max() - sizes.min() < 0.02, [sizes.min(), sizes.max(), loose])
 	check("...and his wrist stays straight", angles.max() - angles.min() < 3.0, [angles.min(), angles.max(), loose])
 	model.free()
+
+
+## Every point an attack trails has to know the joint behind it, and he has to have both.
+func test_every_trail_can_be_drawn() -> void:
+	var bad := []
+	var trails := 0
+	for id in CAST:
+		var c: Dictionary = GameData.load_character(id)
+		for move in c.moves:
+			var limbs: Array = c.moves[move].get("trail", []).map(func(t): return t[0])
+			for box in c.moves[move].get("hitboxes", []):
+				if box.get("at", "").get_basename() in SwingTrail.JOINT:
+					limbs.append(box.at)
+			for limb in limbs:
+				trails += 1
+				var joint: String = SwingTrail.JOINT.get(limb.get_basename(), "?")
+				var side: String = "." + limb.get_extension() if limb.get_extension() else ""
+				if limb in SwingTrail.WEAPONS:
+					continue
+				if not c.poses.index.has(limb) or not c.poses.index.has(joint + side):
+					bad.append([id, move, limb, joint + side])
+	check("all %d trails hang on something" % trails, bad.is_empty() and trails > 100, bad)
