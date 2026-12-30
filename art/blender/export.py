@@ -4,9 +4,12 @@
   data/poses/<name>.json   the same animations as body points, for hurtboxes and hitboxes
 and art/blender/<name>.blend for hand editing.
 
-  blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu|bruno|trotter> [clips]
+  blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu|bruno|trotter> [clips|skin]
 
 With "clips" the saved .blend is reused and only the animations are redone.
+With "skin" it is the other way round: he gets a new body on the bones and animations he has. Those were fitted to his shape by
+clear.py, and doing that again moves hands and feet a little, and with them what hits and where he can be hit. So use it for
+everything that only looks different: folds, fur, colours. data/poses stays as it is.
 FIGHTER_OUT names another project folder to write to, to try something out."""
 import json, os, re, sys, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,11 +98,48 @@ def dress(name, rig):
     print("DRESSED %s in %.0f s, %d points" % (name, time.time() - t, len(ob.data.vertices)))
 
 
+def reskin(name, module, blend):
+    """Swaps his mesh for a new one. Returns the armature he had, with all its animations."""
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    old = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    for o in [o for o in bpy.data.objects if o != old]:
+        bpy.data.objects.remove(o)
+    for some in (bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for x in list(some):
+            some.remove(x)
+    skin.start()
+    t = time.time()
+    rig = module.make()
+    print("BUILT %s in %.0f s" % (name, time.time() - t))
+    dress(name, rig)
+    new = rig.ob
+    assert [b.name for b in new.data.bones] == [b.name for b in old.data.bones], "he has other bones now"
+    for a, b in zip(new.data.bones, old.data.bones):
+        assert max(abs(x) for row in a.matrix_local - b.matrix_local for x in row) < 1e-4 and (a.tail_local - b.tail_local).length < 1e-4, "%s is somewhere else now" % a.name
+    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+        o.parent = old
+        next(m for m in o.modifiers if m.type == "ARMATURE").object = old
+    arm = new.data
+    bpy.data.objects.remove(new)
+    bpy.data.armatures.remove(arm)
+    rig.ob = old
+    return rig
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
     module = importlib.import_module(name)
     blend = os.path.join(ROOT, "art", "blender", name + ".blend")
+    if "skin" in args:
+        rig = reskin(name, module, os.path.join(HERE, name + ".blend"))
+        bpy.context.preferences.filepaths.save_version = 0
+        rig.ob.animation_data.action = bpy.data.actions["idle"]
+        tidy.forget_folders()
+        bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
+        write(name)
+        print("EXPORTED", name, len(bpy.data.actions), "clips")
+        sys.exit(0)
     if "clips" in args:
         bpy.ops.wm.open_mainfile(filepath=blend)
         ob = next(o for o in bpy.data.objects if o.type == "ARMATURE")

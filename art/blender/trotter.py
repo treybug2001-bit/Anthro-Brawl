@@ -190,11 +190,13 @@ def make():
     cuffs = add(0, *turned)
     HEM = 0.302
 
+    hung = drape((0.004, 0), 0.60, HEM, 0.0125, 13, 4)
+
     def skirt(p):
         z = p[:, 2]
         t = np.clip((0.60 - z) / (0.60 - HEM), 0, 1)
         ang = np.arctan2(p[:, 1], p[:, 0] - 0.004)
-        rad = np.hypot((p[:, 0] - 0.004) / 0.90, p[:, 1] / 1.06) - (0.214 + 0.056 * t + 0.006 * np.sin(np.pi * t) + 0.005 * t * np.cos(ang * 9 + 0.6))
+        rad = np.hypot((p[:, 0] - 0.004) / 0.90, p[:, 1] / 1.06) - (0.214 + 0.063 * t + 0.007 * np.sin(np.pi * t)) + hung(p)
         front = (0.004 + 0.24 * np.clip((0.455 - z) / (0.455 - HEM), 0, 1) ** 1.25 - np.abs(ang)) * 0.2
         front = np.where(z < 0.475, front, -1.0)
         vent = np.where((p[:, 0] < 0) & (z < 0.44), 0.006 + 0.030 * np.clip((0.44 - z) / 0.14, 0, 1) - np.abs(p[:, 1]), -1.0)
@@ -206,8 +208,10 @@ def make():
     opening = both(outline([(0.0, 0.664), (0.086, 0.846), (0.080, 0.96), (-0.080, 0.96), (-0.086, 0.846)], Y, Z), in_front)
     solid = both(torso, plane((0, 0, 0.535), (0, 0, -1)), 0.02)
     whole_coat = add(0.030, add(0.045, rough(solid, 0.0016, 19), rough(arms, 0.0028, 25)), skirt)
-    elbow = lambda p: 0.0050 * sum(np.exp(-(np.linalg.norm(p - r.head["forearm." + s], axis=1) / 0.080) ** 2) for s in "LR") * np.sin((np.abs(p[:, 1]) - p[:, 2]) * 85 + p[:, 0] * 36)
-    pull = lambda p: 0.0032 * np.exp(-(np.linalg.norm((p - v(0.19, 0, 0.625)) * v(1, 1, 1.4), axis=1) / 0.090) ** 2) * np.sin(np.arctan2(p[:, 2] - 0.625, np.abs(p[:, 1]) + 0.004) * 9)
+    bends_ = sleeve_folds(r, 0.0125, 0.0095, 0.086, 2)
+    across_ = tension((0.2, 1, 0.4), 0.0062, 0.070, 6, lambda p: ramp(-p[:, 0], 0.0, 0.05) * ramp(p[:, 2], 0.60, 0.66) * ramp(arms(p) - torso(p), 0.0, 0.05))
+    elbow = lambda p: bends_(p) + across_(p)
+    pull = lambda p: 0.0070 * np.exp(-(np.linalg.norm((p - v(0.19, 0, 0.625)) * v(1, 1, 1.4), axis=1) / 0.090) ** 2) * np.sin(np.arctan2(p[:, 2] - 0.625, np.abs(p[:, 1]) + 0.004) * 9)
     # Two patch pockets with rounded corners, open at the top.
     turn_ = lambda p: np.arctan2(np.abs(p[:, 1]), p[:, 0] - 0.004) * 0.222
     pocket_ = outline([(0.105, 0.545), (0.228, 0.545), (0.228, 0.440), (0.215, 0.425), (0.118, 0.425), (0.105, 0.440)], turn_, Z)
@@ -287,8 +291,16 @@ def make():
         return mix(c, HOLES, ramp(-hole, -0.0025, -0.0008)), up_ - 0.002 * ramp(-hole, -0.0015, 0.0)
     r.attach(mesh("Lapels", both(both(on(-0.004, 0.0120), lapel, 0.004), in_front), (-0.02, -0.19, 0.62), (0.26, 0.19, 0.91), 0.0056, lapel_color), upper, mats["coat"])
     neck_r = lambda p: np.hypot(p[:, 0] + 0.012, p[:, 1])
-    behind = lambda p: np.maximum(np.maximum(np.abs(neck_r(p) - (0.136 + (0.905 - p[:, 2]) * 0.34)) - 0.0095, np.maximum(p[:, 2] + (p[:, 0] + 0.012) * 0.22 - 0.916, 0.822 - p[:, 2])), p[:, 0] - 0.030)
-    r.attach(mesh("CoatCollar", behind, (-0.22, -0.22, 0.80), (0.07, 0.22, 0.95), 0.0064, lambda p, n: shade(LAPEL, p, n, 0.76)), "chest", mats["coat"])
+    # It lies on the shoulders and stands up a little at the neck, under the tube.
+    lean = lambda p: p[:, 2] + (p[:, 0] + 0.012) * 0.22
+    lies = add(0.030, bare_, lambda p: np.maximum(neck_r(p) - 0.138, lean(p) - 0.924))
+    low_ = lambda p: 0.808 + 0.09 * np.abs(p[:, 1])
+    behind = both(lambda p: np.abs(lies(p) - 0.0050) - 0.0080, lambda p: np.maximum(np.maximum(lean(p) - 0.914, low_(p) - lean(p)), p[:, 0] - 0.030), 0.005)
+
+    def nape_color(p, n):
+        k, up_ = stitches(lean(p) - low_(p) - 0.0080, p[:, 1] + p[:, 0], 0.012, 0.0014)
+        return mix(shade(LAPEL, p, n, 0.76), COAT_D * 0.8, np.maximum(k, ramp(low_(p) - lean(p), -0.0035, 0.0) * 0.7)), up_
+    r.attach(mesh("CoatCollar", behind, (-0.25, -0.24, 0.77), (0.07, 0.24, 0.96), 0.0062, nape_color), "chest", mats["coat"])
 
     def button(name, o, way, big, bone):
         """Round, with a raised rim and two holes."""
@@ -316,6 +328,16 @@ def make():
     tube_c = lambda p, n: mix(shade(TUBE, p, n, 0.6), TUBE_L, ramp(n[:, 2], 0.55, 1.0) * 0.6)
     r.attach(mesh("Tube", path(line, [R_] * len(line)), *span(*over, pad=0.05), 0.0058, tube_c), "chest", mats["tube"])
     r.attach(mesh("TubeEnd", cap(line[0] + v(0.001, 0, -0.004), line[0] + v(-0.001, 0, 0.020), R_ + 0.0045), line[0] - 0.05, line[0] + 0.06, 0.0052, TUBE * 0.8), "chest", mats["tube"])
+    # Its other end on his left: the tube forks into two thin pipes of steel, bowed, with a soft plug for each ear.
+    fork = v(0.002, 0, -0.008) + line[0]
+    pipes, plugs = [], []
+    for w_ in (-1, 1):
+        pts_ = [fork, lay(0.140 + 0.013 * w_, 0.738, 0.000), lay(0.140 + 0.029 * w_, 0.702, 0.000), lay(0.140 + 0.030 * w_, 0.668, 0.001), lay(0.140 + 0.015 * w_, 0.643, 0.004)]
+        bow = curved(pts_, 6)
+        pipes.append(path(bow, [0.0068] * len(bow)))
+        plugs.append(add(0.004, ball(bow[-1], 0.0125), cap(bow[-1], bow[-1] + (bow[-1] - bow[-3]) * 0.6, 0.0085, 0.0070)))
+    r.attach(mesh("EarPipes", add(0.003, *pipes), fork - v(0.08, 0.08, 0.17), fork + v(0.08, 0.08, 0.04), 0.0040, lambda p, n: shade(STEEL, p, n, 0.55)), "chest", mats["steel"])
+    r.attach(mesh("EarPlugs", add(0, *plugs), fork - v(0.08, 0.08, 0.19), fork + v(0.08, 0.08, 0.02), 0.0042, lambda p, n: shade(TUBE * 1.1, p, n, 0.6)), "chest", mats["tube"])
     low = lay(-0.126, 0.628, 0.008)
     stem = add(0.004, cap(line[-1] + v(0, 0, 0.016), line[-1] + v(0, 0, -0.012), R_ * 1.18), cap(line[-1], low + v(0.004, 0, 0.02), 0.0095))
     tilt = rot(0, 90 - 12, 0) @ rot(0, 0, 0)
@@ -354,7 +376,9 @@ def make():
     # Thinner where the coat always covers them, so that a high kick doesn't push a thigh through the cloth.
     covered = lambda p: 0.022 * ramp(np.abs(np.arctan2(p[:, 1], p[:, 0] - 0.004)), 0.5, 1.2) * ramp(p[:, 2], 0.31, 0.38) * ramp(-p[:, 2], -0.60, -0.55)
     trousers = split_legs(lambda p: whole_l(p) + covered(p), r)
-    bends = lambda p: 0.0050 * np.sin(p[:, 2] * 75 + 5 * np.sin(p[:, 0] * 11 + p[:, 1] * 8)) * np.exp(-((p[:, 2] - 0.29) / 0.045) ** 2)
+    knees = leg_folds(r, 0.0115, 0.0, 0.080, 5)
+    pile = [creases(r.head["foot." + s] + v(0, 0, 0.125), (0, 0, -1), (1, 0.3 * k, 0), 0.050, 0.0090, 2.8, k, 0.7) for s, k in SIDES]
+    bends = lambda p: knees(p) * ramp(0.39 - p[:, 2], 0.0, 0.05) + sum(f(p) for f in pile)
 
     def trouser_color(p, n):
         c, h = shade(TROUSERS, p, n, 0.66), np.zeros(len(p))

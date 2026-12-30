@@ -123,6 +123,8 @@ def make():
                       egg((0.012, 0.232, 1.650), (0.022, 0.070, 0.030), rot(-16, 0, 14)), 0.010))
     whole = lambda p: smin(smin(mouth.head(p), neck(p), 0.05), ears(p), 0.016)
 
+    whisker = dots([(0.302, 1.511), (0.327, 1.517), (0.354, 1.518), (0.314, 1.494), (0.341, 1.499), (0.329, 1.481)], 0.0056)
+
     def fur_color(p, n):
         p = mouth.closed(p)
         x, a, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
@@ -136,8 +138,7 @@ def make():
         c = mix(c, DARK * 0.45, ramp(-eyes, -0.085, -0.055) * 0.95)
         inner = np.linalg.norm(np.stack([(x - 0.010) * 1.4, (a - 0.232) * 0.5, z - 1.650], axis=1), axis=1)
         c = mix(c, PALE * 0.92, ramp(-inner, -0.036, -0.018) * (a > 0.17))
-        dot = np.min([np.hypot(x - 0.315 - 0.026 * i, z - 1.512 + 0.018 * j - 0.004 * i) for i in range(3) for j in range(2)], axis=0) + ramp(0.07 - a, 0, 0.01)
-        c = mix(c, DARK * 0.7, ramp(-dot, -0.0062, -0.0038) * 0.8)
+        c = mix(c, DARK * 0.8, whisker(x, z) * ramp(a, 0.060, 0.070) * 0.65)
         c = mix(c, INK * 0.6, ramp(-np.hypot(a - 0.050, z - 1.556), -0.046, -0.036) * ramp(x, 0.36, 0.38))
         return mouth.color(p, c)
     neck_w = r.along(["chest", "neck", "head"], (0.05, 0.06))
@@ -150,7 +151,9 @@ def make():
                 base[n] = base[n] * (1 - t)
             base["ear." + s] = t
         return base
-    r.attach(mouth.zones(mesh("Head", whole, (-0.28, -0.36, 1.22), (0.44, 0.36, 1.78), 0.0088, fur_color)), head_w, mats["fur"])
+    head_ = r.attach(mouth.zones(mesh("Head", whole, (-0.28, -0.36, 1.22), (0.44, 0.36, 1.78), 0.0088, fur_color)), head_w, mats["fur"])
+    # Hair hangs from his ears.
+    grow_on(r, head_, head_w, fur_color, mats["fur"], lambda p, n: ramp(-ears(p), -0.006, 0.0) * ramp(np.abs(p[:, 1]), 0.185, 0.205) * ramp(-n[:, 2], -0.35, 0.10), lambda p, n: np.sign(p[:, 1:2]) * v(0, 0.75, 0) + v(-0.25, 0, -0.75), 0.040, 0.32, 0.0125, 16.0, 0.0, 31)
     pad = both(grow(bare, 0.011), add(0.03, egg((0.415, 0, 1.560), (0.066, 0.092, 0.050)), egg((0.360, 0, 1.592), (0.060, 0.062, 0.034))), 0.014)
     pad = cut(pad, mirror(egg((0.418, 0.050, 1.556), (0.030, 0.021, 0.021), rot(20, 0, 26))), 0.010)
     pad = cut(pad, box((0.44, 0, 1.52), (0.05, 0.0028, 0.034)), 0.006)
@@ -289,7 +292,7 @@ def make():
         k = ramp(-scar, -0.0055, -0.0025) * (x > 0.10) * (p[:, 1] < 0)
         return mix(c, PALE * 1.02, k * 0.85), 0.0022 * k
     bw = body_weights(r, torso, arms, 0.07)
-    r.attach(mesh("Body", body, (-0.32, -0.96, 0.70), (0.34, 0.96, 1.54), 0.0100, body_color), bw, mats["fur"])
+    body_ = r.attach(mesh("Body", body, (-0.32, -0.96, 0.70), (0.34, 0.96, 1.54), 0.0100, body_color), bw, mats["fur"])
     # A thick cord lies where the mask meets the shoulders.
     high = np.arange(1.60, 1.24, -0.004)
     loop = []
@@ -312,6 +315,33 @@ def make():
         twist = np.sin((long_[i] + (long_[i + 1] - long_[i]) * t) * 2 * math.pi / 0.030 + 2 * turn_)
         return mix(np.tile(FLAME, (len(p), 1)), FLAME * 0.42, ramp(-twist, 0.45, 0.98) * 0.85), 0.0036 * twist
     r.attach(mesh("Cord", path(loop, [0.0185] * 49), *span(*loop, pad=0.05), 0.0066, cord_color), "chest", mats["cloth"])
+
+    # A mane over the hump, shorter over the shoulders, tufts at the elbows and down the forearms, and a mat of hair on his chest.
+    ring_ = loop[::3]
+    turned_ = np.arctan2(loop[:-1, 1], loop[:-1, 0] + 0.03) % (2 * math.pi)
+    inside_ = lambda p: np.interp(np.arctan2(p[:, 1], p[:, 0] + 0.03) % (2 * math.pi), turned_, np.hypot(loop[:-1, 0] + 0.03, loop[:-1, 1]), period=2 * math.pi) - np.hypot(p[:, 0] + 0.03, p[:, 1])
+    limb = [(r.head["upper_arm." + s], r.dir("upper_arm." + s), r.head["forearm." + s], r.dir("forearm." + s)) for s in "LR"]
+
+    def where(p):
+        """How much hair and how long it is."""
+        x, a, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
+        clear = ramp(np.min(np.linalg.norm(p[:, None] - ring_[None], axis=2), axis=1), 0.036, 0.048) * ramp(-inside_(p), 0.010, 0.022)
+        hump_ = ramp(z + 0.25 * -x, 1.21, 1.27) * ramp(0.06 - x, 0.0, 0.04) * ramp(0.30 - a, 0.0, 0.10)
+        mat_ = ramp(-np.hypot(a * 0.80, (z - 1.215) * 0.70), -0.085, -0.050) * (x > 0.14)
+        much, long_ = np.maximum(hump_ * clear, mat_ * 0.8), 0.036 + 0.036 * hump_
+        for s, (sh, d, el, e) in zip("LR", limb):
+            t = (p - el) @ e
+            on = (arms(p) < torso(p) + 0.01) * (p[:, 1] * (1 if s == "L" else -1) > 0)
+            fore_ = ramp(t, 0.075 if s == "R" else -0.02, 0.095 if s == "R" else 0.02) * ramp(0.150 - t, 0.0, 0.02) * ramp(0.03 - x, 0.0, 0.03)
+            much = np.maximum(much, fore_ * on)
+        return much, long_
+
+    def lies(p, n):
+        on = (arms(p) < torso(p))[:, None] * np.ones(3)
+        s = np.sign(p[:, 1:2])
+        down = np.where(((np.abs(p[:, 1]) - limb[0][2][1]) > 0)[:, None], limb[0][3] * (1, 0, 1) + s * v(0, limb[0][3][1], 0), limb[0][1] * (1, 0, 1) + s * v(0, limb[0][1][1], 0))
+        return np.where(on > 0, down + v(-0.25, 0, -0.25), v(-0.40, 0, -0.95))
+    grow_on(r, body_, bw, lambda p, n: body_color(p, n)[0], mats["fur"], lambda p, n: where(p)[0], lies, lambda p, n: where(p)[1], 0.30, lambda p, n: 0.0195 + 0.0045 * (where(p)[1] > 0.05), 19.0, 0.2, 32)
 
     # --- Tape on his wrists and fingers, a pad on the right elbow ---
     for s, k in SIDES:
@@ -372,7 +402,9 @@ def make():
     r.attach(mesh("Legs", both(lower, bare, 0.004), (-0.28, -0.36, 0.12), (0.30, 0.36, 0.90), 0.0112, leg_color), lw, mats["fur"])
     # Cut high at the side.
     cutline = lambda p: 0.535 + 0.20 * ramp(np.abs(p[:, 1]), 0.10, 0.30) - 0.02 * ramp(-p[:, 0], 0, 0.1) - p[:, 2]
-    trunks = both(cut(grow(lower, 0.0125), grow(lower, -0.008)), cutline, 0.006)
+    tight = leg_folds(r, 0.0, 0.0100, 0.115, 2)
+    seat = tension((0.3, 1, 0.5), 0.0060, 0.070, 3)
+    trunks = both(cut(lambda p: grow(lower, 0.0125)(p) + tight(p) + seat(p), grow(lower, -0.008)), cutline, 0.006)
     trunks = both(trunks, plane((0, 0, 0.845), (0, 0, 1)), 0.006)
 
     def trunk_color(p, n):
@@ -420,7 +452,7 @@ def make():
         foot = add(0.045, egg((0.050, ay, 0.086), (0.176, 0.104, 0.082)), egg((0.178, ay + 0.010 * k, 0.074), (0.112, 0.108, 0.072)))
         boot = both(add(0.045, shaft, foot), plane((0, 0, 0.004), (0, 0, -1)), 0.01)
         so = lambda p: ramp(0.040 - p[:, 2], -0.003, 0.003)
-        wrinkles = lambda p: 0.0040 * np.sin(p[:, 2] * 140 + 4 * np.sin(p[:, 0] * 14 + p[:, 1] * 9)) * np.exp(-((p[:, 2] - 0.165) / 0.035) ** 2)
+        wrinkles = creases((an[0] + 0.010, ay, 0.170), (0.15, 0, -1), (1, 0.2 * k, 0), 0.066, 0.0100, 3.2, 1 + k, 0.45)
 
         def boot_color(p, n, so=so, ay=ay, k=k):
             x, y_, z = p[:, 0], p[:, 1] - ay, p[:, 2]
@@ -541,6 +573,8 @@ def make():
     pts = curved([r.head["tail1"] + v(0.05, 0, 0.0), r.head["tail2"], r.head["tail3"], r.tail["tail3"]])
     tuft = add(0.014, *[cap(pts[-1] + v(0.015, 0, 0.07), pts[-1] + v(*q), 0.036, 0.004) for q in ((-0.02, 0, -0.11), (0.03, 0.03, -0.08), (0.02, -0.03, -0.09), (-0.05, 0.02, -0.06), (-0.045, -0.025, -0.07))])
     tailf = add(0.02, path(pts, even([0.044, 0.028, 0.021, 0.018], pts)), tuft)
-    r.attach(mesh("Tail", tailf, (-0.62, -0.10, 0.14), (-0.10, 0.10, 0.86), 0.0085, lambda p, n: mix(shade(FUR, p, n, 0.7), MANE * 1.2, ramp(-tuft(p), -0.012, 0.004))), r.along(["hips", "tail1", "tail2", "tail3"], (0.03, 0.05, 0.05)), mats["fur"])
+    tail_color, tail_w = lambda p, n: mix(shade(FUR, p, n, 0.7), MANE * 1.2, ramp(-tuft(p), -0.012, 0.004)), r.along(["hips", "tail1", "tail2", "tail3"], (0.03, 0.05, 0.05))
+    whip = r.attach(mesh("Tail", tailf, (-0.62, -0.10, 0.14), (-0.10, 0.10, 0.86), 0.0085, tail_color), tail_w, mats["fur"])
+    grow_on(r, whip, tail_w, lambda p, n: tail_color(p, n) * 1.25, mats["fur"], lambda p, n: ramp(-tuft(p), -0.004, 0.004), lambda p, n: v(-0.12, 0, -1) + n * v(0.25, 0.4, 0), 0.062, 0.24, 0.0140, 22.0, 0.1, 33)
     bigger(BIG_HEAD, ("Head", "Nose", "Mask", "Horn", "Mop"))
     return r

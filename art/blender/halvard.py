@@ -3,7 +3,7 @@ from parts import *
 from rig import Rig
 
 FUR, DARK, PALE = hexc("#8b95a1"), hexc("#3f4752"), hexc("#e9ecec")
-SUIT, SUIT_D, SATIN, SHOE = hexc("#23252e"), hexc("#101117"), hexc("#363947"), hexc("#17171c")
+SUIT, SUIT_D, SATIN, SHOE = hexc("#2d303c"), hexc("#14151c"), hexc("#50556a"), hexc("#17171c")
 SHIRT, SHIRT_D, VIOLET, VIOLET_D = hexc("#f4f5f8"), hexc("#a9b0c2"), hexc("#5b2c92"), hexc("#33175a")
 GOLD, GRIP = hexc("#d8a83e"), hexc("#2c1c1a")
 # Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
@@ -96,6 +96,8 @@ def make():
     whole_ = add(0.022, whole_, mirror(ears))
     whole_ = add(0.018, whole_, mirror(ruff))
 
+    whisker = dots([(0.236, 1.341), (0.262, 1.337), (0.287, 1.336), (0.249, 1.350), (0.277, 1.348), (0.302, 1.343)], 0.0046)
+
     def fur_color(p, n):
         p = mouth.closed(p)
         # Colours meet in ragged tufts.
@@ -112,8 +114,7 @@ def make():
         eyes = np.linalg.norm(np.stack([p[:, 0] - 0.13, np.abs(p[:, 1]) - 0.067, p[:, 2] - 1.446], axis=1), axis=1)
         c = mix(c, DARK * 0.45, ramp(-eyes, -0.062, -0.044) * 0.9)
         c = mix(c, DARK, ramp(-np.abs(z - 1.405 + (0.08 - x) * 0.55), -0.016, -0.004) * ramp(0.07 - x, 0, 0.04) * ramp(x, -0.08, -0.03) * 0.6)
-        dot = np.min([np.hypot(p[:, 0] - 0.262 - 0.024 * i, p[:, 2] - 1.345 + 0.012 * j + 0.002 * i) for i in range(3) for j in range(2)], axis=0) + ramp(0.02 - np.abs(p[:, 1]), 0, 0.01)
-        c = mix(c, DARK * 0.6, ramp(-dot, -0.0050, -0.0032))
+        c = mix(c, DARK * 0.8, whisker(p[:, 0], p[:, 2]) * ramp(np.abs(p[:, 1]), 0.012, 0.022) * 0.75)
         return mouth.color(p, c)
     neck_w = r.along(["chest", "neck", "head"], (0.03, 0.05))
 
@@ -125,14 +126,24 @@ def make():
                 base[n] = base[n] * (1 - t)
             base["ear." + s] = t
         return base
-    r.attach(mouth.zones(mesh("Head", whole_, (-0.24, -0.27, 1.06), (0.42, 0.27, 1.78), 0.0082, fur_color)), head_w, mats["fur"])
+    face_ = r.attach(mouth.zones(mesh("Head", whole_, (-0.24, -0.27, 1.06), (0.42, 0.27, 1.78), 0.0082, fur_color)), head_w, mats["fur"])
+    # Shaggy cheeks and neck, shorter over the skull. Nothing grows on the muzzle, under the glasses, on the ears or in the collar.
+    ear_ = mirror(ears)
+    bare_face = lambda p: ramp(p[:, 0] + 0.35 * np.abs(p[:, 2] - 1.36), 0.090, 0.125)
+    glasses = lambda p: ramp(-np.abs(p[:, 2] - 1.478 + 0.03 * p[:, 0]), -0.030, -0.016) * (p[:, 0] > -0.12)
+    shaggy = lambda p, n: ramp(p[:, 2], 1.215, 1.235) * (1 - bare_face(p)) * (1 - glasses(p)) * ramp(ear_(p), 0.004, 0.012)
+    low = lambda p: ramp(1.42 - p[:, 2], 0.0, 0.06)
+    grow_on(r, face_, head_w, fur_color, mats["fur"], shaggy, lambda p, n: v(-0.75, 0, -0.50) + v(0.45, 0, -0.65) * low(p)[:, None] + n * v(0, 0.6, 0) * low(p)[:, None],
+            lambda p, n: 0.026 + 0.036 * low(p), 0.34, lambda p, n: 0.0150 + 0.0060 * low(p), 24.0, 0.25, 11)
     nose = add(0.010, egg((0.372, 0, 1.368), (0.026, 0.036, 0.025)), cap((0.365, 0, 1.36), (0.353, 0, 1.325), 0.007))
     nose = cut(cut(nose, mirror(egg((0.392, 0.018, 1.364), (0.012, 0.009, 0.007), rot(0, 0, 30))), 0.004), box((0.398, 0, 1.352), (0.02, 0.0014, 0.026)), 0.004)
     r.attach(mesh("Nose", nose, (0.32, -0.06, 1.29), (0.42, 0.06, 1.41), 0.0038, hexc("#2b292f")), "head", mats["nose"])
     for s, k in SIDES:
         eye(r, mats, s, (0.112, 0.067, 1.446), 0.040, (1, 0.22, 0.0), DARK * 0.8)
-        brow(r, mats, s, ((0.146, 0.024, 1.523), (0.146, 0.052, 1.539), (0.124, 0.086, 1.543), (0.086, 0.112, 1.532)), [0.011, 0.0145, 0.0125, 0.004], PALE,
-             tufts=[(i, (-0.020, 0.012, 0.020 - 0.003 * i)) for i in range(3)])
+        # They lie on the skull behind the glasses, and their hairs lie along them.
+        hair = mix(FUR[None], PALE, np.array([0.55]))[0]
+        root = brow(r, mats, s, on_skin(whole_, ((0.140, 0.018, 1.512), (0.138, 0.048, 1.525), (0.118, 0.080, 1.529), (0.084, 0.106, 1.521)), -0.002), [0.0080, 0.0125, 0.0115, 0.004], hair)
+        grow_on(r, root, "brow." + s, hair, mats["fur"], lambda p, n: np.ones(len(p)), lambda p, n, k=k: np.tile(v(-0.35, 0.85 * k, 0.30), (len(p), 1)), 0.027, 0.34, 0.0080, 16.0, 0.35, 21, wild=12.0)
     gum = lambda x, y: float(line_z(np.array([x]))[0])
     teeth(r, mats, mouth, "TeethUp", arch(0.318, 0.190, 0.034, 13), 0.0130, lambda x, y: gum(x, y) + 0.004, "head", {4: 0.031, 8: 0.031})
     teeth(r, mats, mouth, "TeethLow", arch(0.290, 0.190, 0.027, 11), 0.0115, lambda x, y: gum(x, y) - 0.004, "jaw", {3: 0.025, 7: 0.025})
@@ -155,11 +166,6 @@ def make():
     r.attach(mesh("ShadesLens", lens, (0.0, -0.20, 1.38), (0.22, 0.20, 1.52), 0.0030, lens_color), "shades", mats["lens"])
     r.attach(mesh("ShadesRim", rim, (-0.08, -0.20, 1.37), (0.22, 0.20, 1.53), 0.0036, lambda p, n: mix(np.tile(RIM, (len(p), 1)), RIM_L, ramp(-np.hypot(side(p) - 0.172, p[:, 2] - 1.479), -0.0050, -0.0036))), "shades", mats["rim"])
 
-    # An earpiece: its coiled wire runs from his right ear down into the collar.
-    line = lambda t: v(-0.040 - 0.026 * t, -0.148 + 0.044 * t, 1.475 - 0.285 * t)
-    coil = [line(t) + v(0.011 * math.cos(t * 62), 0.0, 0.0) + v(0, 0.011 * math.sin(t * 62), 0) for t in np.linspace(0, 1, 74)]
-    r.attach(mesh("Shades" + "Wire", path(coil, [0.0045] * len(coil)), (-0.11, -0.19, 1.16), (0.0, -0.09, 1.50), 0.0040, hexc("#d7dbe6")), r.along(["chest", "neck", "head"], (0.03, 0.05)), mats["shirt"])
-
     # --- Suit. Jacket, sleeves and skirts are one piece. ---
     torso = add(0.08, egg((0.008, 0, 1.040), (0.172, 0.206, 0.175)), egg((0.0, 0, 0.86), (0.122, 0.142, 0.16)))
     torso = add(0.05, torso, mirror(egg((-0.006, 0.164, 1.124), (0.086, 0.088, 0.048), rot(-14, 0, 0))))
@@ -170,11 +176,13 @@ def make():
         cuffs.append(both(cap(c - d * 0.08, c + d * 0.02, 0.0535), plane(c - d * 0.006, d), 0.005))
     arms = add(0, *sleeves)
 
+    hang = drape((-0.012, 0), 0.84, 0.585, 0.011, 13, 2)
+
     def skirt(p):
         z = p[:, 2]
         t = np.clip((0.86 - z) / 0.26, 0, 1)
         ang = np.arctan2(p[:, 1], p[:, 0] + 0.012)
-        rad = np.hypot((p[:, 0] + 0.012) / 0.94, p[:, 1] / 1.08) - (0.139 + 0.046 * t + 0.006 * np.sin(np.pi * t) + 0.004 * t * np.cos(ang * 11))
+        rad = np.hypot((p[:, 0] + 0.012) / 0.94, p[:, 1] / 1.08) - (0.139 + 0.054 * t + 0.008 * np.sin(np.pi * t)) + hang(p)
         # Cut away in front, and slit behind where his tail comes out.
         front = (0.03 + 0.62 * t ** 1.4 - np.abs(ang)) * 0.16
         slit = (0.010 + 0.052 * ramp(0.82 - z, 0.0, 0.11) - np.abs(p[:, 1])) - 9.0 * (p[:, 0] > 0)
@@ -185,8 +193,10 @@ def make():
     solid = both(torso, plane((0, 0, 0.80), (0, 0, -1)), 0.02)
     jacket = add(0.034, add(0.050, rough(solid, 0.0016, 19), rough(arms, 0.0028, 27)), skirt)
     # Folds at the elbows and round the button, and flaps over the side pockets.
-    elbow = lambda p: 0.0050 * sum(np.exp(-(np.linalg.norm(p - r.head["forearm." + s], axis=1) / 0.080) ** 2) for s in "LR") * np.sin((np.abs(p[:, 1]) - p[:, 2]) * 95 + p[:, 0] * 40)
-    pull = lambda p: 0.0034 * np.exp(-(np.linalg.norm((p - v(0.14, 0, 0.872)) * v(1, 1, 1.5), axis=1) / 0.085) ** 2) * np.sin(np.arctan2(p[:, 2] - 0.872, np.abs(p[:, 1]) + 0.004) * 9)
+    bends_ = sleeve_folds(r, 0.0125, 0.0090, 0.090, 1)
+    across_ = tension((0.25, 1, -0.35), 0.0050, 0.060, 4, lambda p: ramp(1.02 - p[:, 2], 0.0, 0.10) * ramp(p[:, 2], 0.74, 0.82) * ramp(arms(p) - torso(p), 0.0, 0.04))
+    elbow = lambda p: bends_(p) + across_(p)
+    pull = lambda p: 0.0075 * np.exp(-(np.linalg.norm((p - v(0.14, 0, 0.872)) * v(1, 1, 1.5), axis=1) / 0.085) ** 2) * np.sin(np.arctan2(p[:, 2] - 0.872, np.abs(p[:, 1]) + 0.004) * 9)
     pockets = mirror(box((0.060, 0.150, 0.760), (0.060, 0.050, 0.020), rot(0, 6, -28), 0.004))
     bare_ = jacket
     jacket = lambda p: add(0.002, lambda q: bare_(q) + elbow(q) + pull(q), both(pockets, grow(bare_, 0.0075), 0.003))(p)
@@ -293,8 +303,15 @@ def make():
         on_ = ramp(p[:, 0], 0.03, 0.05)
         return mix(dim(SHIRT, SHIRT_D)(p, n), SHIRT_D * 0.85, k * on_), up * on_
     r.attach(mesh("Collar", add(0.006, stand, flap), (-0.16, -0.17, 1.08), (0.18, 0.17, 1.26), 0.0048, collar_color), "chest", mats["shirt"])
-    behind = lambda p: np.maximum(np.maximum(np.abs(neck_r(p) - (0.131 + (1.19 - p[:, 2]) * 0.25)) - 0.0080, np.maximum(lean(p) - 1.196, 1.12 - p[:, 2])), p[:, 0] - 0.045)
-    r.attach(mesh("JacketCollar", behind, (-0.19, -0.19, 1.10), (0.08, 0.19, 1.24), 0.0062, dim(LAPEL, SUIT_D)), "chest", mats["satin"])
+    low_ = lambda p: 1.106 + 0.10 * np.abs(p[:, 1])
+    # It lies on the shoulders and stands up only at the neck, where the shirt shows above it.
+    lies = add(0.030, bare_, lambda p: np.maximum(neck_r(p) - 0.119, lean(p) - 1.230))
+    behind = both(lambda p: np.abs(lies(p) - 0.0045) - 0.0070, lambda p: np.maximum(np.maximum(lean(p) - 1.206, low_(p) - lean(p)), p[:, 0] - 0.045), 0.005)
+
+    def nape_color(p, n):
+        k, up = stitches(lean(p) - low_(p) - 0.0075, p[:, 1] + p[:, 0], 0.010, 0.0013)
+        return mix(dim(LAPEL, SUIT_D)(p, n), THREAD * 1.1, k), up
+    r.attach(mesh("JacketCollar", behind, (-0.22, -0.22, 1.08), (0.08, 0.22, 1.27), 0.0056, nape_color), "chest", mats["satin"])
 
     surface = lambda y, z: v(next(x for x in np.linspace(0.26, 0.02, 480) if torso(np.array([[x, y, z]]))[0] <= 0), y, z)
     o = surface(0.0, 0.872)
@@ -315,7 +332,10 @@ def make():
     # Thinner where the skirts always cover them, so that a deep lunge doesn't push a thigh through the cloth.
     covered = lambda p: 0.034 * ramp(np.abs(np.arctan2(p[:, 1], p[:, 0] + 0.012)), 0.95, 1.6) * ramp(p[:, 2], 0.585, 0.665) * ramp(-p[:, 2], -0.86, -0.80)
     trousers = split_legs(lambda p: whole(p) + covered(p), r)
-    bends = lambda p: 0.0040 * np.sin(p[:, 2] * 90 + 5 * np.sin(p[:, 0] * 12 + p[:, 1] * 8)) * np.maximum(np.exp(-((p[:, 2] - 0.42) / 0.055) ** 2), 0.8 * np.exp(-((p[:, 2] - 0.15) / 0.035) ** 2))
+    knees = leg_folds(r, 0.0120, 0.0080, 0.095, 2)
+    # Trousers break over the shoes.
+    breaks = [creases(r.head["foot." + s] + v(0.0, 0, 0.030), (0, 0, -1), (1, 0, 0), 0.060, 0.0110, 3.0, k, 0.5) for s, k in SIDES]
+    bends = lambda p: knees(p) + sum(f(p) for f in breaks)
     pressed = trousers
 
     def trouser_color(p, n):

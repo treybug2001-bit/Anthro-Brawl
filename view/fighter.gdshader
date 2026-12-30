@@ -13,13 +13,23 @@ uniform float height = 0.010;
 uniform vec3 glow : source_color = vec3(0.0);
 // How much of its own colour it shows in the dark.
 uniform float own_light = 0.0;
+// A soft light along whatever faces up and away from the camera. It cuts the fighters out of the stage behind them, dark ones most.
+uniform float edge_light = 1.0;
+uniform vec3 edge_color : source_color = vec3(1.0, 0.98, 0.94);
+// How much of its colour a fighter keeps in the shade, on every stage.
+uniform float shade_light = 0.10;
 
 void fragment() {
 	ALBEDO = texture(skin, UV).rgb;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = shine;
-	EMISSION = glow + ALBEDO * own_light;
+	// NORMAL is still the smooth one here: the relief would tear this light to pieces.
+	float edge = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.8) * smoothstep(-0.35, 0.75, NORMAL.y) * edge_light;
+	// It takes on most of the colour below it, so that brown lights up brown and not grey. What is truly black stays black.
+	float bright = max(max(ALBEDO.r, ALBEDO.g), max(ALBEDO.b, 0.02));
+	edge *= mix(0.2, 1.0, smoothstep(0.018, 0.042, bright));
+	EMISSION = glow + ALBEDO * (own_light + shade_light) + mix(edge_color, ALBEDO / bright, 0.62) * edge * (0.44 - 0.18 * bright);
 	// The surface leans the way its relief climbs from one pixel to the next. It needs no tangents,
 	// and is right in a mirror too.
 	float here = texture(relief, UV).r;

@@ -139,6 +139,29 @@ func test_swinging_parts_exist() -> void:
 	check("Flak's ears are among them", "flak" in found.get(1, []) and "flak" in found.get(2, []), found)
 
 
+## Fur and folds are only looks, but they may neither cost too much nor stick out of him like a part he can be hit on.
+func test_bodies_stay_in_bounds() -> void:
+	for id in CAST:
+		var model: Node = load("res://models/%s.glb" % id).instantiate()
+		var full := 0
+		var far := 0
+		for part in model.find_children("*", "MeshInstance3D"):
+			for i in part.mesh.get_surface_count():
+				var surface := RenderingServer.mesh_get_surface(part.mesh.get_rid(), i)
+				full += surface.index_count / 3
+				var least: int = surface.index_count / 3
+				for level in surface.get("lods", []):
+					least = mini(least, level.index_data.size() / (2 if surface.vertex_count <= 65535 else 4) / 3)
+				far += least
+		check("%s has no more than 650,000 triangles" % id, full > 100000 and full < 650000, full)
+		check("...and hardly any from afar", far > 0 and far < full * 0.04, far)
+		model.free()
+	var code: String = load("res://view/fighter.gdshader").code
+	for light in ["edge_light", "shade_light"]:
+		var found := RegEx.create_from_string("uniform float %s = ([0-9.]+);" % light).search(code)
+		check("%s is on for everybody" % light, found != null and float(found.get_string(1)) > 0.0)
+
+
 ## In his up special Flak is drawn flying fist first, whichever way he goes. The pose stands still while he flies, so this
 ## also shows that a new clip is faded in all the way even then.
 func test_flight_follows_the_fist() -> void:

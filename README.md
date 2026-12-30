@@ -321,6 +321,13 @@ After changing only animations in `anims.py` or an `anims_<character>.py`, this 
 
     blender -b --factory-startup --python export.py -- flak clips
 
+After changing only how he looks (colors, clothes, fur, a face), this is the one to use. It hangs a new body on the bones and animations he already has:
+
+    blender -b --factory-startup --python export.py -- flak skin
+
+Without `skin` his animations are made again too, and `clear.py` then moves hands and feet by a hair, so what hits and where he can be hit moves
+along. `skin` leaves both exactly as they are, and stops if the bones of the new body are not the same.
+
 This overwrites the `.glb`, the two `.png` files and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
 Set `FIGHTER_OUT` to another folder to try something without touching the game.
 
@@ -328,6 +335,10 @@ How a fighter gets his skin: `flak.py`, `halvard.py`, `talon.py`, `yuzu.py`, `br
 `grain.py` holds the materials (fur, feathers, cloth, leather, fleece, metal, horn, and `sewn` for stitches), `skin.py` lays the
 model flat and paints both pictures. It prints how much of a part is painted twice, which should stay under half a percent.
 In the game `view/fighter.gdshader` draws it, and `SHEEN` in `view/skin.gd` lists the only materials with any shine.
+`locks.py` grows loose fur and feathers out of a part (`grow_on`): where, which way, how long and how thick. Each lock is a real little blade, colored
+like the skin at its root. `skin.py` keeps the locks of one part together in the picture, or they would glitter from afar. Folds come from `creases`,
+`drape` and `tension` in `sculpt.py`, and `sleeve_folds` and `leg_folds` in `parts.py` put them at the elbows and knees.
+`edge_light` and `shade_light` in `view/fighter.gdshader` are how strongly a fighter's upper edges light up, and how much of his color he keeps in the shade.
 `HIDDEN` in `skin.py` is how light a place gets that another part covers while he stands still, like a shoulder under its epaulette.
 
 Other colors: `data/colors.json` lists five sets for each fighter. `paint` names the colors of his Blender script that change, `chips` are the three
@@ -655,7 +666,7 @@ Your table gives six values for each of the first three characters. Everything e
 
 **Halvard's moves**
 - You gave no numbers for him, so all of them are mine, in the style of Marth and Roy.
-- His look: he is still the wolf, now in a one-piece black suit with white shirt, violet tie and pocket square, sunglasses and an earpiece.
+- His look: he is still the wolf, now in a one-piece black suit with white shirt, violet tie and pocket square and sunglasses.
   Violet picks up his sword trails. The sword is the same steel blade with a gold guard, a little longer.
 - His animations follow Marth's in Melee, studied from the hitbox pictures on
   [SmashWiki](https://www.ssbwiki.com/Marth_(SSBM)/Hitboxes): he coils the other way, makes one long cut with the arm all the way out, then holds
@@ -1019,6 +1030,20 @@ Your table gives six values for each of the first three characters. Everything e
   worn leather, stitches, zips, badges, laces, runes on the sword.
 - It costs some speed: about 460 frames a second here instead of 520, with the slowest frame at 8 ms.
 
+**Fur, folds and edges**
+- Bones, animations, hitboxes, hurtboxes and movement are exactly as before. Only bodies, colors and light changed.
+- A soft light runs along whatever faces up, in the color of the thing itself, strongest on dark clothes. Black stays black: glasses, boots, the visor.
+  Fighters also keep a tenth of their color in the shade, on every stage.
+- Halvard's suit is a shade lighter, still black next to anything else. Flak's cap is dark brown now, his ears light, and his jacket redder than both,
+  so the three no longer melt into one. Yuzu's bandages are paler and his fur redder.
+- Loose fur: Halvard's cheeks, neck and tail, Flak's ears, cheeks and tail, Yuzu's head and upper arms, Bruno's hump, chest, elbows, ears and tail.
+  Talon has loose feathers on the back of his head and his ruff. Dr. Trotter gets none: pigs are bald, and his coat covers the rest.
+- Folds sit where cloth bends or is pulled: elbows, armpits, knees, waist, boots. The coats of Talon and Dr. Trotter and Yuzu's skirt fall in waves.
+- Put right: Halvard's brows grow on his forehead above the glasses, and his collar lies on his shoulders. The wire behind his ear is gone, since it only
+  looked like loose bits in the fur. Dr. Trotter's stethoscope has both ear pieces. Nobody's whisker dots stand in rows any more.
+- Yuzu has no hole in his scarf now. That was his chin, which folds out below the bandage when he shuts his mouth, so it is bandage itself now.
+  His mouth also had a patch of fur at the back of it.
+
 **Stages** (`data/stages/`)
 - The two new ones are my own designs and names. Yuzu's home is a hot spring in the mountains, Halvard's a rooftop bar at night.
 - A platform carries whoever stands on it, also during hitlag, in a shield and while holding someone. Jumping off adds none of its speed,
@@ -1207,6 +1232,14 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Fur, folds and edges**
+- [ ] Play on all three stages. Does everybody stand out from what is behind him, above all Halvard at night and Flak on the airstrip?
+- [ ] Is the light along the edges right, or do you notice it as an effect?
+- [ ] Look at them large, on the fighter select and in the victory poses. Do fur and folds belong to them?
+- [ ] Is Halvard's suit still black enough for a secret agent?
+- [ ] Does loose fur ever go through clothes, a mask or a hand while they fight?
+- [ ] Go through the four other color sets of each fighter. Does any of them look worse than before?
 
 **Natural bodies**
 - [ ] Walk slowly, faster, and run with everybody. Do the feet hold on to the floor, and do the steps suit each of them?

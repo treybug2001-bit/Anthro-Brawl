@@ -116,6 +116,8 @@ def unwrap(obs):
     """A first flat view of every part. Its islands get their size and place once all parts are one.
     Zones (see zone()) are laid out one at a time, so that no island can fold back over itself."""
     for o in obs:
+        if "laid" in o:
+            continue
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         me = o.data
@@ -142,6 +144,16 @@ def unwrap(obs):
             me.uv_layers["UVMap"].data.foreach_set("uv", uv.ravel())
 
 
+def lay(ob, uv, scale, each):
+    """Lays a part out by hand, face by face, in metres: many small pieces of each faces, one after the other.
+    unwrap() leaves it as it is, and pack() keeps its pieces together."""
+    me = ob.data
+    PARTS[ob["paint"]]["laid"] = each
+    assert sum(len(q) for q in uv) == len(me.loops), "some faces of %s are gone" % ob.name
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv * np.asarray(scale)[:, None, None]).astype(np.float32).ravel())
+    ob["laid"] = True
+
+
 def zone(ob, numbers):
     """Names the zone of every point, to keep places apart that one could see through each other, like chin and palate."""
     ob.data.attributes.new("zone", "INT", "POINT").data.foreach_set("value", np.asarray(numbers, dtype=np.int32))
@@ -165,20 +177,85 @@ def pack(ob):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
+    loose = np.array(["laid" in q for q in PARTS])[read(me, "part", 1, "int")[loop_points(me)]]
+    first = np.zeros(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_start", first)
     bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me.polygons.foreach_set("select", ~loose[first])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
     # Faces get more of the texture, and eyes, which are drawn by the game, none.
     dense = np.array([q["dense"] for q in PARTS], dtype=np.float32)
     part = read(me, "part", 1, "int")[loop_points(me)]
-    a = uvs(me) * dense[part][:, None]
+    a = uvs(me)
+    a = np.where(loose[:, None], a, a * dense[part][:, None])
     me.uv_layers["UVMap"].data.foreach_set("uv", a.ravel())
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method="FRACTION", margin=GAP / SIZE, shape_method="AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
+    if loose.any():
+        tuck(me, loose, part, dense)
+
+
+def tuck(me, loose, part, dense):
+    """Everything else shrinks a little, and the loose locks go into the strip this leaves along two sides, those of one part
+    next to each other. Mixed in between the other small pieces they would take on their colours, seen from far away."""
+    a = uvs(me)
+    faces = np.zeros(len(me.polygons), dtype=np.float32)
+    me.polygons.foreach_get("area", faces)
+    first = np.zeros(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_start", first)
+    many = np.zeros(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_total", many)
+    own = ~loose[first] & (dense[part[first]] > 0)
+    # How many metres of skin the picture is wide.
+    x, y = a[:, 0].astype(np.float64), a[:, 1].astype(np.float64)
+    after = np.arange(len(a)) + 1
+    after[first + many - 1] = first
+    flat = np.abs(np.add.reduceat((x * y[after] - x[after] * y) * 0.5, first))
+    metre = math.sqrt(flat[own].sum() / (faces[own] * dense[part[first[own]]] ** 2).sum())
+    pieces = []
+    for i in np.unique(part[loose]):
+        at = np.nonzero(part == i)[0]
+        mine = list(at.reshape(-1, 4 * PARTS[i]["laid"]))
+        size = [np.ptp(a[k], axis=0) * metre * dense[i] for k in mine]
+        for j in sorted(range(len(mine)), key=lambda j: (-size[j][1], j)):
+            pieces.append((mine[j], size[j], metre * dense[i]))
+    gap, edge = 1.5 / SIZE, GAP / SIZE
+
+    def rows(s):
+        """Where every piece goes if the rest is s wide, or None if they don't fit."""
+        out, strip = [], [[0.0, 1.0, s + edge, 1.0], [s + edge, 1.0, 0.0, s]]
+        x0, x1, y0, y1 = strip.pop(0)
+        x_, y_, high = x0, y0, 0.0
+        for _, size, _ in pieces:
+            w, h = size * s + gap
+            while x_ + w > x1 or y_ + h > y1:
+                if x_ > x0 and x_ + w > x1:
+                    x_, y_, high = x0, y_ + high, 0.0
+                    continue
+                if not strip:
+                    return None
+                x0, x1, y0, y1 = strip.pop(0)
+                x_, y_, high = x0, y0, 0.0
+            out.append((x_, y_))
+            x_, high = x_ + w, max(high, h)
+        return out
+    s = 0.995
+    while (places := rows(s)) is None:
+        s -= 0.0025
+        assert s > 0.7, "too many loose locks"
+    a[~loose] *= s
+    for (k, _, big), o in zip(pieces, places):
+        a[k] = (a[k] - a[k].min(axis=0)) * big * s + np.array(o) + gap / 2
+    me.uv_layers["UVMap"].data.foreach_set("uv", a.astype(np.float32).ravel())
+    print("TUCKED %d loose pieces in, the rest is %.3f as wide" % (len(pieces), s))
 
 
 def spread(me, size):

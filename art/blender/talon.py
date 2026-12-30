@@ -71,7 +71,12 @@ def make():
         base["jaw"], base["crest"] = base["head"] * t, base["head"] * up_
         base["head"] = base["head"] * (1 - t - up_)
         return base
-    open_with(r.attach(mesh("Head", fur, (-0.30, -0.26, 1.18), (0.28, 0.26, 1.72), 0.0084, fur_color), head_w, mats["fur"]), HINGE, throat)
+    head_ = open_with(r.attach(mesh("Head", fur, (-0.30, -0.26, 1.18), (0.28, 0.26, 1.72), 0.0084, fur_color), head_w, mats["fur"]), HINGE, throat)
+    # Loose feathers over the back of his head and the ruff: small ones above, long ones below. None in his face, on his throat or under the cap.
+    face_ = lambda p: ramp(p[:, 0] + 0.30 * np.abs(p[:, 2] - 1.50), 0.030, 0.070)
+    long_ = lambda p: np.maximum(ramp(1.45 - p[:, 2], 0.0, 0.06), ramp(-p[:, 0], 0.11, 0.16))
+    grow_on(r, head_, head_w, fur_color, mats["fur"], lambda p, n: (1 - face_(p)) * (throat(p) < 0.01) * ramp(p[:, 2], 1.345, 1.365) * ramp(1.605 - p[:, 2], 0.0, 0.015),
+            lambda p, n: v(-0.80, 0, -0.42) + n * v(0, 0.45, 0) + v(0.35, 0, -0.75) * ramp(1.45 - p[:, 2], 0.0, 0.06)[:, None], lambda p, n: 0.036 + 0.024 * long_(p), 0.42, lambda p, n: 0.0185 + 0.0065 * long_(p), 15.0, -0.1, 12, FEATHERY, 11.0)
     upper = squash(add(0.02, path([(0.08, 0, 1.505), (0.20, 0, 1.512), (0.285, 0, 1.482), (0.318, 0, 1.425), (0.312, 0, 1.385)], [0.082, 0.066, 0.045, 0.022, 0.005]), egg((0.12, 0, 1.50), (0.07, 0.08, 0.062))), (0.2, 0, 1.5), (1, 0.80, 1))
     upper = cut(upper, box((0.17, 0, 1.425), (0.125, 0.12, 0.030), rot(0, 4, 0)), 0.008)
     upper = cut(upper, mirror(egg((0.185, 0.052, 1.535), (0.016, 0.010, 0.008))), 0.004)
@@ -162,7 +167,11 @@ def make():
         sleeves.append(path([a + v(0, -0.02 * k, 0), b, c - r.dir("forearm." + s) * 0.01], [0.118, 0.100, 0.082]))
     arms = add(0, *sleeves)
     flap = both(grow(torso, 0.012), box((0.2, 0, 1.03), (0.2, 0.105, 0.21), None, 0.02), 0.006)
-    creased = lambda p: 0.0052 * sum(np.exp(-(np.linalg.norm(p - r.head["forearm." + s], axis=1) / 0.10) ** 2) for s in "LR") * np.sin((np.abs(p[:, 1]) - p[:, 2]) * 78 + p[:, 0] * 34)
+    bends_ = sleeve_folds(r, 0.0145, 0.0110, 0.108, 2)
+    # Across his back, and where the belt gathers the coat in.
+    across_ = tension((0.2, 1, 0.4), 0.0068, 0.074, 7, lambda p: ramp(-p[:, 0], 0.0, 0.05) * ramp(p[:, 2], 0.92, 0.98) * ramp(arms(p) - torso(p), 0.0, 0.05))
+    tied = lambda p: 0.0080 * (0.62 - np.abs(np.sin(np.arctan2(p[:, 1], p[:, 0]) * 7.5 + 1.2 * np.sin(p[:, 2] * 30))) ** 0.75) * np.exp(-((p[:, 2] - 0.92) / 0.055) ** 2) * (torso(p) < arms(p)) * ramp(np.maximum(np.abs(p[:, 1]) - 0.115, -p[:, 0]), 0.0, 0.02)
+    creased = lambda p: bends_(p) + across_(p) + tied(p)
     smooth_ = rough(add(0.012, add(0.06, torso, arms), flap), 0.0030, 15)
     coat = lambda p: smooth_(p) + creased(p)
 
@@ -280,11 +289,13 @@ def make():
     wreath = add(0.001, cut(box((0.205, 0, 0.865), (0.016, 0.046, 0.036), None, 0.010), box((0.222, 0, 0.865), (0.006, 0.039, 0.029), None, 0.006), 0.002), squash_local(add(0.002, *[cap((0, 0, 0), (0, 0.021 * math.sin(t), 0.021 * math.cos(t)), 0.0085, 0.0030) for t in np.linspace(0, 2 * math.pi, 6)[:-1]]), v(0.217, 0, 0.865), np.eye(3)))
     r.attach(mesh("Buckle", wreath, (0.16, -0.07, 0.81), (0.25, 0.07, 0.92), 0.0046, GOLD), "hips", mats["gold"])
 
+    hang_ = drape((-0.02, 0), 0.86, 0.46, 0.0145, 13, 1)
+
     def skirt(p):
         z = p[:, 2]
         t = np.clip((0.86 - z) / 0.40, 0, 1)
         ang = np.arctan2(p[:, 1], p[:, 0] + 0.02)
-        rad = np.hypot((p[:, 0] + 0.02) / 0.95, p[:, 1] / 1.08) - (0.192 + 0.085 * t + 0.010 * t * np.cos(ang * 9))
+        rad = np.hypot((p[:, 0] + 0.02) / 0.95, p[:, 1] / 1.08) - (0.192 + 0.094 * t) + hang_(p)
         front = (0.42 + 0.35 * t) - np.abs(ang)
         hem = (0.47 + 0.05 * np.cos(ang)) - z
         return np.maximum(np.maximum(np.abs(rad) - 0.011, front * 0.2), np.maximum(z - 0.87, hem)) * 0.8
@@ -328,7 +339,8 @@ def make():
     # Slimmer where the coat always hangs over them, so that a high kick doesn't push a thigh through the cloth.
     whole = add(0.035, egg((0, 0, 0.735), (0.142, 0.165, 0.10)), add(0, *legs))
     covered = lambda p: 0.030 * ramp(np.abs(np.arctan2(p[:, 1], p[:, 0] + 0.02)), 0.85, 1.35) * ramp(p[:, 2], 0.56, 0.66) * ramp(-p[:, 2], -0.86, -0.80)
-    r.attach(mesh("Trousers", rough(split_legs(lambda p: whole(p) + covered(p), r), 0.003, 17), (-0.22, -0.30, 0.20), (0.22, 0.30, 0.88), 0.0108, trouser_color), leg_weights(r), mats["linen"])
+    knees = leg_folds(r, 0.0110, 0.0, 0.095, 3)
+    r.attach(mesh("Trousers", rough(split_legs(lambda p: whole(p) + covered(p) + knees(p) * ramp(0.58 - p[:, 2], 0.0, 0.06), r), 0.003, 17), (-0.22, -0.30, 0.20), (0.22, 0.30, 0.88), 0.0108, trouser_color), leg_weights(r), mats["linen"])
     for s, k in SIDES:
         a, kn = r.head["foot." + s], r.head["shin." + s]
         y = a[1]
@@ -336,7 +348,7 @@ def make():
         foot = add(0.045, egg((0.045, y, 0.080), (0.155, 0.085, 0.074)), egg((0.155, y + 0.008 * k, 0.066), (0.095, 0.088, 0.062)))
         boot = both(add(0.045, shaft, foot), plane((0, 0, 0.004), (0, 0, -1)), 0.01)
         so = lambda p: ramp(0.034 - p[:, 2], -0.003, 0.003)
-        wrinkles = lambda p: 0.0042 * np.sin(p[:, 2] * 150 + 4 * np.sin(p[:, 0] * 14 + p[:, 1] * 9)) * np.exp(-((p[:, 2] - 0.155) / 0.035) ** 2)
+        wrinkles = creases((a[0] + 0.010, y, 0.158), (0.15, 0, -1), (1, 0.2 * k, 0), 0.062, 0.0095, 3.2, 1 + k, 0.45)
 
         def boot_color(p, n, so=so, q=kn, y=y):
             x, z = p[:, 0], p[:, 2]

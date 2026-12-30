@@ -175,6 +175,56 @@ def rough(f, amount, freq, seed=0.0):
     return g
 
 
+def creases(at, along, inner, reach, deep, many=3.5, seed=0, all_round=0.25):
+    """Folds of a sleeve or a trouser leg where a joint bends: they start wide on the outer side, where the cloth is tight, and run
+    together on the inner one, where it is pushed into itself. along is the way the limb runs, inner the side it bends to.
+    Gives what to add to the distance: above 0 in the valleys, which are sharp, and below 0 on the round folds between them."""
+    at, d, i = v(*at), v(*along) / np.linalg.norm(v(*along)), v(*inner)
+    i = i - d * (i @ d)
+    i = i / np.linalg.norm(i)
+    j = np.cross(d, i)
+
+    def f(p):
+        q = p - at
+        t, turn = q @ d, np.arctan2(q @ j, q @ i)
+        inside = 0.5 + 0.5 * np.cos(turn)
+        wide = reach * (1.15 - 0.62 * inside)
+        x = t / wide
+        # Never quite even, and one side a little ahead of the other.
+        wave = x * many * 1.5 + 0.55 * np.sin(turn * 2 + seed * 1.7) + 0.40 * np.sin(t / reach * 2.3 + turn + seed)
+        fold = 0.62 - np.abs(np.sin(wave)) ** 0.75
+        near = np.linalg.norm(q, axis=1) < reach * 3
+        return deep * fold * np.exp(-1.1 * x * x) * (all_round + (1 - all_round) * inside ** 1.3) * near
+    return f
+
+
+def drape(about, top, hem, deep, many=9, seed=0, sharp=0.75):
+    """Folds that hang down cloth and open toward its hem, round an upright line through about. top is where they begin."""
+    x0, y0 = about
+
+    def f(p):
+        ang = np.arctan2(p[:, 1] - y0, p[:, 0] - x0)
+        down = np.clip((top - p[:, 2]) / (top - hem), 0, 1.2)
+        wave = 0.5 * many * ang + 0.8 * np.sin(ang * 2 + seed) + 0.5 * np.sin(ang * 3 + seed * 2.1) + 0.35 * np.sin(down * 3 + seed)
+        return deep * down ** 1.2 * (0.62 - np.abs(np.sin(wave)) ** sharp)
+    return f
+
+
+def tension(way, deep, wide=0.075, seed=0, where=None):
+    """Long shallow folds across cloth that is pulled one way, like over a chest or a back."""
+    w = v(*way) / np.linalg.norm(v(*way))
+    a = np.cross(w, v(0, 1, 0) if abs(w[1]) < 0.8 else v(1, 0, 0))
+    a /= np.linalg.norm(a)
+    b = np.cross(w, a)
+
+    def f(p):
+        s, t, u = p @ w, p @ a, p @ b
+        wave = (t + 0.35 * u) / wide * np.pi + 1.1 * np.sin(s * 9 + seed) + 0.8 * np.sin(u * 13 + seed * 1.9)
+        much = np.clip(0.5 + 0.8 * np.sin(s * 11 + t * 7 + seed * 2.7), 0, 1)
+        return deep * (0.62 - np.abs(np.sin(wave)) ** 0.75) * much * (1 if where is None else where(p))
+    return f
+
+
 def mesh(name, f, lo, hi, step=0.02, color=None, smooth=2):
     """Meshes the shape inside the box lo..hi. color is one colour, or color(points, normals) -> (N, 3),
     or that and a height (N,). skin.py works it out for each point of the texture."""

@@ -58,6 +58,10 @@ class Body:
         co = np.zeros(n * 3)
         ob.data.vertices.foreach_get("co", co)
         self.co = co = co.reshape(-1, 3)
+        # Loose locks of fur are soft: they neither push nor are pushed.
+        soft = np.zeros(n, bool)
+        if "soft" in ob.data.attributes:
+            ob.data.attributes["soft"].data.foreach_get("value", soft)
         self.bones = [g.name for g in ob.vertex_groups]
         w, which = np.zeros((n, 4)), np.zeros((n, 4), int)
         for i, q in enumerate(ob.data.vertices):
@@ -67,6 +71,7 @@ class Body:
         parts = [part_of(b) for b in self.bones]
         self.parts = sorted(set(parts))
         of = np.array([self.parts.index(p) for p in parts])[which[:, 0]]
+        of[soft] = -1
         self.main = {p: p for p in ("head", "neck", "chest", "spine", "hips") + tuple(x + s for x in ("upper_arm", "forearm", "thigh", "shin", "foot") for s in (".L", ".R")) if p in self.parts}
         self._fill(ob, of)
         rng = np.random.default_rng(seed)

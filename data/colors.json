@@ -1,7 +1,7 @@
 {
 	"_about": "What each fighter can wear. The first set is his own skin, models/<fighter>_skin.png. The others are painted from here by art/blender/colors.py into models/<fighter>_<id>.webp. chips: three colours that stand for the set in the menu. eyes: what is different from data/faces.json. paint: which colours of art/blender/<fighter>.py change; those named in SAME there follow their model unless they are listed. Only looks: nothing in the simulation reads this. Add new sets at the end, since the order is what goes over the network.",
 	"flak": [
-		{"id": "classic", "name": "Classic", "chips": ["#7a4526", "#6a7044", "#d2322c"]},
+		{"id": "classic", "name": "Classic", "chips": ["#7d4526", "#6a7044", "#d2322c"]},
 		{"id": "star", "name": "Star Pilot", "chips": ["#d9dee6", "#3d8a48", "#d9832f"], "eyes": {"iris": "#3f8f4a"}, "paint": {
 			"FUR": "#d9832f", "DARK": "#7a3f18", "CREAM": "#fbf7ee",
 			"LEATHER": "#d3d9e1", "LEATHER_D": "#8a94a4", "RUB": "#f4f6f9", "THREAD": "#77839a", "HEM": "#565f6e", "FLEECE": "#f4f5f7",
@@ -36,7 +36,7 @@
 			"SCARF": "#12b09c", "SCARF_S": "#e9e5d8", "TAN": "#117f72", "GLOVE_RUB": "#5fd0c0", "GLOVE_T": "#a9f0e4"}}
 	],
 	"halvard": [
-		{"id": "classic", "name": "Classic", "chips": ["#23252e", "#f4f5f8", "#5b2c92"]},
+		{"id": "classic", "name": "Classic", "chips": ["#2d303c", "#f4f5f8", "#5b2c92"]},
 		{"id": "prince", "name": "Blue Prince", "chips": ["#223c80", "#e5b548", "#c02a34"], "eyes": {"iris": "#3f7fd0"}, "paint": {
 			"FUR": "#b3bdd3", "DARK": "#27427f", "PALE": "#f6f4f0",
 			"SUIT": "#223c80", "SUIT_D": "#121f48", "SATIN": "#c99c38", "LAPEL": "#14265a", "THREAD": "#d9b45a", "LINING": "#b8242f",
@@ -90,7 +90,7 @@
 			"PLUME": "#5a3418", "PLUME_D": "#2e1a0c", "PLUME_L": "#b58246", "TAIL": "#d8c09a", "TAIL_D": "#8a6238"}}
 	],
 	"yuzu": [
-		{"id": "classic", "name": "Classic", "chips": ["#353c52", "#ddd0b6", "#bb7a41"]},
+		{"id": "classic", "name": "Classic", "chips": ["#39445f", "#eee5d0", "#b06c34"]},
 		{"id": "moon", "name": "Moon Shadow", "chips": ["#26448c", "#f2f2f0", "#d8ad62"], "eyes": {"iris": "#c4202a"}, "paint": {
 			"FUR": "#dcb268", "DARK": "#97692a", "PALE": "#f5dda8", "NOSE": "#7a5a50", "PAW": "#a87a44",
 			"WRAP": "#f2f2f0", "WRAP_D": "#a3aec2", "DIRT": "#8f9fc0",

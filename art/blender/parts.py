@@ -5,6 +5,7 @@ import numpy as np
 import skin
 from sculpt import *
 from grain import *
+from locks import grow_on, FEATHERY
 from rig import SIDES, blend, stuff
 
 INK = hexc("#17130f")
@@ -137,6 +138,43 @@ def torso_weights(rig, w=(0.07, 0.08)):
 def body_weights(rig, torso, arms, soft=0.05):
     """Torso and sleeves in one piece: arm bones take over away from the torso."""
     return blend(torso_weights(rig), arm_weights(rig), lambda p: ramp(torso(p) - arms(p), -soft * 0.6, soft))
+
+
+def sleeve_folds(r, elbow=0.011, pit=0.008, reach=0.085, seed=0):
+    """Folds where the arms bend, and where sleeves are pushed together under the shoulders."""
+    fs = []
+    for s, k in SIDES:
+        a, b = r.dir("upper_arm." + s), r.dir("forearm." + s)
+        fs.append(creases(r.head["forearm." + s], a + b, (1, 0, 0), reach, elbow, 3.6, seed + k))
+        fs.append(creases(r.head["upper_arm." + s] + a * 0.02, a, (0.35, 0, -1), reach * 1.1, pit, 3.0, seed + 3 + 2 * k, 0.12))
+    return lambda p: sum(f(p) for f in fs)
+
+
+def leg_folds(r, knee=0.010, hip=0.007, reach=0.085, seed=0):
+    """Folds behind the knees and some in front of them, and those that run from the hips to between the legs."""
+    fs = []
+    for s, k in SIDES:
+        fs.append(creases(r.head["shin." + s], (0, 0, -1), (-1, 0, 0), reach, knee, 3.4, seed + k, 0.45))
+        fs.append(creases(r.head["thigh." + s] + v(0.01, 0, -0.05), (0, 0.35 * k, -1), (1, -0.5 * k, 0), reach * 1.1, hip, 3.0, seed + 5 + k, 0.30))
+    return lambda p: sum(f(p) for f in fs)
+
+
+def dots(places, big=0.0050, seed=3):
+    """The roots of whiskers, at these places (forward, up): no two alike, and smaller toward the ends."""
+    rng = np.random.default_rng(seed)
+    a = np.array(places) + rng.uniform(-0.0022, 0.0022, (len(places), 2))
+    size = big * rng.uniform(0.55, 1.0, len(places))
+    return lambda x, z: np.max([ramp(-np.hypot(x - q[0], z - q[1]), -s, -s * 0.45) for q, s in zip(a, size)], axis=0)
+
+
+def on_skin(f, points, off=0.0):
+    """Moves places to where they lie off above the surface."""
+    p = np.array(points, dtype=np.float64)
+    for _ in range(12):
+        e = 1e-4
+        g = np.stack([f(p + v(*o)) - f(p - v(*o)) for o in ((e, 0, 0), (0, e, 0), (0, 0, e))], axis=1)
+        p = p - g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9) * (f(p) - off)[:, None] * 0.8
+    return [tuple(q) for q in p]
 
 
 def outline(points, u, w):
@@ -393,7 +431,7 @@ FACE = ("Eye", "LidUp", "LidLow", "Brow", "Teeth", "Tongue")
 def bigger(warp, prefixes):
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.name.startswith(prefixes + FACE):
-            if "paint" in ob and skin.PARTS[ob["paint"]]["dense"] > 0:
+            if "paint" in ob and "laid" not in ob and skin.PARTS[ob["paint"]]["dense"] > 0:
                 skin.PARTS[ob["paint"]]["dense"] = 1.6
             n = len(ob.data.vertices)
             p = np.zeros(n * 3)

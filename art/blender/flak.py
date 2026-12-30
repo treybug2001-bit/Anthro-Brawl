@@ -2,21 +2,21 @@
 from parts import *
 from rig import Rig
 
-FUR, DARK, CREAM = hexc("#c98a4b"), hexc("#5b3520"), hexc("#f3dfbd")
-LEATHER, LEATHER_D = hexc("#7a4526"), hexc("#4f2a17")
+FUR, DARK, CREAM = hexc("#cf9150"), hexc("#5b3520"), hexc("#f6e5c6")
+LEATHER, LEATHER_D = hexc("#7d4526"), hexc("#4c2917")
 FLEECE, OLIVE, OLIVE_D = hexc("#efe2c4"), hexc("#6a7044"), hexc("#474c2e")
 BOOT, SCARF, TAN = hexc("#33241d"), hexc("#d2322c"), hexc("#b98548")
 BRASS, STEEL = hexc("#d9a441"), hexc("#9aa3ad")
 # Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
 THREAD, WINGS, PATCH, EMBLEM, BADGE = hexc("#d9a468"), hexc("#e8b94a"), hexc("#2c1a12"), hexc("#b3262a"), hexc("#1f4a80")
-CAP_T, STRAP, STRAP_T, GLOVE_T, SEAM = hexc("#c99a62"), hexc("#3a2a22"), hexc("#b98f5c"), hexc("#f0d5a3"), hexc("#c3c48e")
+CAP_T, STRAP, STRAP_T, GLOVE_T, SEAM = hexc("#a57c51"), hexc("#3a2a22"), hexc("#b98f5c"), hexc("#f0d5a3"), hexc("#c3c48e")
 WEB, BOOT_T, SOLE_T, LACE = hexc("#c9b27a"), hexc("#a88560"), hexc("#c9a878"), hexc("#cbb48c")
 LENS, LENS_L, LENS_D = hexc("#1d5674"), hexc("#79c6dd"), hexc("#0f2f42")
 # What shows where the leather is worn.
-RUB, CAP_RUB, GLOVE_RUB, BOOT_RUB = hexc("#b87a4c"), hexc("#8a5636"), hexc("#d8ab6e"), hexc("#6d5140")
+RUB, CAP_RUB, GLOVE_RUB, BOOT_RUB = hexc("#b87a4c"), hexc("#5d3c2b"), hexc("#d8ab6e"), hexc("#6d5140")
 # The same as another colour, unless a set says otherwise.
-SAME = {"CAP": "LEATHER_D", "HEM": "LEATHER_D", "BOOT_TOP": "LEATHER_D", "SCARF_S": "FLEECE"}
-CAP, HEM, BOOT_TOP, SCARF_S = LEATHER_D, LEATHER_D, LEATHER_D, FLEECE
+SAME = {"CAP": "LEATHER_D", "HEM": "LEATHER_D", "BOOT_TOP": "LEATHER_D", "SCARF_S": "FLEECE", "EAR": "DARK"}
+CAP, HEM, BOOT_TOP, SCARF_S, EAR = hexc("#3b261e"), LEATHER_D, LEATHER_D, FLEECE, hexc("#b27238")
 
 M = dict(hip=0.62, waist=0.70, chest=0.84, neck=1.02, head=1.12, top=1.50, sh_w=0.175, sh_z=0.975,
          upper=0.20, fore=0.19, hand=0.12, hip_w=0.092, knee=0.37, ankle=0.13, foot=0.16, skull=(0.02, 1.26), snout=(0.17, 1.22), lying=0.16)
@@ -96,7 +96,7 @@ def make():
     # A few tufts on the cheeks, and one that falls over the forehead from under the cap.
     tufts = mirror(add(0.008, *[cap(a, b, c, 0.003) for a, b, c in (((0.045, 0.135, 1.215), (-0.005, 0.176, 1.165), 0.030), ((0.060, 0.125, 1.180), (0.015, 0.165, 1.120), 0.028), ((0.075, 0.105, 1.150), (0.035, 0.140, 1.082), 0.024))]))
     whole = lambda p: add(0.018, lambda q: smin(smin(mouth.head(q), neck(q), 0.03), tufts(q), 0.016), ear)(p)
-    spots = np.array([(0.232 + 0.024 * i, 0.066 - 0.010 * i, 1.186 - 0.013 * j - 0.002 * i) for i in range(3) for j in range(3)])
+    whisker = dots([(0.222, 1.182), (0.246, 1.187), (0.271, 1.184), (0.232, 1.170), (0.257, 1.172), (0.283, 1.171), (0.246, 1.157), (0.271, 1.158)], 0.0052)
 
     def fur_color(p, n):
         open_ = p
@@ -105,18 +105,19 @@ def make():
         # Colours meet in ragged tufts, not along a clean line.
         rag = 0.011 * noise(p * v(34, 80, 80), 91) + 0.006 * noise(p * v(80, 170, 170), 92)
         y, x, z = y + rag, x + rag, z + rag
-        c = mix(np.tile(FUR, (len(p), 1)), DARK, ramp(-(ear(p) - 0.012), -0.02, 0.012))
+        hangs = ramp(-(ear(p) - 0.012), -0.02, 0.012)
+        c = mix(np.tile(FUR, (len(p), 1)), mix(np.tile(EAR, (len(p), 1)), EAR * 0.62, ramp(1.20 - z, 0.0, 0.12)), hangs)
         c = mix(c, DARK, ramp(z + x * 0.25, 1.40, 1.46) * 0.55)
         blaze = ramp(0.034 + 0.02 * ramp(z, 1.40, 1.30) - np.abs(y), -0.008, 0.012) * ramp(x, 0.08, 0.13)
         c = mix(c, CREAM, np.maximum(blaze, ramp(x + (1.20 - z) * 0.55, 0.175, 0.205)) * (1 - ramp(-(ear(p) - 0.012), -0.02, 0.012)))
         c = mix(c, CREAM, ramp(1.13 - z, -0.02, 0.05) * ramp(x, -0.02, 0.05))
         c = mix(c, FUR * 0.80, ramp(-np.abs(z - 1.235 + (x - 0.10) * 0.5), -0.020, -0.004) * ramp(0.15 - x, 0, 0.04) * ramp(x, 0.02, 0.06) * 0.5)
         c = mix(c, DARK * 1.1, ramp(0.045 - np.linalg.norm(np.stack([x - 0.300, y * 0.8, z - 1.225], axis=1), axis=1), 0.0, 0.03) * 0.45)
-        dot = np.min([np.hypot(open_[:, 0] - o[0], open_[:, 2] - o[2]) for o in spots], axis=0) + ramp(0.03 - np.abs(open_[:, 1]), 0, 0.01)
-        c = mix(c, DARK * 0.8, ramp(-dot, -0.0056, -0.0036))
+        dot = whisker(open_[:, 0], open_[:, 2]) * ramp(np.abs(open_[:, 1]), 0.020, 0.030)
+        c = mix(c, DARK * 0.9, dot * 0.75)
         eyes = np.linalg.norm(np.stack([x - 0.158, np.abs(y) - 0.074, z - 1.292], axis=1), axis=1)
         c = mix(c, DARK * 0.55, ramp(-eyes, -0.070, -0.054) * 0.9)
-        return mouth.color(p, c), -0.0022 * ramp(-dot, -0.0056, -0.0030)
+        return mouth.color(p, c), -0.0016 * dot
 
     w = r.along(["chest", "neck", "head"], (0.04, 0.05))
 
@@ -132,7 +133,13 @@ def make():
             base["ear1." + s] = t * (1 - e2)
             base["ear2." + s] = t * e2
         return base
-    r.attach(mouth.zones(mesh("Head", whole, (-0.24, -0.30, 0.86), (0.40, 0.30, 1.52), 0.0080, fur_color)), head_w, mats["fur"])
+    face_ = r.attach(mouth.zones(mesh("Head", whole, (-0.24, -0.30, 0.86), (0.40, 0.30, 1.52), 0.0080, fur_color)), head_w, mats["fur"])
+    # Shaggy cheeks, and long hair on the ears, longest at their ends.
+    on_ear = lambda p: ramp(-(ear(p) - 0.004), -0.004, 0.004)
+    cheek = lambda p: ramp(0.115 - p[:, 0], 0.0, 0.03) * ramp(1.27 - p[:, 2], 0.0, 0.03) * ramp(p[:, 2], 1.06, 1.08) * ramp(p[:, 0], -0.06, -0.03) * ramp(np.abs(p[:, 1]), 0.06, 0.09)
+    end = lambda p: ramp(1.22 - p[:, 2], 0.0, 0.12) * on_ear(p)
+    grow_on(r, face_, head_w, lambda p, n: fur_color(p, n)[0], mats["fur"], lambda p, n: np.maximum(cheek(p) * (1 - on_ear(p)), on_ear(p) * ramp(1.36 - p[:, 2], 0.0, 0.05)), lambda p, n: v(-0.55, 0, -0.85) * (1 - on_ear(p))[:, None] + v(-0.10, 0, -1.0) * on_ear(p)[:, None],
+            lambda p, n: 0.040 - 0.006 * on_ear(p) + 0.020 * end(p), 0.36, 0.0185, 18.0, 0.3, 5)
     nose = add(0.012, egg((0.338, 0, 1.226), (0.032, 0.046, 0.032)), cap((0.335, 0, 1.21), (0.322, 0, 1.165), 0.008))
     nose = cut(nose, mirror(egg((0.366, 0.022, 1.220), (0.014, 0.010, 0.008), rot(0, 0, 30))), 0.005)
     nose = cut(nose, box((0.372, 0, 1.205), (0.02, 0.0016, 0.03)), 0.005)
@@ -213,8 +220,9 @@ def make():
     jacket = add(0.006, plain_, both(add(0, *pockets), grow(plain_, 0.009)))
     jacket = add(0.002, jacket, both(add(0, *flaps), grow(plain_, 0.016), 0.004))
     # Folds where the sleeves bend and where the body meets the belt.
-    folds = lambda p: 0.0050 * np.sin(p[:, 2] * 95 + 4 * np.sin(p[:, 1] * 9 + p[:, 0] * 7)) * ramp(0.80 - p[:, 2], 0.0, 0.10) * (torso(p) < arms(p))
-    bent = lambda p: 0.0055 * sum(np.exp(-((np.linalg.norm(p - r.head["forearm." + s], axis=1)) / 0.085) ** 2) for s in "LR") * np.sin((np.abs(p[:, 1]) - p[:, 2]) * 92 + 2 * p[:, 0] * 20)
+    roll = lambda p: np.abs(np.sin(p[:, 2] * 46 + 1.6 * np.sin(p[:, 1] * 11 + p[:, 0] * 8) + 0.7 * np.sin(p[:, 1] * 27))) ** 0.75
+    folds = lambda p: 0.0095 * (0.62 - roll(p)) * ramp(0.86 - p[:, 2], 0.0, 0.12) * (torso(p) < arms(p))
+    bent = sleeve_folds(r, 0.0130, 0.0100, 0.092, 3)
     before = jacket
     jacket = lambda p: before(p) + folds(p) + bent(p)
 
@@ -355,7 +363,10 @@ def make():
     trousers = rough(split_legs(add(0.035, pelvis, add(0, *legs)), r), 0.005, 21, 2.0)
     cargo = mirror(box((0.0, M["hip_w"] + 0.092, 0.47), (0.052, 0.022, 0.05), None, 0.014))
     lid_ = mirror(box((0.0, M["hip_w"] + 0.096, 0.512), (0.058, 0.024, 0.018), None, 0.006))
-    creases_ = lambda p: 0.0042 * np.sin(p[:, 2] * 88 + 5 * np.sin(p[:, 0] * 11 + p[:, 1] * 7)) * np.maximum(np.exp(-((p[:, 2] - 0.37) / 0.05) ** 2), np.exp(-((p[:, 2] - 0.24) / 0.05) ** 2))
+    knees = leg_folds(r, 0.0120, 0.0095, 0.090, 4)
+    # And where they are stuffed into the boots.
+    stuffed = [creases(v(r.head["foot." + s][0], r.head["foot." + s][1], 0.262), (0, 0, -1), (1, 0.3 * k, 0), 0.062, 0.0100, 3.2, 2 + k, 0.7) for s, k in SIDES]
+    creases_ = lambda p: knees(p) + sum(f(p) for f in stuffed)
     legs_ = trousers
     trousers = lambda p: add(0.003, add(0.008, lambda q: legs_(q) + creases_(q), cargo), lid_)(p)
 
@@ -462,7 +473,9 @@ def make():
     # --- Tail ---
     pts = [r.head["tail1"] + v(0.04, 0, -0.01), r.head["tail2"], r.head["tail3"], r.tail["tail3"]]
     tl = path(pts, [0.036, 0.034, 0.030, 0.016])
-    r.attach(mesh("Tail", tl, (-0.45, -0.07, 0.58), (-0.04, 0.07, 0.96), 0.008,
-                  lambda p, n: mix(mix(np.tile(FUR, (len(p), 1)), DARK, ramp(p[:, 2], 0.70, 0.76)), CREAM, ramp(p[:, 2], 0.82, 0.85))), r.along(["hips", "tail1", "tail2", "tail3"], (0.02, 0.05, 0.05)), mats["fur"])
+    tail_color = lambda p, n: mix(mix(np.tile(FUR, (len(p), 1)), DARK, ramp(p[:, 2], 0.70, 0.76)), CREAM, ramp(p[:, 2], 0.82, 0.85))
+    tail_w = r.along(["hips", "tail1", "tail2", "tail3"], (0.02, 0.05, 0.05))
+    brush = r.attach(mesh("Tail", tl, (-0.45, -0.07, 0.58), (-0.04, 0.07, 0.96), 0.008, tail_color), tail_w, mats["fur"])
+    grow_on(r, brush, tail_w, tail_color, mats["fur"], lambda p, n: ramp(-p[:, 0], 0.16, 0.22), lambda p, n: mix(np.tile(pts[2] - pts[1], (len(p), 1)), pts[3] - pts[2], ramp(p[:, 2], 0.70, 0.80)), lambda p, n: 0.036 + 0.022 * ramp(p[:, 2], 0.76, 0.86), 0.36, 0.0170, 22.0, 0.2, 6)
     bigger(BIG_HEAD, ("Head", "Nose", "Eye", "FlightCap", "Goggle"))
     return r
