@@ -232,7 +232,7 @@ Opening the project in the Godot editor once imports the models. From the comman
 
     Godot_console.exe --headless --path . --import
 
-Run the tests (movement, combat, shields and grabs, rolls and ledge attacks, techs, each fighter's moves and specials, drawing, the way from one animation into the next, camera, matches, three and four players, team battles, menus, colors, lessons, controls, rumble and picture settings, the computer player,
+Run the tests (movement, combat, shields and grabs, rolls and ledge attacks, techs, each fighter's moves and specials, drawing, the way from one animation into the next, what bodies do by themselves, camera, matches, three and four players, team battles, menus, colors, lessons, controls, rumble and picture settings, the computer player,
 replays, online play, random play):
 
     Godot_console.exe --headless --path . --script res://tests/run_tests.gd
@@ -253,6 +253,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_trotter_specials_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_view_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_flow_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_manner_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_pose_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_life_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_face_tests.gd
@@ -412,6 +413,9 @@ A hitbox with `"touch": true` hurts nobody: it only sets off the move named in `
 `view/flow.gd` carries a body from one animation into the next. `blend` in `data/animations.json` says how many frames that takes for each state.
 Attacks work it out themselves from their first active frame. In `anims.py`, `flow` strings poses together without stopping at each one, and
 `keys` comes to rest at every pose. The poses when somebody is hit and Flak's forward smash use `keys`, because reach and combos hang on them.
+
+`view/gait.gd` puts the feet of whoever walks or runs on the floor, and `view/manners.gd` leans, lands and looks. How strong all that is stands at the top
+of each file. None of it belongs to the simulation, so it changes neither hits nor replays nor online play.
 
 `follow.py` adds the follow-through to every attack, so a pose that is held never stands frozen. The free arm, the head, the tail and the wings hang on
 springs (`LOOSE` and `FREE_HAND`), and once the last hit is out the trunk and the arm that struck swing past the pose and back (`TRUNK`, `STRIKER`).
@@ -1143,6 +1147,20 @@ Your table gives six values for each of the first three characters. Everything e
 - Dashes, landings, ledge climbs, throws and most of Flak's attacks no longer stop for a moment at every pose on the way.
 - Matches recorded before this stay in the replay list but cannot be played, because the shared animation data changed.
 
+**What bodies do by themselves** (`view/gait.gd`, `view/manners.gd`, `view/flow.gd`, only looks)
+- No speed, move, hitbox, hurtbox or combo is different. Old replays still play, and copies with and without this can meet online if their version is the same.
+- Feet hold on to the floor. Walking, the lower foot used to slide at 74 to 89% of his speed, now at 7 to 35%. Running it was 25 to 51%, now 14 to 45%. Most of
+  what is left are the moments with both feet in the air: a foot that is put down slides at 5 to 24% walking and 5 to 9% running, partly just the sole rolling off. Steps are as long as the legs allow and as quick as they have to be. At full walking speed Flak and Halvard
+  are faster than their legs, so a little gliding is left there.
+- He starts to walk with the foot that is further back, and the hips give way in long steps. Runs keep their rhythm.
+- In the air he leans the way he jumps by up to 13 degrees, 14 backward, and the legs trail behind. Shooting up he is stretched, and as he falls he
+  comes upright, reaches for the floor with his feet and spreads his arms. A hop has less of all that. Flips are as they were.
+- A landing is as deep as the fall was fast: a hop hardly shows, and the fastest fall ends as deep as his crouch. It takes as long as before.
+- In the normal attacks of Flak, Talon, Yuzu and Dr. Trotter the hips go first, then the chest, then the fist or foot. When it hits he is exactly in the
+  old pose. Halvard's and Bruno's attacks were made that way already. Jabs hit on frame 2 or 3, which leaves no time to see it.
+- The head follows the nearest opponent up to 34 degrees up and 15 down, and glances over the shoulder toward the camera if he is behind. Behind a shield
+  it moves half as much. Not in attacks, throws, flips and gestures, and never while he is being hit.
+
 **Camera** (`view/camera_rig.gd`, sizes under "Camera (looks only)" in the editor)
 - It follows both fighters. The view is at least 134 units tall (`camera_near_height`; it was fixed at 102), so two
   fighters side by side have about a third more room around them. It grows as far as it needs to keep both in the picture.
@@ -1189,6 +1207,15 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Natural bodies**
+- [ ] Walk slowly, faster, and run with everybody. Do the feet hold on to the floor, and do the steps suit each of them?
+- [ ] Flak and Halvard at full walking speed take big quick steps. Natural, or too hasty?
+- [ ] Jump forward, backward, straight up and with a tap. Does he look as if he meant to go there?
+- [ ] Land from a hop, from a jump and with a fast fall. Can you see the weight?
+- [ ] Tilts and smashes of Flak, Talon, Yuzu and Dr. Trotter: do they come out of the hips now? Does everything still hit when you expect it?
+- [ ] Jump over an opponent and watch his head. Alive, or restless? And with four players?
+- [ ] Does anything go through anything that did not before: chins, horns, ears, Halvard's sword?
 
 **Hit sparks**
 - [ ] Jab, smash and launch somebody. Can you feel the difference between the three by the spark alone?

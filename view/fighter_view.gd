@@ -17,6 +17,8 @@ const Steam := preload("res://view/steam.gd")
 const Wear := preload("res://view/skin.gd")
 const Face := preload("res://view/face.gd")
 const Flow := preload("res://view/flow.gd")
+const Gait := preload("res://view/gait.gd")
+const Manners := preload("res://view/manners.gd")
 const FRAME := 1.0 / 60.0
 ## The model turns this far toward the camera, so faces stay visible.
 const TOWARD_CAMERA := 27.0
@@ -41,6 +43,8 @@ const TURN := 8.0
 ## He is put somewhere else at once in these, and slides there on the screen instead.
 const PUT := ["ledge_catch", "ledge_hang", "ledge_climb", "ledge_roll", "ledge_jump", "ledge_attack", "ledge_strike", "held", "held_hit", "hold", "carried", "thrown", "grab_release"]
 const SLIDE := 6.0
+## This high above the feet of an opponent he looks, in game units.
+const EYES := 11.0
 ## How far a hit character shakes during hitlag, in game units.
 const SHAKE := 0.7
 ## Loose parts that swing: [first bone, last bone, stiffness, drag, gravity, radius]
@@ -65,6 +69,8 @@ var color := 0
 
 var _model: Node3D
 var _flow: Flow
+var _gait: Gait
+var _manners: Manners
 ## What the simulation's frames look like, and what is drawn between them.
 var _skeleton: Skeleton3D
 var _drawn: Skeleton3D
@@ -135,6 +141,8 @@ func _ready() -> void:
 		if library.has_animation(clip):
 			library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_flow = Flow.new(_skeleton, library)
+	_gait = Gait.new(_flow)
+	_manners = Manners.new(_flow)
 	_add_cloth()
 	_dress_materials()
 	_add_drawn()
@@ -331,6 +339,10 @@ func tick() -> void:
 		_posed = true
 	else:
 		_play(begins, fade, traded)
+	if not frozen:
+		_manners.tick(fighter, _playing, _way_to(_opponent()), _to_camera())
+	if _posed:
+		_manners.show()
 	_slide_there(changed and not jumped and not held_pose, frozen)
 	_place()
 	_trail.tick()
@@ -361,6 +373,8 @@ func _opponent():
 func jump() -> void:
 	replayed = false
 	_flow.forget()
+	_gait.forget()
+	_manners.forget()
 	_frames.clear()
 	_turning = []
 	_sliding = []
@@ -391,7 +405,7 @@ func _make_a_face() -> void:
 	var other = _opponent()
 	if other:
 		var head := bone("head")
-		var there: Vector3 = main.to_world(other.x, other.y + 11.0)
+		var there: Vector3 = main.to_world(other.x, other.y + EYES)
 		face.look_toward(face.from_world(head, there - head.origin))
 	else:
 		face.look = Vector2.ZERO
@@ -449,15 +463,54 @@ func _play(begins: bool, fade: float, traded: bool) -> void:
 	var moved: bool = pose.updated == fighter.world.frame
 	_posed = begins or moved or traded
 	replayed = false
+	var by := _way_gone()
 	if begins or traded:
 		_clip_seen = pose.starts
 		_playing = pose.clip
+		if begins:
+			_manners.set_style(fighter, _playing)
+		_gait.begin(_playing, by)
 		# A clip that holds one pose for every direction does not play up to where it stands.
 		var step: float = pose.rate if moved and absf(pose.rate) < 3.0 else 0.0
-		_flow.begin(_playing, maxf(pose.time - step, 0.0) * FRAME, pose.time * FRAME, fade if begins else maxf(_flow.frames_left(), TURN), fighter.grounded)
+		var from: float = maxf(pose.time - step, 0.0) * FRAME
+		var to: float = pose.time * FRAME
+		if Gait.sets_the_pace(_playing):
+			from = _gait.time()
+			to = from
+		_flow.begin(_playing, from, to, fade if begins else maxf(_flow.frames_left(), TURN), fighter.grounded)
 	if _posed:
-		_flow.show(_playing, pose.time * FRAME, moved or begins)
+		var on := moved or begins
+		if on:
+			_gait.go(by)
+		if Gait.walks(_playing):
+			_flow.show(_playing, _gait.time() if Gait.sets_the_pace(_playing) else pose.time * FRAME, on, _gait.feet())
+		elif _playing in Gait.HOLDS and on:
+			_flow.show(_playing, pose.time * FRAME, on, _gait.shifts(pose.time, pose.rate, by))
+		else:
+			_flow.show(_playing, pose.time * FRAME, on)
 	_time_shown = pose.time
+
+
+## How far he has come since the last frame, seen from the model. A platform that takes him along does not count.
+func _way_gone() -> Vector3:
+	var far: float = fighter.x - _last_x
+	if fighter.grounded and fighter.surface >= 0:
+		far -= fighter.world.surfaces[fighter.surface].get("dx", 0.0)
+	return Basis(Vector3.UP, _model.rotation.y).inverse() * main.to_world(far, 0.0) * Vector3(_side, 1.0, _side)
+
+
+## The way from his head to somebody else's, seen from the model, or null.
+func _way_to(other):
+	if other == null:
+		return null
+	var way: Vector3 = main.to_world(other.x, other.y + EYES) - bone("head").origin
+	way.z = 0.0
+	return Basis(Vector3.UP, _model.rotation.y).inverse() * (way * Vector3(_side, 1.0, 1.0))
+
+
+## On which side of the model the camera is.
+func _to_camera() -> float:
+	return (Basis(Vector3.UP, _model.rotation.y).inverse() * Vector3.BACK).z
 
 
 ## Turns him toward the way he faces. hurry is how soon an attack that begins now has to be there.
@@ -542,7 +595,7 @@ func _react(state: String) -> void:
 		"jump", "air_jump":
 			_squash_goal = 1.15
 		"landing", "landing_special", "landing_attack", "knockdown", "tech":
-			_squash_goal = 0.82
+			_squash_goal = _manners.squash() if state.begins_with("landing") else 0.82
 		"jumpsquat":
 			_squash_goal = 0.90
 		"hurt_ground", "hurt_air", "launched", "shield_stun", "held_hit":
