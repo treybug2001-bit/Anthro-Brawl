@@ -842,7 +842,7 @@ Your table gives six values for each of the first three characters. Everything e
 **Dr. Trotter**
 - You gave me the picture, his stats, his moves and all damage, and Dr. Mario in Smash Ultimate for the way he moves. The name, his personality, his other
   colors and everything not in your list are mine, and easy to change.
-- He is the smallest: all of him is at 70% of the size he was first made in, with the proportions of your picture. The areas where he can be hit, his shield and how
+- He is the smallest, a size you approved: all of him is at 70% of the size he was first made in, with the proportions of your picture. The areas where he can be hit, his shield and how
   he hangs on a ledge shrank with him. How far from a ledge he can still grab it did not, so his way back is as long as before.
 - The size is `SIZE` in `trotter.py`. The export scales the model and the points of his body by it, and `size` in `data/faces.json` tells the view.
 - All your stats are in as they are: weight 100, walk 1.1, dash and run 1.5, air speed 0.9, fall 1.7 and 2.3, gravity 0.095, traction 0.06, 4 frames to leave the
@@ -1167,7 +1167,7 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Walk, run, jump, crouch and shield. Does he move like Dr. Mario: short steps, big gestures?
 - [ ] Jab three times, and aim forward tilt and forward smash up and down with the stick. Do you get the one you want?
 - [ ] Forward smash: does the palm look and sound electric?
-- [ ] Is he the right size now, next to the others? Can you still follow him with all four on screen?
+- [ ] Can you still follow him with all four on screen?
 - [ ] Fight against him: does he feel fair to hit, standing, crouching and in the air? And with him: do you reach what you aim at?
 - [ ] Forward air: the fist waits by his ear, the elbow comes over first and the forearm punches down. Does it look and hit like a punch?
 - [ ] Down air off the edge with the soles of his shoes. Can you hit with it on purpose, and does it feel worth the wait?
