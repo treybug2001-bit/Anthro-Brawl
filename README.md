@@ -223,7 +223,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
-| `sounds/`, `art/sound/` | The sounds, and the script that makes them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd` |
+| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows `blender -b --factory-startup --python art/sound/make_hits.py` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, and matches between computers to judge the balance |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
@@ -263,6 +263,7 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_team_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_team_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_spark_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_sound_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -908,7 +909,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The computer sees you some frames late and presses the same buttons as a person, so it cannot cheat. Higher levels look sooner, wait
   less, and block, tech and steer their launches more often. It learned its reach by trying its attacks out in an empty world.
 - It also learned how far each attack carries it. Its Yuzu used to leap off the edge with down special about once per match.
-- All sounds are made by a script.
+- All sounds are made by scripts.
 - The sky is teal instead of purple so Halvard's purple sword stands out, and Yuzu's effects are orchid so they differ from it.
 
 **Three and four players**
@@ -988,6 +989,18 @@ Your table gives six values for each of the first three characters. Everything e
   Yuzu's chain is pink. Trotter's palm is blue now, like the current in it.
 - The lightning of a knockout, and the signs for shields, armor, clashes and grabs, are as they were. No damage, freeze, launch or combo changed, and old
   replays still play.
+
+**Hit sounds** (`view/sounds.gd`, only heard)
+- You picked them by ear from my samples: light and medium hits and the ring of a sweetspot from an arcade machine, heavy hits and launches from a film.
+- Light is under 7 damage, medium under 13, heavy everything above, as before. The three used to be nearly the same dull thud.
+- A launch booms when the freeze ends and the victim takes off, louder the harder he flies. That goes for every launch, by sword, bat, chair and hammer
+  too, like the red spark. A hit nobody can survive has its own long boom already and gets no second one.
+- Swings are 3 to 5 decibels quieter, so the blow is louder than the swing before it.
+- Light and medium hits have four takes each, heavy hits three, launches and sweetspots two. The same one never comes twice in a row. More takes are found
+  by themselves: `sounds/hit_light_5.wav` would be one.
+- The sword, the bat, the chair, the hammer, shields and the last blow sound as they did. Halvard's sword tip keeps its own ring.
+- Online, a sound that two fighters made on the same frame used to be played twice at once. Now it comes once, as it does in a match at home.
+- No damage, freeze, launch or combo changed, and old replays still play, with the new sounds.
 
 **Faces and skins** (`data/faces.json`)
 - Eighteen moods. He winds up with bared teeth, strikes with an open mouth, and shouts on anything of 14 damage or more. Below 6 damage
@@ -1184,6 +1197,14 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Try all three stages, and four players. Does a spark ever get lost in the picture, or is it ever too much?
 - [ ] Moves with many hits, like Trotter's Tornado and Bruno's Twister: exciting, or too much flicker?
 - [ ] Knock somebody out. Do spark and lightning go together?
+
+**Hit sounds**
+- [ ] Jab, tilt and smash somebody. Do light, medium and heavy hits sound clearly different, and do arcade and film go together?
+- [ ] Launch somebody weakly, then hard. Does the boom come as he takes off, and does it tell you how hard?
+- [ ] Land some sweetspots, like Talon's or Trotter's. Is the ring a reward, or does it get on your nerves?
+- [ ] Halvard, and Bruno with the bat, the chair and the hammer: does the boom fit after their own sounds?
+- [ ] Play a whole match with music and voices. Is anything too loud, too quiet or tiring? Can you still hear the swings?
+- [ ] Moves with many hits, like Trotter's Tornado and Bruno's Twister: exciting, or too much rattling?
 
 **Dr. Trotter**
 - [ ] Is he the pig from your picture? Look at him from all sides, and at his five colors. Do you like the name?

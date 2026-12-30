@@ -1,6 +1,6 @@
 extends Node
 ## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
-## doing. Decoration only. The files are made by art/sound/make_sounds.gd.
+## doing. Decoration only. The files are made by art/sound/make_sounds.gd, and those of unarmed blows by art/sound/make_hits.py.
 
 const Music := preload("res://view/music.gd")
 const Voices := preload("res://view/voices.gd")
@@ -8,6 +8,15 @@ const Voices := preload("res://view/voices.gd")
 const VOICES := 24
 ## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true.
 const WANDER := 0.06
+## Some have several takes, as in hit_light_1.wav and hit_light_2.wav. The same one never comes twice in a row, and as
+## no two are alike, they wander less.
+const WANDER_TAKES := 0.03
+## Swings stay behind the blows. In decibels.
+const LOUDER := {"swing_light": -5.0, "swing_heavy": -4.5, "swing_sword": -3.0}
+## The ring of a sweetspot, on top of the blow.
+const RING := -6.0
+## The boom when somebody is sent flying: this loud for the weakest launch, louder with every point of knockback, up to the most.
+const BOOM := [-9.0, 0.055, -4.0]
 const STEADY := ["count", "go", "game", "revive", "menu_move", "menu_ok", "menu_back", "menu_pick"]
 const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
@@ -19,12 +28,16 @@ const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"
 var main
 ## What comes out of the fighters themselves.
 var voices = Voices.new()
+## {sound: all its takes}
 var _streams := {}
+var _last_take := {}
 var _voices: Array = []
 var _next := 0
 ## What each fighter was doing on the last frame.
 var _seen := {}
 var _walked := {}
+## Who is about to be sent flying once the freeze ends, and how loud that will be: {fighter: decibels}
+var _takeoffs := {}
 ## {sound: frame it was last played}, so the same one never doubles up on a frame.
 var _last := {}
 ## Everything played, for the tests.
@@ -35,7 +48,9 @@ func _ready() -> void:
 	Music.bus(Music.SOUNDS_BUS)
 	for file in ResourceLoader.list_directory("res://sounds"):
 		if file.ends_with(".wav"):
-			_streams[file.get_basename()] = load("res://sounds/" + file)
+			var parts: PackedStringArray = file.get_basename().rsplit("_", true, 1)
+			var sound: String = parts[0] if parts.size() == 2 and parts[1].is_valid_int() else file.get_basename()
+			_streams.get_or_add(sound, []).append(load("res://sounds/" + file))
 	for i in VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.bus = Music.SOUNDS_BUS
@@ -69,16 +84,21 @@ func play(sound: String, loud := 0.0, pitch := 1.0) -> void:
 		played.pop_front()
 	var voice: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % VOICES
-	voice.stream = _streams[sound]
-	voice.volume_db = loud
-	voice.pitch_scale = pitch * (1.0 if sound in STEADY else randf_range(1.0 - WANDER, 1.0 + WANDER))
+	var takes: Array = _streams[sound]
+	if takes.size() > 1:
+		_last_take[sound] = (_last_take.get(sound, 0) + randi_range(1, takes.size() - 1)) % takes.size()
+	voice.stream = takes[_last_take.get(sound, 0)]
+	voice.volume_db = loud + LOUDER.get(sound, 0.0)
+	var wander := 0.0 if sound in STEADY else WANDER_TAKES if takes.size() > 1 else WANDER
+	voice.pitch_scale = pitch * randf_range(1.0 - wander, 1.0 + wander)
 	voice.play()
 
 
 ## Once per simulation frame at most.
 func _hear(sound: String, loud := 0.0, pitch := 1.0) -> void:
 	if _notes != null:
-		_notes.append([sound, loud, pitch])
+		if not _notes.any(func(n): return n[0] == sound):
+			_notes.append([sound, loud, pitch])
 	elif _last.get(sound, -1) != main.world.frame:
 		_last[sound] = main.world.frame
 		play(sound, loud, pitch)
@@ -124,13 +144,14 @@ func play_note(note: Array) -> void:
 
 ## What it knows about the frames before, to be able to go back to them.
 func memory() -> Array:
-	return [_seen.duplicate(), _walked.duplicate(), voices.memory()]
+	return [_seen.duplicate(), _walked.duplicate(), voices.memory(), _takeoffs.duplicate()]
 
 
 func remember(kept: Array) -> void:
 	_seen = kept[0].duplicate()
 	_walked = kept[1].duplicate()
 	voices.remember(kept[2])
+	_takeoffs = kept[3].duplicate()
 
 
 func _hear_event(e: Dictionary) -> void:
@@ -153,7 +174,7 @@ func _hear_event(e: Dictionary) -> void:
 		"armor":
 			# A dull thud: nothing gives.
 			_hear("shield_hit", clampf(e.damage * 0.3 - 4.0, -4.0, 0.0), 0.72)
-			_hear("hit_light", -3.0, 0.8)
+			_hear("hit_light", -7.0, 0.75)
 		"needle_stuck", "bullet_stuck":
 			_hear("tick", -6.0)
 		"pill_bounce":
@@ -163,7 +184,7 @@ func _hear_event(e: Dictionary) -> void:
 		"mash_lift":
 			_hear("air_jump", -2.0, 1.25)
 		"graze":
-			_hear("hit_light", -7.0, 1.3)
+			_hear("hit_light", -10.0, 1.2)
 		"rush":
 			_hear("burst" if main.world.fighters[e.fighter].move.get("rush", {}).has("aim_clip") else "gale")
 		"leap":
@@ -190,7 +211,9 @@ func _hear_hit(e: Dictionary) -> void:
 	elif sword:
 		_hear("hit_tip" if e.sweet else "hit_slash", clampf(e.damage * 0.35 - 4.0, -4.0, 1.5))
 	else:
-		_hear("hit_light" if e.damage < 7.0 else "hit_medium" if e.damage < 13.0 else "hit_heavy", 0.0, 1.12 - minf(e.damage, 24.0) * 0.008)
+		_hear("hit_light" if e.damage < 7.0 else "hit_medium" if e.damage < 13.0 else "hit_heavy")
+		if e.sweet:
+			_hear("hit_sweet", RING)
 	if e.doomed:
 		_hear("hit_final")
 
@@ -203,6 +226,7 @@ func _listen_to(f) -> void:
 		if FEET.has(f.state):
 			var sound: String = FEET[f.state]
 			_hear("land_heavy" if sound == "land" and f.weight() > 100.0 else sound)
+	_hear_takeoff(f, fresh)
 	if f.state in ["run", "carry_walk"] and f.grounded:
 		_walked[f.index] = _walked.get(f.index, 0.0) + absf(f.vx)
 		if _walked[f.index] >= STEP_LENGTH:
@@ -212,6 +236,20 @@ func _listen_to(f) -> void:
 		_hear("charge")
 	if not f.move.is_empty() and f.hitlag == 0:
 		_hear_swing(f, fresh)
+
+
+## The blow itself is heard on contact. When the freeze ends and he flies off, it booms, whatever it was that hit him.
+## Where there is no saving him, the last hit booms enough by itself.
+func _hear_takeoff(f, fresh: bool) -> void:
+	if fresh or f.state != "launched":
+		_takeoffs.erase(f.index)
+	if f.state != "launched":
+		return
+	if fresh and not f.pending_launch.is_empty() and not f.is_doomed():
+		_takeoffs[f.index] = minf(BOOM[0] + (f.pending_launch.knockback - f.c.tumble_knockback) * BOOM[1], BOOM[2])
+	elif f.pending_launch.is_empty() and _takeoffs.has(f.index):
+		_hear("hit_launch", _takeoffs[f.index])
+		_takeoffs.erase(f.index)
 
 
 ## An attack is heard a moment before it can hit. Its data can name the sounds itself: "sounds": [[frame, name, how much louder], ...]

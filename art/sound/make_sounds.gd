@@ -1,5 +1,5 @@
 extends SceneTree
-## Makes every sound of the game out of noise and tones and writes them to sounds/. Run it from the project:
+## Makes every sound of the game but unarmed blows (make_hits.py) out of noise and tones and writes them to sounds/. Run it from the project:
 ##   godot --headless --path . --script res://art/sound/make_sounds.gd
 ## Any file there can be replaced by a recording with the same name.
 
@@ -121,10 +121,9 @@ func _initialize() -> void:
 	keep("swing_heavy", hiss(hiss(still(0.32), [260, 1100, 300], 0.30, 1.0, 0.5, 0.0, true), [900, 2600, 700], 0.24, 0.35, 0.6, 0.04, true), 0.7)
 	keep("swing_sword", ring(hiss(still(0.26), [1900, 5200, 2300], 0.22, 1.0, 0.45, 0.0, true), 3100, [1.0, 1.41], 0.20, 0.03, 0.05), 0.5)
 	keep("wing", hiss(hiss(still(0.36), [150, 620, 180], 0.32, 1.0, 0.5, 0.0, true), [700, 1500, 600], 0.2, 0.25, 0.8, 0.08, true), 0.75)
-	# Hits
-	keep("hit_light", crush(hiss(thump(still(0.16), 260, 95, 0.09, 1.0), [2600, 1500, 700], 0.05, 1.1, 1.0), 1.6), 0.7)
-	keep("hit_medium", crush(hiss(thump(still(0.26), 210, 68, 0.15, 1.2), [2200, 1100, 500], 0.08, 1.2, 1.0), 2.0), 0.85)
-	keep("hit_heavy", room(crush(hiss(hiss(thump(still(0.55), 190, 46, 0.30, 1.5), [3200, 1400, 400], 0.12, 1.3, 1.0), [600, 300, 160], 0.26, 0.9, 1.0), 2.6), 0.35), 0.95)
+	# Hits. The unarmed ones come from make_hits.py. They used to be made here, and the dice go on from where they left them,
+	# so that all the others stay as they are.
+	rng.state = 7845416380621276250
 	keep("hit_final", room(crush(hiss(hiss(thump(thump(still(1.3), 230, 36, 0.75, 1.7), 90, 30, 0.9, 0.9, 0.05), [4200, 1600, 300], 0.16, 1.4, 1.0), [500, 260, 110], 0.8, 1.0, 1.0), 3.0), 0.6), 1.0)
 	keep("hit_slash", crush(ring(hiss(thump(still(0.34), 170, 70, 0.10, 0.8), [5200, 3300, 1400], 0.07, 1.5, 0.8), 2150, METAL, 0.17, 0.16), 1.7), 0.8)
 	keep("hit_tip", room(crush(ring(ring(hiss(thump(still(0.75), 200, 52, 0.22, 1.2), [6200, 3600, 1200], 0.08, 1.5, 0.8), 1780, METAL, 0.42, 0.22), 3560, [1.0, 1.5], 0.5, 0.10), 1.9), 0.3), 0.95)
