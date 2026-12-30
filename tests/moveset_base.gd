@@ -15,6 +15,11 @@ var clear_by := 6.5
 var most_lag := 11
 
 
+## What a short target lacks to the others. From below his head has to be as near as theirs would be, from beside him his middle.
+func short_by(id: String) -> float:
+	return maxf(0.0, 15.0 - GameData.load_character(id).flat.ecb_height)
+
+
 ## Hanging still in the air with a target floating around him at this offset.
 func hover(id: String, move: String, at: Vector2, percent := 0.0) -> void:
 	versus(at.x, id)
@@ -25,7 +30,7 @@ func hover(id: String, move: String, at: Vector2, percent := 0.0) -> void:
 		q.a.gravity = 0.0
 		q.vy = 0.0
 	f.y = 90.0
-	g.y = 90.0 + at.y
+	g.y = 90.0 + at.y + short_by(id) * (1.0 if at.y < 0.0 else 0.5 if at.y == 0.0 else 0.0)
 	g.percent = percent
 	f._chosen_move = move
 	f._chosen_facing = 1

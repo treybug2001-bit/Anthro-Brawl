@@ -236,23 +236,24 @@ func _add_cloth() -> void:
 	_cloth = SpringBoneSimulator3D.new()
 	_skeleton.add_child(_cloth)
 	_cloth.setting_count = chains.size()
+	var size: float = Face.size_of(fighter.character.id)
 	for i in chains.size():
 		var c: Array = chains[i]
 		_cloth.set_root_bone_name(i, c[0])
 		_cloth.set_end_bone_name(i, c[1])
 		_cloth.set_extend_end_bone(i, true)
-		_cloth.set_end_bone_length(i, 0.12)
+		_cloth.set_end_bone_length(i, 0.12 * size)
 		_cloth.set_stiffness(i, c[2])
 		_cloth.set_drag(i, c[3])
 		_cloth.set_gravity(i, c[4])
-		_cloth.set_radius(i, c[5])
+		_cloth.set_radius(i, c[5] * size)
 		_cloth.set_enable_all_child_collisions(i, c[0] in OVER_LEGS)
 	if chains.any(func(c): return c[0] in OVER_LEGS):
-		_keep_off_legs()
+		_keep_off_legs(size)
 
 
 ## A coat or a tail slides off the legs instead of hanging through them.
-func _keep_off_legs() -> void:
+func _keep_off_legs(size: float) -> void:
 	for side in [".L", ".R"]:
 		for part in [["thigh", "shin", 0.095], ["shin", "foot", 0.085]]:
 			var bone := _skeleton.find_bone(part[0] + side)
@@ -263,8 +264,8 @@ func _keep_off_legs() -> void:
 			leg.bone = bone
 			leg.position_offset = along * 0.5
 			leg.rotation_offset = Quaternion(Vector3.UP, along.normalized())
-			leg.radius = part[2]
-			leg.height = along.length() + part[2]
+			leg.radius = part[2] * size
+			leg.height = along.length() + part[2] * size
 
 
 ## Claws of light shine on the fist that wears them.

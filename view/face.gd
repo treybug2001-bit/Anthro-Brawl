@@ -20,6 +20,7 @@ var look := Vector2.ZERO
 
 var _moods := {}
 var _own := {}
+var _size := 1.0
 var _rules := {}
 var _states := {}
 var _skeleton: Skeleton3D
@@ -50,10 +51,16 @@ static func eyes_of(id: String) -> Dictionary:
 	return book().fighters.get(id, {})
 
 
+## How big he is against how he was built. Lengths that go with a body go with this.
+static func size_of(id: String) -> float:
+	return float(eyes_of(id).get("size", 1.0))
+
+
 func _init(skeleton: Skeleton3D, id: String, eye: ShaderMaterial, offset := 0) -> void:
 	_skeleton = skeleton
 	_eye = eye
 	_own = book().fighters.get(id, {})
+	_size = size_of(id)
 	_rules = book().rules
 	_states = book().states
 	for name in book().moods:
@@ -247,10 +254,10 @@ func _apply(may_blink := false) -> void:
 		_stretch("socket." + side)
 		_lid("lid_up." + side, open, slant)
 		_lid("lid_low." + side, -low, slant * 0.35)
-		var step: float = _own.get("brow_step", 0.02)
+		var step: float = _own.get("brow_step", 0.02) * _size
 		_move("brow." + side, Vector3(0.0, (now.brow + tremble * 0.12) * step, minf(now.brow, 0.0) * -0.25 * step * k), Basis(Vector3.RIGHT, slant * 1.15))
-		_move("lip." + side, Vector3(-0.020 * now.wide, 0.020 * now.smile + 0.004 * tremble, -0.008 * now.wide * k), Basis.IDENTITY)
-		_move("snarl." + side, Vector3(-0.006 * now.snarl, 0.019 * now.snarl, 0.0), Basis.IDENTITY)
+		_move("lip." + side, Vector3(-0.020 * now.wide, 0.020 * now.smile + 0.004 * tremble, -0.008 * now.wide * k) * _size, Basis.IDENTITY)
+		_move("snarl." + side, Vector3(-0.006 * now.snarl, 0.019 * now.snarl, 0.0) * _size, Basis.IDENTITY)
 		_move("ear." + side, Vector3.ZERO, Basis(Vector3.BACK, deg_to_rad(ears)) * Basis(Vector3.RIGHT, deg_to_rad(-ears * 0.45) * k))
 	_slip()
 	_turn_eyes()
@@ -273,7 +280,7 @@ func _slip() -> void:
 	for bone_name in _own.get("slips", {}):
 		var s: Dictionary = _own.slips[bone_name]
 		var much: float = now[s.get("by", "slip")]
-		var by := Vector3(s.move[0], s.move[1], s.move[2]) * much
+		var by := Vector3(s.move[0], s.move[1], s.move[2]) * much * _size
 		_move(bone_name, by, Basis(Vector3.BACK, deg_to_rad(float(s.get("pitch", 0.0)) * much)) * Basis(Vector3.RIGHT, deg_to_rad(float(s.get("roll", 0.0)) * much)))
 
 

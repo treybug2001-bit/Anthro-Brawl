@@ -508,11 +508,14 @@ func hook(victim) -> Dictionary:
 
 
 ## Where a hit with a "draw" hauls this fighter: next to where he will be by then, on the side they are on.
+## In the air anybody shorter than "tall" is hauled up by what he lacks, or the next hit would pass over his head.
 func draw_to(victim, draw: Dictionary) -> Dictionary:
 	var n: float = draw.frames
 	var falling: float = f.move.gravity * n * (n + 1.0) * 0.5 if not f.grounded and f.move.has("gravity") else 0.0
 	var side: float = signf(victim.x - f.x) if absf(victim.x - f.x) > 0.5 else float(f.facing)
 	var to := Vector2(f.x + f.vx * n + side * draw.to[0], f.y + (0.0 if f.grounded else f.vy * n - falling) + draw.to[1])
+	if not f.grounded:
+		to.y += maxf(draw.get("tall", 0.0) - victim.a.ecb_height, 0.0)
 	return {"to": to, "frames": int(n), "steer": draw.steer, "hop": draw.hop, "drawn": true}
 
 

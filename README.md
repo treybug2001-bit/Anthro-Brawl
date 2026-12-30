@@ -842,7 +842,9 @@ Your table gives six values for each of the first three characters. Everything e
 **Dr. Trotter**
 - You gave me the picture, his stats, his moves and all damage, and Dr. Mario in Smash Ultimate for the way he moves. The name, his personality, his other
   colors and everything not in your list are mine, and easy to change.
-- His head is smaller than in the picture, a bit under a third of his height, so he matches the other five. The area where it can be hit shrank with it.
+- He is the smallest: all of him is at 70% of the size he was first made in, with the proportions of your picture. The areas where he can be hit, his shield and how
+  he hangs on a ledge shrank with him. How far from a ledge he can still grab it did not, so his way back is as long as before.
+- The size is `SIZE` in `trotter.py`. The export scales the model and the points of his body by it, and `size` in `data/faces.json` tells the view.
 - All your stats are in as they are: weight 100, walk 1.1, dash and run 1.5, air speed 0.9, fall 1.7 and 2.3, gravity 0.095, traction 0.06, 4 frames to leave the
   ground, jumps of 29, 11.025 and 26.7, and no wall jump.
 - All your damage too, move by move. Down air and Tornado have the frames you gave. For all others there were none, so when they hit, how long they take
@@ -858,17 +860,20 @@ Your table gives six values for each of the first three characters. Everything e
 - Super Sheet: 12 near his hand, 10 further out. It turns them round and sends capsules, needles and other shots back half as strong again. In the air it holds him up,
   once before he lands.
 - Super Jump Punch: five hits, 14 in all. It gets him 37 up, less than anybody else gets, and leaves him helpless.
+- Bruno's Twister in the air used to lose somebody this short after its first hit. It hauls him up to its arms now (`tall` in `data/moves/bruno.json`).
 - Tornado: seven hits, 14.3 in all, on your frames. On the ground a hit of up to 10 does not stop him on frames 2 to 10, a stronger one does. In the air each press
   of special lifts him, about 23 in all and once before he lands. He can use it and still punch after it. Blocked, he is open for a long time.
 - From the ledge he somersaults up for 8 with his legs and 6 with his body, and from 100% on he climbs up slowly and kicks for 10.
-- KO percents from mid-stage without DI: down smash 80 to 100 in front, forward smash 85 to 110, up smash 100 to 125, late neutral air 100 to 125,
-  forward air 110 to 140, back throw 115 to 145. Down tilt, the punch, the capsules and Tornado never do.
+- KO percents from mid-stage without DI: down smash 90 to 120 in front, forward smash 90 to 125, up smash 110 to 140, late neutral air 100 to 125,
+  forward air 110 to 140, back throw 115 to 145. Down tilt, the punch, the capsules, the sheet and Tornado never do.
 - Your stats make him the slowest here, and his arms are the shortest. The computer won only 5% of its matches with him at first. So his blows are bigger than
   his hands and shoes, most launch a little harder than I first had them, and he steps into forward tilt, down tilt and forward smash.
+- When he shrank he lost 2 to 3.5 of reach. His blows now go on a little past his fists and shoes, up throw lets him act 3 frames sooner, and up throw, down tilt,
+  neutral air and up tilt launch slightly differently, so that his combos still work. Being small he gets hit less, so smashes, up air and the sheet launch less far.
 - `"computer"` in his character file tells the computer how to play him: more capsules, and forward smash, forward air and the sheet only when it is worth it.
-  At level 9 it now wins 42% of its matches, in 267 of them: 70% against Flak, 58% against Talon, 35% against Bruno, 28% against Yuzu and 23%
-  against Halvard. Only computers read this, and the other five play as before.
-- His combos are in `tests/run_combo_tests.gd` with everybody else's. 44 single follow-ups of the others do not reach him, as he is heavy and falls slowly
+  At level 9 it now wins 51% of its matches, in 232 of them: 79% against Flak, 70% against Talon, 45% against Bruno, 34% against Halvard and 31% against Yuzu.
+  Only computers read this. They all judge now how small he is before they swing, and play as before against everybody else.
+- His combos are in `tests/run_combo_tests.gd` with everybody else's. 61 single follow-ups do not reach him, as he is small and heavy and falls slowly
   (`NOT_ON` there), but all their other combos work on him.
 - His other colors: Night Shift, Surgeon, Country Doctor (with spots) and Field Medic. All mine.
 
@@ -1162,7 +1167,8 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Walk, run, jump, crouch and shield. Does he move like Dr. Mario: short steps, big gestures?
 - [ ] Jab three times, and aim forward tilt and forward smash up and down with the stick. Do you get the one you want?
 - [ ] Forward smash: does the palm look and sound electric?
-- [ ] Is his head the right size now, next to the others and in his headbutts?
+- [ ] Is he the right size now, next to the others? Can you still follow him with all four on screen?
+- [ ] Fight against him: does he feel fair to hit, standing, crouching and in the air? And with him: do you reach what you aim at?
 - [ ] Forward air: the fist waits by his ear, the elbow comes over first and the forearm punches down. Does it look and hit like a punch?
 - [ ] Down air off the edge with the soles of his shoes. Can you hit with it on purpose, and does it feel worth the wait?
 - [ ] Neutral air: hit early, then late. Can you feel the difference?

@@ -1,5 +1,5 @@
 {
-	"_about": "Facial expressions. Only looks: nothing in the simulation reads this. brow: up or down, -1 to 1. slant: degrees, angry above 0, worried below. open: the upper lid, 0 is shut and 70 wide open. low: the lower lid, 5 is squinting and 45 wide open. jaw: degrees the mouth is open. smile: corners of the mouth, -1 down to 1 up. wide: corners pulled back. snarl: 0 to 1, lifts the lip off the teeth. pupil and iris: size against normal. ears: degrees back. slip: glasses or cap knocked loose, 0 to 1. shake: trembling, 0 to 1. pace: how much of the way there each frame. blink: may he blink.",
+	"_about": "Facial expressions. Only looks: nothing in the simulation reads this. brow: up or down, -1 to 1. slant: degrees, angry above 0, worried below. open: the upper lid, 0 is shut and 70 wide open. low: the lower lid, 5 is squinting and 45 wide open. jaw: degrees the mouth is open. smile: corners of the mouth, -1 down to 1 up. wide: corners pulled back. snarl: 0 to 1, lifts the lip off the teeth. pupil and iris: size against normal. ears: degrees back. slip: glasses or cap knocked loose, 0 to 1. shake: trembling, 0 to 1. pace: how much of the way there each frame. blink: may he blink. size: how big the game brings a fighter in against how he was built, SIZE in his file in art/blender.",
 	"moods": {
 		"calm": {"brow": 0.0, "slant": 5, "open": 36, "low": 28, "jaw": 0, "smile": 0.0, "wide": 0.0, "snarl": 0.0, "pupil": 1.0, "iris": 1.0, "ears": 0, "slip": 0.0, "shake": 0.0, "pace": 0.14, "blink": true},
 		"focus": {"brow": -0.35, "slant": 11, "open": 30, "low": 24, "smile": -0.15, "pace": 0.16},
@@ -95,7 +95,7 @@
 			}
 		},
 		"trotter": {
-			"portrait": "grin", "iris": "#120d0e", "white": "#120d0e", "iris_size": 1.3, "eye_tall": 1.5, "brow_step": 0.012,
+			"portrait": "grin", "portrait_far": 0.86, "size": 0.7, "iris": "#120d0e", "white": "#120d0e", "iris_size": 1.3, "eye_tall": 1.5, "brow_step": 0.012,
 			"moods": {
 				"_about": "The friendliest face in the game: he smiles at them until it hurts, and his eyes are two tall black buttons that are open or shut.",
 				"calm": {"open": 60, "low": 44, "jaw": 5, "smile": 0.8, "wide": 0.4, "slant": 0}, "focus": {"open": 56, "low": 42, "jaw": 3, "smile": 0.55, "wide": 0.35, "slant": 6, "brow": -0.2}, "rush": {"open": 56, "low": 40, "jaw": 9, "smile": 0.5, "snarl": 0},

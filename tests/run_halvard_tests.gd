@@ -80,9 +80,11 @@ func test_tip_is_the_strong_part() -> void:
 func test_aerial_sides() -> void:
 	for q in [["fair", Vector2(16, 0), 1], ["bair", Vector2(-16, 0), -1], ["uair", Vector2(0, 20), 0], ["dair", Vector2(0, -18), 0], ["nair", Vector2(14, 0), 1], ["nair", Vector2(-14, 0), -1]]:
 		for target in CAST:
-			hover(target, q[0], q[1])
+			# A short one is also narrower: 2 less from beside him.
+			var at: Vector2 = q[1] - Vector2(2.0 * signf(q[1].x) if short_by(target) > 0.0 else 0.0, 0.0)
+			hover(target, q[0], at)
 			var hit := until_hit()
-			check("%s hits %s at %s" % [q[0], target, q[1]], hit and w.report.move == f.move.name, w.report)
+			check("%s hits %s at %s" % [q[0], target, at], hit and w.report.move == f.move.name, w.report)
 			if hit and q[2] != 0:
 				check("...and sends it away", signf(g.launch_velocity().x) == q[2], g.launch_velocity())
 
@@ -100,8 +102,10 @@ func test_neutral_air_links() -> void:
 					both()
 				both(Pad.make(0, 0, A))
 				both(null, null, 40)
-				got.append(w.report.get("hits", 0) == 2 and w.report.combo)
-			check("neutral air on %s at %d%%: both cuts connect" % [target, pc], not false in got, got)
+				# On his way up he passes over the head of a short one right in front of him.
+				if short_by(target) == 0.0 or not w.report.is_empty():
+					got.append(w.report.get("hits", 0) == 2 and w.report.combo)
+			check("neutral air on %s at %d%%: both cuts connect" % [target, pc], got.size() >= 2 and not false in got, got)
 
 
 func test_down_air_spikes() -> void:

@@ -25,8 +25,9 @@ const AIR := {
 }
 ## And those that are another move in the air than on the floor.
 const AIR_ONLY := {"dspecial": [0.0, -1.0, 0, 0, Pad.SPECIAL]}
-## Half as wide and as tall as a fighter, for judging whether an attack will reach.
+## Half as wide and as tall as a fighter, for judging whether an attack will reach. Somebody lower than LOW is smaller all over.
 const BODY := Vector2(3.0, 8.0)
+const LOW := 15.0
 ## This much more room it leaves around a teammate it could hurt.
 const MATE_ROOM := 3.0
 const CAN_ACT := ["wait", "walk", "turn", "dash", "run", "skid", "squat", "crouch", "squat_rise", "shield_on", "shield", "shield_off"]
@@ -188,7 +189,7 @@ func think(w) -> Variant:
 func _look(q) -> void:
 	var all: Array = _seen.get_or_add(q.index, [])
 	all.append({"who": q.index, "at": Vector2(q.x, q.y), "speed": Vector2(q.vx + q.kx, q.vy + q.ky), "state": q.state, "count": q.state_count, "frame": q.state_frame,
-		"move": q.move, "facing": q.facing, "grounded": q.grounded, "safe": q.is_intangible(), "percent": q.percent, "ledge": q.ledge >= 0})
+		"move": q.move, "facing": q.facing, "grounded": q.grounded, "safe": q.is_intangible(), "percent": q.percent, "ledge": q.ledge >= 0, "tall": q.a.ecb_height})
 	if all.size() > 40:
 		all.pop_front()
 
@@ -484,6 +485,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 	var best_worth := 0.0
 	var best_side := 1
 	var helpless: bool = seen.state in ["dizzy", "shield_break"]
+	var body: Vector2 = BODY * minf(1.0, seen.tall / LOW)
 	for name in attacks:
 		if name == "grab" and (not seen.grounded or seen.state in ["down", "knockdown", "launched", "tumble"]):
 			continue
@@ -504,7 +506,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 			var reach: Rect2 = m.reach
 			if side < 0:
 				reach.position.x = -reach.end.x
-			if not reach.intersects(Rect2(to.x - BODY.x, to.y, BODY.x * 2.0, BODY.y * 2.0)):
+			if not reach.intersects(Rect2(to.x - body.x, to.y, body.x * 2.0, body.y * 2.0)):
 				continue
 			if f.grounded and absf(m.carry) > 20.0 and absf(f.x + m.carry * side) > _edge - 4.0:
 				continue

@@ -94,7 +94,7 @@ STYLE = {
                  "hand.L": (0.74, 0.47, -0.20), "pole.L": (-0.4, 1.0, -0.25), "thumb.L": (-0.2, 0, 1), "hand.R": (0.56, 0.42, -0.30), "pole.R": (-0.6, 0.9, -0.4), "thumb.R": (-0.2, 0, 1),
                  "foot.L": (0.46, 0.18, 0), "turn.L": 8, "foot.R": (-0.44, 0.24, 0), "turn.R": 30, "knee.L": (1, 0.35, 0), "knee.R": (1, 0.6, 0), "fist.L": 1, "fist.R": 1},
         "bob": 0.050, "idle_frames": 128, "bobs": 2, "sway": 0.040, "wind": 3.0, "lean": 30, "walk_lean": 2,
-        "run_arm": 0.80, "run_frames": 16, "stride": 1.00, "run_lift": 0.52, "walk_frames": 28,
+        "run_arm": 0.80, "run_frames": 12, "stride": 1.00, "run_lift": 0.52, "walk_frames": 20,
         "sword": False, "flip": "front", "wing": (0, 0, 0),
     },
 }
@@ -521,7 +521,7 @@ def written(name, m):
         return p
 
     out = {
-        "idle": (st["idle_frames"], idle), "walk": (st["walk_frames"], walk), "run": (st["run_frames"], run), "dash": (20, dash),
+        "idle": (st["idle_frames"], idle), "walk": (st["walk_frames"], walk), "run": (st["run_frames"], run, 2 if st["run_frames"] > 14 else 1), "dash": (20, dash),
         "skid": (18, skid), "skid_turn": (20, skid_turn), "turn": (12, turn), "crouch": (80, crouch), "jumpsquat": (4, jumpsquat),
         "land": (14, land), "land_attack": (20, land_attack, 1), "land_special": (12, land_special), "jump": (26, jump), "air_jump": (28, air_jump), "fall": (44, fall),
         "fast_fall": (24, fast_fall), "air_dodge": (30, air_dodge), "helpless": (48, helpless), "shield": (60, shield), "teeter": (56, teeter),

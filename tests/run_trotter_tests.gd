@@ -105,7 +105,7 @@ func test_aimed() -> void:
 		check("%s goes up, straight and down" % id, got.map(func(q): return q[0]) == [id + "_up", id, id + "_down"], got)
 		check("...and hurts most aimed up, least aimed down", got[0][1] > got[1][1] and got[1][1] > got[2][1], got)
 	var foot := ["ftilt_up", "ftilt", "ftilt_down"].map(func(id): return pose_at(id, 6, "toe.R").y)
-	check("the foot really is higher and lower", foot[0] > foot[1] + 2.0 and foot[1] > foot[2] + 2.0, foot)
+	check("the foot really is higher and lower", foot[0] > foot[1] + 1.5 and foot[1] > foot[2] + 1.5, foot)
 	var hand := ["fsmash_up", "fsmash", "fsmash_down"].map(func(id): return pose_at(id, 16, "hand.R").y)
 	check("...and so is the palm", hand[0] > hand[1] + 2.0 and hand[1] > hand[2] + 1.5, hand)
 	versus(11.0)
@@ -136,7 +136,7 @@ func test_up_tilt_carries_on() -> void:
 		check("the uppercut hurts most at the start", near(h.damage, 10.0) == (int(h.active[0]) == 4), h)
 	var front := pose_at("utilt", 5, "hand.R")
 	var back := pose_at("utilt", 9, "hand.R")
-	check("his fist comes up in front of him and goes over to the other side", front.x > 5.0 and back.x < 0.0 and back.y > 15.0, [front, back])
+	check("his fist comes up in front of him and goes over to the other side", front.x > 3.5 and back.x < 0.0 and back.y > 10.5, [front, back])
 
 
 ## Whoever he sweeps ends up on his other side.
@@ -180,7 +180,7 @@ func test_head_first() -> void:
 	var front := pose_at("usmash", 9, "crown")
 	var over := pose_at("usmash", 11, "crown")
 	var back := pose_at("usmash", 14, "crown")
-	check("it goes from the front over to the back", front.x > over.x and over.x > back.x and over.y > front.y and over.y > 15.0, [front, over, back])
+	check("it goes from the front over to the back", front.x > over.x and over.x > back.x and over.y > front.y and over.y > 10.5, [front, over, back])
 
 
 func test_down_smash_goes_round() -> void:

@@ -8,7 +8,7 @@ and art/blender/<name>.blend for hand editing.
 
 With "clips" the saved .blend is reused and only the animations are redone.
 FIGHTER_OUT names another project folder to write to, to try something out."""
-import json, os, sys, time, importlib
+import json, os, re, sys, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("FIGHTER_OUT") or os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
@@ -25,7 +25,18 @@ def write(name):
                               export_frame_step=1, export_vertex_color="MATERIAL", export_skins=True, export_apply=False)
 
 
-def write_points(name, rig, clips):
+def shrink(name, size):
+    """Has Godot bring the model in at this size. The points of write_points() are made to match."""
+    path = os.path.join(ROOT, "models", name + ".glb.import")
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            text = f.read()
+        with open(path, "w", newline="") as f:
+            f.write(re.sub(r"nodes/root_scale=[0-9.]+", "nodes/root_scale=%s" % float(size), text))
+
+
+def write_points(name, rig, clips, size=1.0):
+    clips = {c: {**d, "keys": [[round(x * size, 2) for x in k] for k in d["keys"]]} for c, d in clips.items()}
     folder = os.path.join(ROOT, "data", "poses")
     os.makedirs(folder, exist_ok=True)
     pack = lambda x: json.dumps(x, separators=(",", ":"))
@@ -110,10 +121,12 @@ if __name__ == "__main__":
         bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     getattr(module, "equip", lambda r: None)(rig)
     t = time.time()
-    write_points(name, rig, anims.bake(rig, blend))
+    size = getattr(module, "SIZE", 1.0)
+    write_points(name, rig, anims.bake(rig, blend), size)
     rig.ob.animation_data.action = bpy.data.actions["idle"]
     print("MOVED %s in %.0f s" % (name, time.time() - t))
     tidy.forget_folders()
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     write(name)
+    shrink(name, size)
     print("EXPORTED", name, len(bpy.data.actions), "clips")

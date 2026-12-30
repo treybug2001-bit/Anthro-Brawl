@@ -24,6 +24,8 @@ const STRIPE := Color("7fb2ea")
 const SPARK := Color(0.16, 0.50, 1.0)
 const CORE := Color(1.0, 1.0, 0.94)
 
+const Face := preload("res://view/face.gd")
+
 var main
 ## The two halves of each kind of capsule.
 var _meshes: Array = []
@@ -152,7 +154,7 @@ func _process(_delta: float) -> void:
 	for index in _held:
 		if index < main.fighter_views.size():
 			var hand: Transform3D = main.fighter_views[index].bone("hand.R")
-			_held[index].position = hand.origin + hand.basis.y.normalized() * 1.35 * main.world_scale()
+			_held[index].position = hand.origin + hand.basis.y.normalized() * 1.35 * main.world_scale() * _size(index)
 			_held[index].rotation = Vector3(0.0, 0.3, 0.9 * main.world.fighters[index].facing)
 	for index in _sheets:
 		if index < main.fighter_views.size():
@@ -168,6 +170,10 @@ func _process(_delta: float) -> void:
 		_light.surface_set_color(s[1])
 		_light.surface_add_vertex(s[0])
 	_light.surface_end()
+
+
+func _size(index: int) -> float:
+	return Face.size_of(main.world.fighters[index].character.id)
 
 
 ## The value of a list of [frame, value] at this time.
@@ -189,7 +195,7 @@ func _cut(node: MeshInstance3D, f, share: float) -> void:
 		return
 	var s: float = main.world_scale()
 	var hand: Transform3D = main.fighter_views[f.index].bone("hand.R")
-	var at := hand.origin + hand.basis.y.normalized() * 0.9 * s
+	var at := hand.origin + hand.basis.y.normalized() * 0.9 * s * _size(f.index)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
@@ -238,7 +244,7 @@ func _crackle(f, out: Array) -> void:
 	var much: float = 1.0 if n >= first and n <= last else 0.45 if n < first else 0.8 * (1.0 - float(n - last) / 10.0)
 	var s: float = main.world_scale()
 	var hand: Transform3D = main.fighter_views[f.index].bone("hand.R")
-	var at := hand.origin + hand.basis.y.normalized() * 2.6 * s + Vector3(0, 0, 0.12)
+	var at := hand.origin + hand.basis.y.normalized() * 2.6 * s * _size(f.index) + Vector3(0, 0, 0.12)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = main.world.frame / 2 * 37 + f.index
 	var glow := 5.6 * s * (0.4 + 0.6 * much)

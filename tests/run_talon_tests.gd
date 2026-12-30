@@ -117,9 +117,14 @@ func test_aerials_reach_the_floor() -> void:
 			check("a falling %s out of a short hop hits a standing %s" % [q[0], target], w.report.get("move", "") == f.character.moves[q[0]].name, w.report.get("move", "-"))
 
 
-## On the way down from a short hop.
+## On the way down from a short hop. Down there only one fist reaches a short one, but level with him both do.
 func test_one_two() -> void:
-	for target in CAST:
+	for target in CAST.filter(func(id): return short_by(id) > 0.0):
+		for x in [4.0, 6.0]:
+			hover(target, "nair", Vector2(x, -4))
+			both(null, null, 40)
+			check("neutral air on %s in the air, %d away: the left sets up the right" % [target, x], w.report.get("hits", 0) == 2 and w.report.combo, w.report)
+	for target in CAST.filter(func(id): return short_by(id) == 0.0):
 		for pc in [0.0, 120.0]:
 			var got := []
 			for gap in [6.0, 10.0, 14.0]:

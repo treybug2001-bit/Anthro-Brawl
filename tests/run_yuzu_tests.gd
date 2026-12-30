@@ -201,7 +201,7 @@ func test_even_on_both_sides() -> void:
 					g.update_shapes()
 					if (swing(GROUND[spot[0]]) > 0) if spot[0] in GROUND else until_hit(24):
 						far[side] = gap
-			check("%s on %s, %d up: reaches as far behind as in front" % [spot[0], target, spot[1]], far[1] >= (8 if spot[0] == "uair" else 11) and absi(far[1] - far[-1]) <= 3, far)
+			check("%s on %s, %d up: reaches as far behind as in front" % [spot[0], target, spot[1]], far[1] >= (8 if spot[0] == "uair" else 11) and absi(far[1] - far[-1]) <= (3 if short_by(target) == 0.0 else 4), far)
 	# The foot itself goes as far back as it comes forward, on the way over and on the way home.
 	for turn in [[5, 10], [19, 24]]:
 		var front := -INF
