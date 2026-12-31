@@ -9,6 +9,8 @@ const LENGTH := 140.0
 const WIDTH := 92.0
 ## The root starts this far outside the line, off screen, so the fire seems to come from nowhere.
 const OUTSIDE := 27.0
+## Everything below is drawn this much smaller than its numbers say, all three sizes alike.
+const WHOLE := 0.85
 const EMBERS := 70
 const INK := Color(0.10, 0.05, 0.09)
 ## A flame is a purer colour than the cards of the players are.
@@ -61,7 +63,7 @@ func start(at: Vector3, inward: Vector2, scale_: float, seed_: float, tint := Co
 	var hot := hot_of(tint)
 	for mat in [_fire, _sparks]:
 		_paint(mat, tint, hot)
-	var much: float = how.fire
+	var much: float = how.fire * WHOLE
 	var quad := QuadMesh.new()
 	quad.size = Vector2(WIDTH, LENGTH) * scale_ * much
 	quad.center_offset = Vector3(0.0, (LENGTH * 0.5 * much - OUTSIDE) * scale_, 0.0)
@@ -71,12 +73,12 @@ func start(at: Vector3, inward: Vector2, scale_: float, seed_: float, tint := Co
 	_add(_ember_mesh, _sparks, IN_FRONT + 0.2).scale = Vector3.ONE * LENGTH * scale_ * much
 	for s in how.spikes:
 		var strip := QuadMesh.new()
-		strip.size = Vector2(s[2], s[1]) * scale_
-		strip.center_offset = Vector3(0.0, (s[1] * 0.5 - 6.0) * scale_, 0.0)
+		strip.size = Vector2(s[2], s[1]) * WHOLE * scale_
+		strip.center_offset = Vector3(0.0, (s[1] * 0.5 * WHOLE - 6.0) * scale_, 0.0)
 		_stroke(strip, preload("res://view/ko_spike.gdshader"), BEHIND - 0.1, 0, SPIKE_LIFE, tint, hot).rotation.z = deg_to_rad(s[0])
 	for r in how.rings:
 		var plate := QuadMesh.new()
-		plate.size = Vector2.ONE * r[0] * 2.0 * scale_
+		plate.size = Vector2.ONE * r[0] * 2.0 * WHOLE * scale_
 		_stroke(plate, preload("res://view/ko_ring.gdshader"), BEHIND - 0.2, r[1], RING_LIFE, tint, hot)
 	_lamp.light_color = tint.lerp(hot, 0.5)
 	_lamp.omni_range = 230.0 * scale_

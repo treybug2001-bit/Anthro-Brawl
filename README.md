@@ -1000,6 +1000,7 @@ Your table gives six values for each of the first three characters. Everything e
 - The color is that of the player, or of the team, a little purer than on the cards.
 - Three sizes: normal, hard, and the last stock of a player. Hard is decided by how fast the launch still is at the line: 3.3 over the sides, 5.5 over the
   top, 1.5 below. In 127 knockouts from your own replays that is about every fifth. Whoever just falls always gets the normal one.
+- You found them a little too large, so fire, spikes and rings are all 15% smaller than at first. `WHOLE` in `view/fire_plume.gd` sets that for all three.
 - The picture jumps away from the blast and is at rest again within half a second. It comes 2 to 5% closer for that, as it may never show what is past
   the blast lines. Nobody is pushed out of the picture.
 - A light in the same color falls on the stage and the fighters for 26 frames.
