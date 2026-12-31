@@ -223,7 +223,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
-| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows `blender -b --factory-startup --python art/sound/make_hits.py` |
+| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows and knockouts `blender -b --factory-startup --python art/sound/make_hits.py` and `make_kos.py` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, and matches between computers to judge the balance |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
@@ -991,6 +991,24 @@ Your table gives six values for each of the first three characters. Everything e
 - Everybody grins for a moment after sending somebody flying. Throws, grabs and special moves have faces of their own.
 - No timing, speed or combo changed. The test for frozen poses is new: in every pose somebody can stay in, something has to move.
 
+**Knockouts** (`view/knockout.gd`, `view/fire_plume.gd`, only looks and sounds)
+- You picked the first seven of my suggestions: a real blast, the color of whoever is gone, ink edges, a stage that reacts, three sizes, a stock that
+  breaks on the card, and new sounds.
+- The fire has its full strength from the first frame. Before, it was thin and full of holes at first and only filled out after a quarter of a second.
+- A spike of light crosses the picture, with smaller ones around it and a ring. They and the fire pass behind the fighters, so nobody who still plays is
+  hidden. Only the fire from below comes in front, or the stage would hide it.
+- The color is that of the player, or of the team, a little purer than on the cards.
+- Three sizes: normal, hard, and the last stock of a player. Hard is decided by how fast the launch still is at the line: 3.3 over the sides, 5.5 over the
+  top, 1.5 below. In 127 knockouts from your own replays that is about every fifth. Whoever just falls always gets the normal one.
+- The picture jumps away from the blast and is at rest again within half a second. It comes 2 to 5% closer for that, as it may never show what is past
+  the blast lines. Nobody is pushed out of the picture.
+- A light in the same color falls on the stage and the fighters for 26 frames.
+- On the card the lost stock swells up, cracks and falls apart, and the card shakes. Online it waits for that until the knockout is certain.
+- Sounds: three takes of the normal one, two hard ones with a second bang, and two for the last stock, deeper and with a bell. `art/sound/make_kos.py`
+  makes them.
+- One tiny blast burns unseen as the game starts. Otherwise the first real one made the picture stand still for a tenth of a second on a new computer.
+- Nothing in a match has changed, and old replays still play.
+
 **Hit sparks** (`view/hit_sparks.gd`, only looks)
 - You picked the first five of my suggestions: color and shape, direction, a clear view of the fighters, different strengths, and timing with the freeze.
 - They are drawn in ink like the lightning of a knockout: a dark edge, a strong color, a white-hot heart. The old stars came out as sand, close to the wood
@@ -1139,8 +1157,8 @@ Your table gives six values for each of the first three characters. Everything e
 - KO effects: `will_be_ko()` follows the launch frame by frame, through hitstun only. The red lightning plays on hits that
   KO without DI ("KO if no DI" in the hit panel). Slow motion plays only when `is_doomed()`: no DI saves the victim ("KO").
   SDI and ASDI move the victim after that is decided, so on a very close call they can still change the outcome.
-- A knockout sends a plume of fire in from the exact spot where the fighter crossed the blast line. It lasts 58 frames
-  and is only a picture: it hits nobody.
+- A knockout sends a plume of fire in from the exact spot where the fighter crossed the blast line. It
+  is only a picture: it hits nobody.
 - Slow motion waits 4 ticks per frame in the freeze and 3 for the next 8 frames. The simulation is identical with it
   on or off. In a match it plays only on the hit that decides it, in training on every sure KO.
 
@@ -1232,6 +1250,14 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Knockouts**
+- [ ] Knock somebody out over the side, over the top and below. Is it as big a moment as you wanted?
+- [ ] Do a normal knockout, a very hard one and the last stock feel different, in looks and in sound?
+- [ ] Is the jump of the picture right, too much or too little? Watch it for a whole match.
+- [ ] Play with three or four. Do you see at once who is gone, and do you always see your own fighter?
+- [ ] Watch the card of whoever is knocked out. Does the breaking stock catch your eye without being in the way?
+- [ ] Sounds: loud enough next to the music and the voices, or too loud? Is the bell of the last stock right for this game?
 
 **Fur, folds and edges**
 - [ ] Play on all three stages. Does everybody stand out from what is behind him, above all Halvard at night and Flak on the airstrip?

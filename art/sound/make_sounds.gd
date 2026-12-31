@@ -1,5 +1,5 @@
 extends SceneTree
-## Makes every sound of the game but unarmed blows (make_hits.py) out of noise and tones and writes them to sounds/. Run it from the project:
+## Makes every sound of the game but unarmed blows (make_hits.py) and knockouts (make_kos.py) out of noise and tones and writes them to sounds/. Run it from the project:
 ##   godot --headless --path . --script res://art/sound/make_sounds.gd
 ## Any file there can be replaced by a recording with the same name.
 
@@ -183,7 +183,6 @@ func _initialize() -> void:
 	keep("eagle", room(hiss(cry, [2600, 3400, 2200], 0.5, 0.35, 0.3, 0.0, true), 0.5), 0.55)
 	keep("charge", tone(tone(still(0.9), 110, 330, 0.8, 0.8, 0.5, 0.0, 0.5), 220, 660, 0.8, 0.25, 0.2, 0.0, 0.5), 0.4)
 	# The match
-	keep("ko", room(crush(hiss(hiss(thump(thump(still(2.0), 210, 28, 1.1, 1.8), 70, 24, 1.4, 1.0, 0.06), [5200, 1500, 220], 1.1, 1.5, 1.0), [1500, 500, 140], 1.5, 0.9, 1.0), 2.6), 0.6), 1.0)
 	keep("count", ring(thump(tone(still(0.3), 440, 440, 0.14, 0.7, 0.5), 200, 110, 0.12, 0.7), 1760, [1.0], 0.1, 0.1), 0.6)
 	var go := still(0.95)
 	for hz in [523.0, 659.0, 784.0, 1046.0]:

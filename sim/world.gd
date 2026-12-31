@@ -138,7 +138,9 @@ func step(pads: Array) -> void:
 		var f = fighters[i]
 		if is_out(f.x, f.y):
 			var at := _exit_point(Vector2(f.prev_x, f.prev_y), Vector2(f.x, f.y))
-			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i, "by": f.owed_to()})
+			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i, "by": f.owed_to(),
+				# How fast the launch still was, and whether he has nothing left after this. Only for show.
+				"speed": Vector2(f.kx, f.ky).length(), "last": versus != null and versus.has_none_left_after(i)})
 			if versus:
 				versus.knocked_out(i)
 			else:

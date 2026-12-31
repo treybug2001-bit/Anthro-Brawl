@@ -8,6 +8,8 @@ extends RefCounted
 ## It never shows anything past the blast lines, so a fighter leaves the screen right where
 ## the line is, and the fire of a knockout comes in from the edge of the picture.
 
+const Knockout := preload("res://view/knockout.gd")
+
 ## Room around each fighter's feet: sideways, below, above.
 const ROOM := Vector3(24.0, 12.0, 38.0)
 ## What must never leave the screen: the body itself.
@@ -23,6 +25,10 @@ const WIDEST := 16.0 / 9.0
 ## How far the picture jumps when somebody shakes the floor, and for how many frames.
 const QUAKE := 1.5
 const QUAKE_FRAMES := 20.0
+## A knockout pushes the picture away from the blast and back, by size (see knockout.gd): how far in game units, how much
+## closer it gets for that as a share of its height, and for how many frames. Without coming closer there would be no
+## room to move, as nothing past the blast lines may ever show.
+const KICKS := [[2.6, 0.020, 16.0], [4.2, 0.034, 21.0], [6.4, 0.052, 28.0]]
 ## How far below the middle a winner stands, as a share of the picture.
 const HERO_LOW := 0.31
 
@@ -36,6 +42,9 @@ var _center_speed := Vector2.ZERO
 var _height_speed := 0.0
 ## Recent knockouts: {at, left}, where they happened and how many frames they stay framed.
 var knockouts: Array = []
+## The pushes that are not over yet: {way, size, age}
+var _kicks: Array = []
+var _bodies := Rect2()
 ## Frames since the floor last shook.
 var _shaken := 99
 
@@ -45,15 +54,27 @@ func _init(common: Dictionary, blast_zone: Dictionary) -> void:
 	blast = blast_zone
 
 
+## The match has jumped to another moment, where nobody has just been knocked out.
+func forget() -> void:
+	knockouts.clear()
+	_kicks.clear()
+	_shaken = 99
+
+
 ## One simulation frame has passed.
 func tick(events: Array) -> void:
 	for k in knockouts:
 		k.left -= 1
 	knockouts = knockouts.filter(func(k): return k.left > 0)
 	_shaken += 1
+	for k in _kicks:
+		k.age += 1
+	_kicks = _kicks.filter(func(k): return k.age < KICKS[k.size][2])
 	for e in events:
 		if e.type == "ko":
-			knockouts.append({"at": Vector2(e.x, e.y), "left": KO_FRAMES})
+			var at := Vector2(e.x, e.y)
+			knockouts.append({"at": at, "left": KO_FRAMES})
+			_kicks.append({"way": -Knockout.inward(at, blast), "size": Knockout.size_of(e, blast), "age": 0})
 		elif e.type == "quake":
 			_shaken = 0
 
@@ -63,9 +84,27 @@ func jolt() -> float:
 	return QUAKE * pow(1.0 - _shaken / QUAKE_FRAMES, 2.0) * cos(_shaken * 1.5) if _shaken < QUAKE_FRAMES else 0.0
 
 
-## The middle of the picture as it is shown.
-func shown(aspect: float) -> Vector2:
-	return _keep_inside(center - Vector2(0.0, jolt()), Vector2(height * aspect, height)) if _shaken < QUAKE_FRAMES else center
+## Where the knockouts of the last moments have pushed the picture, in game units, and how much closer it is, as a share.
+func kick() -> Vector3:
+	var out := Vector3.ZERO
+	for k in _kicks:
+		var how: Array = KICKS[k.size]
+		var left: float = pow(1.0 - k.age / how[2], 2.0)
+		var push: Vector2 = k.way * how[0] * left * cos(k.age * 1.25)
+		out = Vector3(out.x + push.x, out.y + push.y, maxf(out.z, how[1] * left))
+	return out
+
+
+## The middle of the picture as it is shown, and in z its height.
+func shown(aspect: float) -> Vector3:
+	if _shaken >= QUAKE_FRAMES and _kicks.is_empty():
+		return Vector3(center.x, center.y, height)
+	var push := kick()
+	# Never so close that somebody is cut off.
+	var tall := maxf(height * (1.0 - push.z), minf(height, _height_for(_bodies, aspect)))
+	var size := Vector2(tall * aspect, tall)
+	var at := _keep_inside(_hold(center + Vector2(push.x, push.y - jolt()), _bodies, size), size)
+	return Vector3(at.x, at.y, tall)
 
 
 func view(aspect: float) -> Rect2:
@@ -123,6 +162,7 @@ func update(delta: float, subjects: Array, close_in: Variant, aspect: float, her
 	height = h.x
 	_height_speed = h.y
 
+	_bodies = bodies
 	# Whatever the easing did, both bodies stay on screen, and the view inside the blast lines.
 	height = minf(maxf(height, _height_for(bodies, aspect)), _tallest(bodies, aspect))
 	var size := Vector2(height * aspect, height)

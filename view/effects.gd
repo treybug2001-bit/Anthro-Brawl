@@ -3,6 +3,7 @@ extends Node3D
 ## for knockouts. Decoration only.
 
 const FirePlume := preload("res://view/fire_plume.gd")
+const Knockout := preload("res://view/knockout.gd")
 const SmokePuff := preload("res://view/smoke_puff.gd")
 const Burner := preload("res://view/burner.gd")
 const Gale := preload("res://view/gale.gd")
@@ -25,6 +26,7 @@ var _storms: Array = []
 var _bolts := ImmediateMesh.new()
 var _bolt_seed := -1
 var _plumes: Array = []
+static var _is_warm := false
 var _puffs: Array = []
 
 const DIZZY_STARS := 4
@@ -82,6 +84,17 @@ func _ready() -> void:
 	add_child(node)
 	hits.main = main
 	add_child(hits)
+	if not _is_warm:
+		_warm_up()
+
+
+## The graphics card gets to know a shader when it first draws with it, and the picture would stand still for that at the
+## first knockout. So one burns as the game starts, a thousandth of its size, until it has been seen for some frames.
+func _warm_up() -> void:
+	var plume := FirePlume.new()
+	add_child(plume)
+	plume.start(main.to_world(0.0, 20.0), Vector2.RIGHT, main.world_scale() * 0.001, 0.0, Color.RED, Knockout.LAST)
+	_plumes.append(plume)
 
 
 ## A flat star, or a hollow outline when hole is above 0.
@@ -137,9 +150,10 @@ func tick() -> void:
 	_storms = _storms.filter(func(s): return s.age < BOLT_FRAMES)
 	for p in _plumes:
 		p.tick()
-		if p.age >= FirePlume.LIFE:
+		_is_warm = _is_warm or p.age > 20
+		if p.is_over():
 			p.queue_free()
-	_plumes = _plumes.filter(func(p): return p.age < FirePlume.LIFE)
+	_plumes = _plumes.filter(func(p): return not p.is_over())
 	for p in _puffs:
 		p.tick()
 		if p.age >= p.life:
@@ -255,7 +269,7 @@ func tick() -> void:
 				# Behind him, so that he steps out of it.
 				_puff(at, 9.0, 30, 0.7, -0.7)
 			"ko":
-				_burn(at)
+				_burn(e, at)
 	for f in main.world.fighters:
 		# Online the first frames of it may have passed before the press arrived.
 		if f.move_id == "shine" and f.state_frame in [1, 2, 3, 4, 5, 6] and f.pose.updated == main.world.frame and _shone.get(f.index, -1) != f.state_count:
@@ -489,17 +503,12 @@ func _circle_stars() -> void:
 
 
 ## Fire shoots in from the blast line, straight across it but leaning toward the stage.
-func _burn(at: Vector2) -> void:
-	var blast: Dictionary = main.world.blast
-	var inward := Vector2.RIGHT
-	var nearest := INF
-	for edge in [[at.x - blast.left, Vector2.RIGHT], [blast.right - at.x, Vector2.LEFT], [at.y - blast.bottom, Vector2.DOWN], [blast.top - at.y, Vector2.UP]]:
-		if edge[0] < nearest:
-			nearest = edge[0]
-			inward = edge[1]
+func _burn(e: Dictionary, at: Vector2) -> void:
+	var middle := Vector2(0.0, 20.0) - at
 	var plume := FirePlume.new()
 	add_child(plume)
-	plume.start(main.to_world(at.x, at.y), (inward + (Vector2(0.0, 20.0) - at).normalized() * 0.6).normalized(), main.world_scale(), main.world.frame * 0.37)
+	plume.start(main.to_world(at.x, at.y), (Knockout.inward(at, main.world.blast) + middle.normalized() * 0.6).normalized(), main.world_scale(), main.world.frame * 0.37,
+		main.color_of(e.victim), Knockout.size_of(e, main.world.blast), middle)
 	_plumes.append(plume)
 
 

@@ -1,12 +1,15 @@
 extends Node
 ## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
-## doing. Decoration only. The files are made by art/sound/make_sounds.gd, and those of unarmed blows by art/sound/make_hits.py.
+## doing. Decoration only. The files are made by art/sound/make_sounds.gd, those of unarmed blows by art/sound/make_hits.py, and
+## those of knockouts by art/sound/make_kos.py.
 
 const Music := preload("res://view/music.gd")
 const Voices := preload("res://view/voices.gd")
+const Knockout := preload("res://view/knockout.gd")
 
 const VOICES := 24
-## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true.
+## Every sound wanders a little in pitch, so that ten jabs do not sound like one. The menus and the count stay true, and so
+## does the bell of a last stock, as it is in tune with the end of a match.
 const WANDER := 0.06
 ## Some have several takes, as in hit_light_1.wav and hit_light_2.wav. The same one never comes twice in a row, and as
 ## no two are alike, they wander less.
@@ -17,13 +20,16 @@ const LOUDER := {"swing_light": -5.0, "swing_heavy": -4.5, "swing_sword": -3.0}
 const RING := -6.0
 ## The boom when somebody is sent flying: this loud for the weakest launch, louder with every point of knockback, up to the most.
 const BOOM := [-9.0, 0.055, -4.0]
-const STEADY := ["count", "go", "game", "revive", "menu_move", "menu_ok", "menu_back", "menu_pick"]
+const STEADY := ["count", "go", "game", "revive", "ko_last", "menu_move", "menu_ok", "menu_back", "menu_pick"]
 const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
 	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash", "roll_forward": "dash", "roll_back": "dash"}
 
 ## A blow with one of these sounds like what it is.
 const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"}
+
+## By size, as in knockout.gd.
+const KNOCKOUTS := ["ko", "ko_hard", "ko_last"]
 
 var main
 ## What comes out of the fighters themselves.
@@ -195,8 +201,10 @@ func _hear_event(e: Dictionary) -> void:
 			_hear("appear")
 		"bounce":
 			_hear("knockdown", -2.0, 1.2)
-		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "quake", "ko", "count", "go", "game", "revive":
+		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "quake", "count", "go", "game", "revive":
 			_hear(e.type)
+		"ko":
+			_hear(KNOCKOUTS[Knockout.size_of(e, main.world.blast)])
 
 
 func _hear_hit(e: Dictionary) -> void:

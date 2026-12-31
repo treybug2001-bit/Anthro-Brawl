@@ -6,6 +6,9 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float age = 0.0;
 uniform vec2 up = vec2(0.0, 1.0);   // the way hot air rises, in the jet's own directions
 
+uniform vec3 tint : source_color;
+uniform vec3 hot : source_color;
+
 varying vec4 luck;
 
 void vertex() {
@@ -23,6 +26,6 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
-	ALBEDO = mix(vec3(2.4, 0.55, 0.06), vec3(3.0, 2.0, 0.7), 1.0 - r);
+	ALBEDO = mix(tint * 2.4, hot * 3.0, 1.0 - r);
 	ALPHA = smoothstep(1.0, 0.5, r);
 }

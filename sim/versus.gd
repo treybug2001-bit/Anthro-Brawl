@@ -402,6 +402,11 @@ func on_last_stock(i: int) -> bool:
 	return not endless() and stocks[i] == 1 and _teams_of(still_in()).size() == 2 and _members(team[i]).all(func(k): return k == i or is_beaten(k))
 
 
+## Is he out for good if he falls now? His mates may still fight on.
+func has_none_left_after(i: int) -> bool:
+	return not endless() and stocks[i] <= 1
+
+
 ## The clock the way it is shown, "7:59". Rounds up, so it only reads 0:00 when it is over.
 func time_text() -> String:
 	var seconds := ceili(float(clock) / FPS)

@@ -4,9 +4,31 @@ extends Control
 const Style := preload("res://view/style.gd")
 const FighterView := preload("res://view/fighter_view.gd")
 const Steam := preload("res://view/steam.gd")
+const Knockout := preload("res://view/knockout.gd")
 const CARD := Vector2(262, 84)
 ## More stocks than this are written as a number.
 const MOST_ICONS := 5
+## When somebody is knocked out his card is struck: for how many frames, and how far it jumps, by size (see knockout.gd).
+const STRUCK_FRAMES := 24.0
+const STRUCK := [7.0, 10.0, 14.0]
+## The stock he lost swells up, cracks, and falls apart. In frames: until it cracks, until it bursts, until all is gone.
+const CRACK := 5
+const BURST := 11
+const SHARDS_GONE := 52
+## How large it swells, as a share of its usual size.
+const SWOLLEN := 2.3
+## Its pieces along a jagged crack from top to bottom, and how far each flies: the corners inside the coin, which is 1 wide,
+## then the two angles between which its rim belongs to the piece.
+const PIECES := [
+	[[Vector2(0.06, -0.20), Vector2(-0.08, 0.02), Vector2(-0.28, 0.0)], 166.0, 259.0, 1.0],
+	[[Vector2(-0.28, 0.0), Vector2(-0.08, 0.02), Vector2(0.10, 0.22)], 92.0, 166.0, 0.62],
+	[[Vector2(0.28, -0.24), Vector2(0.06, -0.20)], -101.0, -12.0, 1.25],
+	[[Vector2(0.28, 0.16), Vector2(0.10, 0.22), Vector2(-0.08, 0.02), Vector2(0.06, -0.20), Vector2(0.28, -0.24)], -12.0, 26.0, 0.80],
+	[[Vector2(0.10, 0.22), Vector2(0.28, 0.16)], 26.0, 92.0, 1.10],
+]
+const CUT_EDGE := Color(0.10, 0.05, 0.09)
+## For how many frames a stock may be gone before its knockout is certain.
+const MOST_WAIT := 30
 
 var main
 ## The big word in the middle: {text, age, life, color, size}
@@ -14,6 +36,11 @@ var _word := {}
 ## Frames since each player's percent last went up, for the shake.
 var _hurt := []
 var _was := []
+## Who has just been knocked out: {age, size}, one for each player, or {}.
+var _lost := []
+## How many stocks each card shows. Online one is lost a moment before it is certain, and it must not go without a sound.
+var _held := []
+var _missing := []
 var _cards: Array = []
 
 
@@ -34,6 +61,14 @@ func clear() -> void:
 	_word = {}
 	_hurt = _cards.map(func(_n): return 99)
 	_was = range(_cards.size()).map(func(i): return main.world.fighters[i].percent if i < main.world.fighters.size() else 0.0)
+	_lost = _cards.map(func(_n): return {})
+	_held = range(_cards.size()).map(_stocks_of)
+	_missing = _cards.map(func(_n): return 0)
+
+
+func _stocks_of(i: int) -> int:
+	var v = main.world.versus
+	return v.stocks[i] if v != null and i < v.stocks.size() else 0
 
 
 ## How many cards there are to show.
@@ -51,8 +86,16 @@ func tick() -> void:
 		var p: float = main.world.fighters[i].percent
 		_hurt[i] = 0 if p > _was[i] else _hurt[i] + 1
 		_was[i] = p
+		if not _lost[i].is_empty():
+			_lost[i].age += 1
+			if _lost[i].age > SHARDS_GONE:
+				_lost[i] = {}
 	for e in main.world.events:
 		match e.type:
+			"ko":
+				if e.victim < _count():
+					_lost[e.victim] = {"age": 0, "size": Knockout.size_of(e, main.world.blast)}
+					_held[e.victim] = _stocks_of(e.victim)
 			"count":
 				_say(str(e.number), 40, Color.WHITE, 170)
 			"go":
@@ -61,6 +104,13 @@ func tick() -> void:
 				_say("GAME!", 999, Style.GOLD, 190)
 			"sudden":
 				_say("TIE", 40, Style.HOT, 150)
+				_held = range(_cards.size()).map(_stocks_of)
+	for i in _count():
+		# Stocks also go without a knockout, when somebody leaves.
+		_missing[i] = _missing[i] + 1 if _stocks_of(i) < _held[i] else 0
+		if _missing[i] > MOST_WAIT or _stocks_of(i) > _held[i]:
+			_held[i] = _stocks_of(i)
+			_missing[i] = 0
 
 
 func _say(text: String, life: int, color: Color, letters: int) -> void:
@@ -76,6 +126,9 @@ func _process(delta: float) -> void:
 		_cards[i].visible = i < _count()
 		if _cards[i].visible:
 			_cards[i].modulate.a = main.see_through(_cards[i].modulate.a, _card_area(i), delta)
+			if not _lost[i].is_empty() and _lost[i].age < BURST + 16:
+				# This is the moment to look at it, whatever burns behind it.
+				_cards[i].modulate.a = maxf(_cards[i].modulate.a, 0.8)
 			_cards[i].queue_redraw()
 
 
@@ -158,7 +211,10 @@ func _draw_card(on: Control, i: int) -> void:
 	var f = main.world.fighters[i]
 	var r := _card_area(i)
 	var col: Color = main.color_of(i)
-	Style.bar(on, r, Color(Style.DARK, 0.80))
+	var struck: float = maxf(1.0 - _lost[i].age / STRUCK_FRAMES, 0.0) if not _lost[i].is_empty() else 0.0
+	if struck > 0.0:
+		on.draw_set_transform(Vector2(cos(_lost[i].age * 2.3), sin(_lost[i].age * 1.7 + 1.2)) * STRUCK[_lost[i].size] * struck * struck)
+	Style.bar(on, r, Color(Style.DARK, 0.80).lerp(Color(col.lerp(Color.WHITE, 0.4), 0.95), pow(struck, 3.0)))
 	Style.bar(on, Rect2(r.position.x - 4, r.position.y, 7, r.size.y), col)
 	var head: Texture2D = main.portraits.card(i, f.character.id, main.fighter_views[i].face, main.colors[i])
 	on.draw_texture_rect(head, Rect2(r.position + Vector2(12, 1), Vector2(82, 82)), false, Color(1, 1, 1, 0.35 if f.state == "gone" else 1.0))
@@ -198,16 +254,50 @@ func _draw_stocks(on: Control, at: Vector2, i: int, id: String) -> void:
 	if v.endless():
 		Style.write(on, at + Vector2(0, 15), "%+d" % v.points(i), 17, Style.GOLD)
 		return
-	var count: int = v.stocks[i]
+	var count: int = maxi(v.stocks[i], _held[i])
 	var head: Texture2D = main.portraits.head(i, id, main.colors[i])
 	if count > MOST_ICONS:
 		on.draw_texture_rect(head, Rect2(at, Vector2(19, 19)), false)
 		Style.write(on, at + Vector2(23, 15), "x %d" % count, 16)
-		return
-	for n in count:
-		var spot := Rect2(at + Vector2(n * 23.0, 0), Vector2(19, 19))
-		on.draw_circle(spot.get_center(), 10.5, Color(main.color_of(i), 0.85))
-		on.draw_texture_rect(head, spot, false)
+	else:
+		for n in count:
+			var spot := Rect2(at + Vector2(n * 23.0, 0), Vector2(19, 19))
+			on.draw_circle(spot.get_center(), 10.5, Color(main.color_of(i), 0.85))
+			on.draw_texture_rect(head, spot, false)
+	if not _lost[i].is_empty():
+		_draw_broken(on, at + Vector2((count if count <= MOST_ICONS else 0) * 23.0 + 9.5, 9.5), head, main.color_of(i), _lost[i].age)
+
+
+## The stock that was just lost: it swells up white, cracks, and its pieces fly off and fall.
+func _draw_broken(on: Control, at: Vector2, head: Texture2D, col: Color, age: int) -> void:
+	var big: float = 19.0 * lerpf(1.0, SWOLLEN, 1.0 - pow(1.0 - minf(age / 3.0, 1.0), 2.0))
+	var flown: float = maxf(age - BURST, 0.0)
+	var fade: float = clampf((SHARDS_GONE - age) / 14.0, 0.0, 1.0)
+	var white: float = clampf(1.0 - (age - 2.0) / CRACK, 0.0, 1.0)
+	for k in PIECES.size():
+		var shape := PackedVector2Array(PIECES[k][0])
+		for n in 6:
+			shape.append(Vector2.from_angle(deg_to_rad(lerpf(PIECES[k][1], PIECES[k][2], n / 5.0))) * 0.5)
+		var middle := Vector2.ZERO
+		for p in shape:
+			middle += p / shape.size()
+		var way := middle.normalized()
+		# Apart by a hair while it cracks, then off in all directions, and down.
+		var gap: float = clampf((age - CRACK + 1.0) / (BURST - CRACK), 0.0, 1.0) * 2.0
+		var spot: Vector2 = at + way * (gap + 80.0 * PIECES[k][3] * (1.0 - exp(-flown * 0.045))) + Vector2(0.0, 0.085 * flown * flown - 1.7 * PIECES[k][3] * flown)
+		var turn: float = flown * PIECES[k][3] * (0.17 if k % 2 else -0.14)
+		var points := PackedVector2Array()
+		var spots := PackedVector2Array()
+		for p in shape:
+			points.append(spot + ((p - middle).rotated(turn) + middle) * big)
+			spots.append(p + Vector2(0.5, 0.5))
+		on.draw_colored_polygon(points, Color(col, fade))
+		on.draw_colored_polygon(points, Color(1.0, 1.0, 1.0, fade), spots, head)
+		if white > 0.0:
+			on.draw_colored_polygon(points, Color(1.0, 1.0, 1.0, white))
+		if age >= CRACK:
+			points.append(points[0])
+			on.draw_polyline(points, Color(CUT_EDGE, fade), 1.6, true)
 
 
 ## Matches won in this set, as small lights.

@@ -264,7 +264,7 @@ func clear_views() -> void:
 	_clear_effects()
 	for v in fighter_views:
 		v.jump()
-	camera_rig.knockouts.clear()
+	camera_rig.forget()
 	match_hud.clear()
 
 
@@ -877,9 +877,9 @@ func _aspect() -> float:
 
 ## The view height on the plane of play sets the distance.
 func _aim_camera() -> void:
-	var middle: Vector2 = camera_rig.shown(_aspect())
+	var middle: Vector3 = camera_rig.shown(_aspect())
 	var target := to_world(middle.x, middle.y)
-	var away: float = camera_rig.height * world_scale() * 0.5 / tan(deg_to_rad(CAMERA_FOV * 0.5))
+	var away: float = middle.z * world_scale() * 0.5 / tan(deg_to_rad(CAMERA_FOV * 0.5))
 	camera.position = target + Vector3(0, away * CAMERA_RAISE, away)
 
 

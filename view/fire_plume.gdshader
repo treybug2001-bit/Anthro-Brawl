@@ -1,10 +1,15 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
-// A jet of fire that bursts out of the bottom edge of the quad, billows, and burns away.
+// A jet of fire that bursts out of the bottom edge of the quad, billows, and burns away. Drawn in flat colours with an
+// inked edge.
 
 uniform float age = 0.0;    // 0 to 1 over its whole life
 uniform float seed = 0.0;
+uniform float life = 58.0;  // that life in frames, for what must not take longer in a longer one
 uniform float rise = 0.0;   // how far the heat bends it sideways
+uniform vec3 ink : source_color;
+uniform vec3 tint : source_color;
+uniform vec3 hot : source_color;
 
 // Whole number arithmetic, so neighbouring cells agree exactly and leave no seams.
 float hash(vec2 p) {
@@ -32,16 +37,17 @@ float fbm(vec2 p) {
 	return total;
 }
 
-vec3 fire(float heat) {
-	vec3 c = mix(vec3(0.09, 0.03, 0.03), vec3(0.62, 0.04, 0.01), smoothstep(0.02, 0.22, heat));
-	c = mix(c, vec3(1.55, 0.27, 0.015), smoothstep(0.18, 0.46, heat));
-	c = mix(c, vec3(1.9, 0.78, 0.06), smoothstep(0.46, 0.82, heat));
-	return mix(c, vec3(2.3, 1.75, 0.65), smoothstep(0.85, 1.25, heat));
+// How far heat is above this line, with an edge as sharp as the screen allows.
+float over(float heat, float line, float soft) {
+	return smoothstep(line - soft, line + soft, heat);
 }
 
 void fragment() {
 	float along = 1.0 - UV.y;
-	float reach = 1.0 - pow(1.0 - clamp(age / 0.26, 0.0, 1.0), 3.0);
+	float frame = age * life;
+	// All of it is there within a few frames: it is a blast before it is a fire.
+	float reach = 1.0 - pow(1.0 - clamp((frame + 2.0) / 5.0, 0.0, 1.0), 3.0);
+	float blast = 1.0 - smoothstep(3.0, 17.0, frame);
 	float across = (UV.x * 2.0 - 1.0) - rise * along * along * (0.10 + 0.55 * age);
 	// The fuel runs out from the root up.
 	float spent = smoothstep(0.34, 1.0, age);
@@ -60,6 +66,15 @@ void fragment() {
 	heat *= smoothstep(-0.12, 0.12, side + 0.1);
 	heat *= smoothstep(0.0, 0.05, along) * smoothstep(1.0, 0.86, along) * smoothstep(1.0, 0.85, abs(UV.x * 2.0 - 1.0));
 
-	ALBEDO = fire(heat);
-	ALPHA = smoothstep(0.02, 0.17, heat) * (1.0 - smoothstep(0.86, 1.0, age));
+	heat += 0.55 * blast * tip * smoothstep(-0.1, 0.35, side);
+
+	float soft = clamp(fwidth(heat), 0.008, 0.05);
+	// The edge is as thick as a stroke of the pen wherever the fire ends, however slowly it cools there.
+	float pen = length(vec2(dFdx(heat), dFdy(heat))) * VIEWPORT_SIZE.y * 0.0055 * (1.0 - 0.5 * spent);
+	float line = 0.03 + clamp(pen, 0.02, 0.16);
+	vec3 c = mix(ink, tint * tint * 0.75, over(heat, line, min(soft, line * 0.4)));
+	c = mix(c, tint * 1.25, over(heat, max(0.30, line + 0.05), soft));
+	c = mix(c, hot * 1.55, over(heat, 0.68, soft));
+	ALBEDO = mix(c, vec3(2.4), over(heat, 1.06, soft));
+	ALPHA = over(heat, 0.03, min(soft, 0.03)) * (1.0 - smoothstep(0.86, 1.0, age));
 }
