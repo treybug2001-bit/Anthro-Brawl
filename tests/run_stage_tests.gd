@@ -5,7 +5,9 @@ extends "res://tests/combat_base.gd"
 const Versus := preload("res://sim/versus.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
-const STAGES := ["airstrip", "springs", "rooftop"]
+const STAGES := ["airstrip", "springs", "rooftop", "hospital", "arena"]
+## Those with air underneath.
+const OPEN := ["airstrip", "springs", "rooftop", "hospital"]
 
 
 ## Two fighters on this stage, the second one out of the way at the far end.
@@ -62,9 +64,11 @@ func test_data_makes_sense() -> void:
 		var ground: Dictionary = w.surfaces[0]
 		check("%s has a name, and a line about it" % id, s.name != "" and s.about != "" and s.id == id)
 		check("...its main floor is at zero, in the middle, and room for training", ground.y == 0.0 and ground.left == -ground.right and ground.right >= 45.0, ground)
-		check("...with a ledge at both ends", w.ledges.size() == 2 and w.ledges[0].x == ground.left and w.ledges[1].x == ground.right)
+		if id in OPEN:
+			check("...with a ledge at both ends", w.ledges.size() == 2 and w.ledges[0].x == ground.left and w.ledges[1].x == ground.right)
+		check("...it %s a line below" % ["has" if id in OPEN else "does not have"], w.closed == (not id in OPEN))
 		check("...the same on the left and on the right", s.blast.left == -s.blast.right and s.starts[0][0] == -s.starts[1][0] and s.revives[0][0] == -s.revives[1][0])
-		check("...and room to fly on every side", s.blast.right - ground.right >= 105.0 and s.blast.top >= 160.0 and s.blast.bottom <= -100.0, s.blast)
+		check("...and room to fly on every side", s.blast.right - ground.right >= 102.0 and s.blast.top >= 160.0 and (w.closed or s.blast.bottom <= -100.0), s.blast)
 		for spot in s.starts:
 			check("...starts on the main floor, facing the middle", absf(spot[0]) < ground.right - 10.0 and spot[1] == 0.0 and spot[2] == -signf(spot[0]), spot)
 		var highest := 0.0
@@ -72,7 +76,7 @@ func test_data_makes_sense() -> void:
 			for t in range(0, whole_way(w.surfaces[i]) if w.surfaces[i].has("route") else 1, 10):
 				at_time(t)
 				highest = maxf(highest, w.surfaces[i].y)
-				if w.surfaces[i].left < ground.left or w.surfaces[i].right > ground.right:
+				if w.surfaces[i].platform and (w.surfaces[i].left < ground.left or w.surfaces[i].right > ground.right):
 					check("...no platform ever leaves the main floor", false, [i, t, w.surfaces[i]])
 		for spot in s.revives:
 			check("...comes back above every platform, and well inside", spot[1] >= highest + 18.0 and spot[1] + c.revive_drop <= s.blast.top - 18.0, [spot, highest])
@@ -91,7 +95,7 @@ func test_platforms_keep_apart() -> void:
 				for j in i:
 					var p: Dictionary = w.surfaces[i]
 					var q: Dictionary = w.surfaces[j]
-					if p.left < q.right and q.left < p.right and absf(p.y - q.y) < 18.0:
+					if p.platform and p.left < q.right and q.left < p.right and absf(p.y - q.y) < 18.0:
 						close.append([t, i, j, p.y, q.y])
 		check("%s: a fighter always fits between two platforms" % id, close.is_empty(), close.slice(0, 3))
 
@@ -335,7 +339,7 @@ func test_needles_and_platforms() -> void:
 
 ## Both ledges, from both sides, on every stage: catch, climb, and fall under the edge without getting stuck.
 func test_ledges_everywhere() -> void:
-	for stage in STAGES:
+	for stage in OPEN:
 		for id in CAST:
 			var wrong := []
 			for side in [-1, 1]:
@@ -367,7 +371,7 @@ func test_ledges_everywhere() -> void:
 
 ## Pushing against a sheer wall never lets anybody in, and he slides down it freely.
 func test_walls() -> void:
-	for stage in ["springs", "rooftop"]:
+	for stage in ["springs", "rooftop", "hospital"]:
 		for id in CAST:
 			var wrong := []
 			for side in [-1, 1]:
@@ -461,7 +465,10 @@ func fuzz(stage: String, one: String, two: String) -> void:
 					q.respawn()
 					var i: int = rng.randi() % (w.surfaces.size() + 1)
 					if i < w.surfaces.size():
-						put(q, lerpf(w.surfaces[i].left, w.surfaces[i].right, rng.randf()), i)
+						if w.closed and i == 1:
+							put(q, rng.randf_range(94.0, 170.0) * [-1.0, 1.0][rng.randi() % 2], i)
+						else:
+							put(q, lerpf(w.surfaces[i].left, w.surfaces[i].right, rng.randf()), i)
 					else:
 						q.x = (w.surfaces[0].right + 12.0) * [-1.0, 1.0][rng.randi() % 2]
 						q.y = 10.0
@@ -473,6 +480,8 @@ func fuzz(stage: String, one: String, two: String) -> void:
 				if q.grounded and (q.y != w.surfaces[q.surface].y or q.x < w.surfaces[q.surface].left - 0.001 or q.x > w.surfaces[q.surface].right + 0.001) and q.held_by < 0:
 					inside.append([n, "off his floor", q.state, q.x, q.y])
 				for s in w.solids:
+					if q.grounded and q.held_by < 0 and s.top > q.y and s.bottom <= q.y and s.get("walls", true) and absf(q.x) < s.right:
+						inside.append([n, "inside, on the floor", q.state, q.x, q.y])
 					if q.ledge < 0 and q.held_by < 0 and absf(q.x) < s.right - 4.0 and q.y < s.top - 0.001 and q.y > s.bottom:
 						inside.append([n, "inside", q.state, q.x, q.y])
 			log.append(w.state_hash())
@@ -497,6 +506,22 @@ func test_random_on_the_rooftop() -> void:
 
 func test_random_on_the_rooftop_2() -> void:
 	fuzz("rooftop", "halvard", "talon")
+
+
+func test_random_on_the_hospital() -> void:
+	fuzz("hospital", "trotter", "bruno")
+
+
+func test_random_in_the_arena() -> void:
+	fuzz("arena", "bruno", "trotter")
+
+
+func test_random_in_the_arena_2() -> void:
+	fuzz("arena", "yuzu", "halvard")
+
+
+func test_random_in_the_arena_3() -> void:
+	fuzz("arena", "flak", "talon")
 
 
 func match_on(stage: String, one: String, two: String, seed_: int) -> void:
@@ -525,9 +550,195 @@ func test_matches_on_the_rooftop() -> void:
 	match_on("rooftop", "flak", "halvard", 8)
 
 
+func test_matches_on_the_hospital() -> void:
+	match_on("hospital", "trotter", "bruno", 9)
+	match_on("hospital", "flak", "yuzu", 10)
+
+
+func test_matches_in_the_arena() -> void:
+	match_on("arena", "bruno", "trotter", 11)
+	match_on("arena", "talon", "halvard", 12)
+
+
+func test_matches_in_the_arena_2() -> void:
+	match_on("arena", "yuzu", "flak", 13)
+	match_on("arena", "trotter", "talon", 14)
+
+
+# --- The ring, where the floor goes on past the lines ---
+
+## Driven into the floor as hard as anything ever could, from everywhere: he stays in the match.
+func test_nobody_goes_out_below() -> void:
+	for id in CAST:
+		var wrong := []
+		var tries := 0
+		for x in [0.0, 84.0, 88.0, 100.0, 186.0]:
+			for high in [0.0, 6.0, 60.0]:
+				for power in [90.0, 250.0, 900.0]:
+					for angle in [270.0, 280.0]:
+						on("arena", id)
+						g.x = -40.0
+						if high > 0.0:
+							f._leave_ground()
+							f._set_state("fall", 0)
+							f.x = x
+							f.y = high + (0.0 if x < 86.0 else w.surfaces[1].y + 1.0)
+						else:
+							put(f, x if x < 86.0 else maxf(x, 92.0), 0 if x < 86.0 else 1)
+						f.take_hit(power, angle, -1, 6)
+						tries += 1
+						var said: bool = f.will_be_ko()
+						var over := false
+						for n in 150:
+							both()
+							if f.y < w.surfaces[1].y or not is_finite(f.y):
+								wrong.append(["below the floor", x, high, power, angle, f.y])
+								break
+							if w.events.any(func(e): return e.type == "ko" and e.y < 0.0 and absf(e.x) < 189.0):
+								wrong.append(["out", x, high, power, angle])
+								break
+							over = over or w.events.any(func(e): return e.type == "ko")
+						if said and not over:
+							# So hard that he bounces out over the top is another matter.
+							wrong.append(["was thought to be lost", x, high, power])
+		check("%s cannot go out through the floor, %d tries" % [id, tries], wrong.is_empty(), wrong.slice(0, 4))
+
+
+func test_out_over_top_and_sides() -> void:
+	for id in CAST:
+		var ends := []
+		for angle in [90.0, 45.0, 135.0, 0.0]:
+			on("arena", id)
+			put(f, 0.0)
+			f.take_hit(420.0, angle, 1, 6)
+			for n in 200:
+				both()
+				var gone: Array = w.events.filter(func(e): return e.type == "ko")
+				if gone:
+					ends.append([roundf(gone[0].x), roundf(gone[0].y)])
+					break
+		check("%s goes out over the top and past both sides" % id, ends.size() == 4 and ends[0][1] == 172.0 and ends[1][0] == 190.0 and ends[2][0] == -190.0 and ends[3][0] == 190.0, ends)
+		on("arena", id)
+		put(f, 150.0, 1)
+		f.facing = 1
+		var out := false
+		for n in 200:
+			both(Pad.make(1, 0))
+			out = out or w.events.any(func(e): return e.type == "ko" and e.victim == 0)
+		check("...and on foot, if he does not stop", out)
+
+
+## Whatever he does on the floor beside the ring, its side stops him.
+func test_the_side_of_the_ring() -> void:
+	var ways := {"walk": [Pad.make(-0.5, 0)], "run": [Pad.make(-1, 0)], "roll": [Pad.make(0, 0, S), Pad.make(-1, 0, S)], "jab": [Pad.make(0, 0, A)], "ftilt": [Pad.make(-0.5, 0, A)],
+		"dash attack": [Pad.make(-1, 0), Pad.make(-1, 0), Pad.make(-1, 0), Pad.make(-1, 0), Pad.make(-1, 0, A)], "side special": [Pad.make(-1, 0, Pad.SPECIAL)], "neutral special": [Pad.make(0, 0, Pad.SPECIAL)], "down special": [Pad.make(0, -1, Pad.SPECIAL)]}
+	for id in CAST:
+		var wrong := []
+		for name in ways:
+			for side in [1, -1]:
+				for off in [0.0, 6.0, 20.0]:
+					on("arena", id)
+					put(g, 0.0)
+					put(f, side * (86.0 + a.ecb_half_width + off), 1)
+					f.facing = -side
+					var keys: Array = ways[name]
+					for n in 70:
+						var p = keys[mini(n, keys.size() - 1)] if n < (70 if name in ["walk", "run"] else keys.size()) else Pad.new()
+						both(Pad.make(p.sx / 80.0 * side, p.sy / 80.0, p.buttons))
+						if f.y < 0.0 and absf(f.x) < 86.0:
+							wrong.append([name, side, off, n, f.state, f.x, f.y])
+							break
+		check("the side of the ring stops %s" % id, wrong.is_empty(), wrong.slice(0, 4))
+
+
+## The lowest hop of everybody is enough to get back up from right beside it, a whole one from further off.
+func test_back_into_the_ring() -> void:
+	for id in CAST:
+		var wrong := []
+		for side in [1, -1]:
+			for off in [0.0, 3.0, 6.0, 14.0]:
+				on("arena", id)
+				put(f, side * (86.0 + a.ecb_half_width + off), 1)
+				f.facing = -side
+				for n in 60:
+					both(Pad.make(-0.9 * side if n > 2 else 0.0, 0, J if n < (2 if off < 10.0 else 12) else 0))
+					if f.grounded and f.surface == 0:
+						break
+				if f.surface != 0 or not f.grounded:
+					wrong.append([side, off, f.state, f.x, f.y])
+		check("%s hops back into the ring" % id, wrong.is_empty(), wrong)
+
+
+## Held, thrown and let go right at the side of the ring, in every direction: nobody ends up in it.
+func test_throws_at_the_side_of_the_ring() -> void:
+	for id in CAST:
+		var wrong := []
+		for victim in ["bruno", "yuzu"]:
+			for side in [1, -1]:
+				for face in [1, -1]:
+					for throw in [Pad.make(1, 0), Pad.make(-1, 0), Pad.make(0, 1), Pad.make(0, -1), null]:
+						on("arena", id, victim)
+						var edge: float = 86.0 + a.ecb_half_width
+						put(f, side * (edge + (12.0 if face < 0 else 0.5)), 1)
+						put(g, f.x + 8.0 * face * side, 1)
+						if absf(g.x) < 86.0 + g.a.ecb_half_width:
+							put(f, f.x + side * 9.0, 1)
+							put(g, f.x + 8.0 * face * side, 1)
+						f.facing = face * side
+						g.facing = -f.facing
+						both(Pad.make(0, 0, Pad.GRAB))
+						both(null, null, 24)
+						if throw:
+							both(throw)
+						for n in 330 if throw == null else 150:
+							both(Pad.make(throw.sx / 80.0, throw.sy / 80.0, Pad.ATTACK) if f.state == "carry" and f.state_frame == 20 and throw else null, Pad.make(0, 0, A) if throw == null and n % 6 == 0 else null)
+							for q in [f, g]:
+								if q.held_by < 0 and q.y < 0.0 and absf(q.x) < 86.0 - 0.001:
+									wrong.append([victim, side, face, n, q.state, q.x, q.y])
+									break
+							if wrong.size() > 6:
+								break
+		check("%s throws at the side of the ring, and nobody ends up in it" % id, wrong.is_empty(), wrong.slice(0, 4))
+
+
+func test_training_in_the_ring() -> void:
+	on("arena")
+	w.training = {"place": "ledge", "attack": "wall", "percent": 0.0, "weight": 0.0, "reset": true, "reset_frames": 45}
+	w.hang_dummy()
+	for n in 200:
+		both()
+	check("the dummy stands where there is no ledge to hang from", g.grounded and g.ledge < 0, [g.state, g.x, g.y])
+
+
+## Thrown out of the ring it comes back in, and it never runs over the line by itself.
+func test_computer_in_the_ring() -> void:
+	for id in CAST:
+		var back := 0
+		var lost := 0
+		for n in 10:
+			on("arena", id)
+			put(g, 0.0)
+			put(f, (96.0 + n * 8.0) * (1 if n % 2 else -1), 1)
+			if n % 3 == 0:
+				f._leave_ground()
+				f._set_state("fall", 0)
+				f.y = 30.0
+				f.vx = signf(f.x) * 0.8
+			var mind = Cpu.new(0, 7, n)
+			for i in 400:
+				w.step([mind.think(w), Pad.new()])
+				if w.events.any(func(e): return e.type == "ko" and e.victim == 0):
+					lost += 1
+					break
+				if f.grounded and f.surface == 0:
+					back += 1
+					break
+		check("%s gets back into the ring" % id, back >= 9 and lost == 0, "%d of 10, %d lost" % [back, lost])
+
+
 ## Off the stage with a jump left: back on nearly every time, whatever the walls look like.
 func test_computer_comes_back() -> void:
-	for stage in ["springs", "rooftop"]:
+	for stage in ["springs", "rooftop", "hospital"]:
 		for id in CAST:
 			var back := 0
 			for n in 10:

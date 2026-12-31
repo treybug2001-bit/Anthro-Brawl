@@ -19,6 +19,9 @@ var solids: Array = []
 ## Grabbable corners: {x, y, side, occupant}. side is -1 for a left corner.
 var ledges: Array = []
 var blast: Dictionary
+## Does the floor go on past both side lines? Then nobody can fall out below, and the line down there only tells the
+## camera how far it may look.
+var closed := false
 
 ## What happened this frame, for effects: {type, x, y, ...}. Never read back.
 var events: Array = []
@@ -65,6 +68,7 @@ func _init(game_data) -> void:
 				lift = maxf(lift, 1.5 * (p.route[(i + 1) % p.route.size()][1] - p.route[i][1]) / p.leg_frames)
 			_place(s, 0)
 		surfaces.append(s)
+	closed = surfaces.any(func(s): return not s.platform and s.left <= blast.left and s.right >= blast.right)
 
 
 # --- Moving platforms ---
@@ -182,7 +186,7 @@ func is_out(x: float, y: float) -> bool:
 
 ## Distance to the nearest blast line, below zero past it.
 func room_at(x: float, y: float) -> float:
-	return minf(minf(x - blast.left, blast.right - x), minf(y - blast.bottom, blast.top - y))
+	return minf(minf(x - blast.left, blast.right - x), minf(INF if closed else y - blast.bottom, blast.top - y))
 
 
 ## Where the path from inside to outside crosses the blast line.
@@ -825,17 +829,17 @@ func _run_training() -> void:
 		dummy.percent = training.percent
 	if training.reset and fighters[0].frames_free >= training.reset_frames:
 		fighters[0].percent = training.get("player_percent", 0.0)
-	if training.get("place", "stage") == "ledge" and dummy.ledge < 0 and dummy.free \
+	if training.get("place", "stage") == "ledge" and not ledges.is_empty() and dummy.ledge < 0 and dummy.free \
 			and (dummy.frames_free >= DUMMY_REST or dummy.y < ledges[1].y - DUMMY_LOST):
 		hang_dummy()
 	var player = fighters[0]
-	if training.get("attack", "none") == "wall" and player.state in ["wait", "ledge_hang"] and player.state_frame >= DUMMY_REST:
+	if training.get("attack", "none") == "wall" and not ledges.is_empty() and player.state in ["wait", "ledge_hang"] and player.state_frame >= DUMMY_REST:
 		_throw_at_wall(player)
 
 
-## Puts the dummy on the right ledge, unless someone else hangs there.
+## Puts the dummy on the right ledge, unless someone else hangs there or there is none.
 func hang_dummy() -> void:
-	if ledges[1].occupant < 0:
+	if not ledges.is_empty() and ledges[1].occupant < 0:
 		fighters[1].put_on_ledge(1)
 
 

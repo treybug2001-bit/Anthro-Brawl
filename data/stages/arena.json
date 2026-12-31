@@ -1,0 +1,41 @@
+{
+	"name": "Bruno's Ring",
+	"about": "Solid floor from side to side. The only way out is over the top or past the sides",
+	"music": "arena",
+	"solids": [
+		{"left": -86, "right": 86, "top": 0, "bottom": -8, "ledges": false},
+		{"left": -400, "right": 400, "top": -8, "bottom": -240, "ledges": false, "walls": false}
+	],
+	"platforms": [],
+	"blast": {"left": -190, "right": 190, "top": 172, "bottom": -45},
+	"spawns": [[0, 70, 1], [30, 70, -1]],
+	"starts": [[-42, 0, 1], [42, 0, -1]],
+	"revives": [[-30, 78], [30, 78]],
+	"crowd": {
+		"3": {"starts": [[-60, 0, 1], [0, 0, 1], [60, 0, -1]], "revives": [[-46, 78], [0, 78], [46, 78]]},
+		"4": {"starts": [[-66, 0, 1], [-22, 0, 1], [22, 0, -1], [66, 0, -1]], "revives": [[-63, 78], [-21, 78], [21, 78], [63, 78]]}
+	},
+	"look": {
+		"sky": {
+			"zenith": [0.030, 0.022, 0.034], "middle": [0.060, 0.040, 0.055], "horizon": [0.10, 0.065, 0.080], "below": [0.05, 0.035, 0.045],
+			"sun_dir": [0.0, 1.0, 0.0], "sun_color": [0.0, 0.0, 0.0], "sun_glow": [0.0, 0.0, 0.0], "glow_light": 0.0, "cover_most": 0.0
+		},
+		"key": {"angle": [-64, 18], "color": [1.0, 0.94, 0.84], "energy": 2.7},
+		"rim": {"angle": [-16, 200], "color": [0.55, 0.86, 0.94], "energy": 1.3},
+		"ambient": 7.0, "exposure": 1.10, "saturation": 1.18, "contrast": 1.06, "glow": 0.55,
+		"haze": {"color": [0.085, 0.045, 0.062], "begin": 12.0, "end": 60.0, "most": 0.72},
+		"clouds": [],
+		"ropes": {
+			"sides": [-84.5, 84.5], "front": 0.93, "back": -5.75, "high": [5.6, 9.9, 14.2], "thick": 0.050,
+			"colors": [[0.075, 0.54, 0.58], [0.93, 0.89, 0.80], [0.94, 0.70, 0.18]]
+		},
+		"audience": {
+			"kinds": 8,
+			"blocks": [
+				{"rows": 12, "behind": 9.3, "deeper": 1.05, "high": -0.55, "higher": 0.43, "wide": 24.0, "wider": 0.75, "gap": 3.1, "gap_far": 6.4},
+				{"rows": 3, "behind": 23.3, "deeper": 1.15, "high": 7.2, "higher": 0.55, "wide": 34.0, "wider": 0.8, "gap": 0.0, "gap_far": 0.0}
+			],
+			"shirts": [[0.72, 0.16, 0.18], [0.07, 0.48, 0.53], [0.90, 0.66, 0.16], [0.86, 0.83, 0.76], [0.20, 0.24, 0.46], [0.42, 0.24, 0.52], [0.16, 0.17, 0.20], [0.78, 0.42, 0.18]]
+		}
+	}
+}

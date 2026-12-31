@@ -58,7 +58,16 @@ var _ready_at := 0
 var _guard_until := 0
 ## Choices made once for each thing that happens, so that it does not get a new chance every frame.
 var _judged := {}
+## Nobody should be further out than this. Where the floor goes on past the side lines, it is a little way in from them.
 var _edge := 70.0
+## Half as wide as the main floor. This is where it waits and backs off to.
+var _home := 70.0
+## It keeps this far from a side line that it can walk over.
+const LINE_ROOM := 18.0
+## When anybody last touched anybody, and what it tried last. After this long without a touch it stops trying the same thing.
+var _touched := 0
+var _tried := ""
+const PATIENCE := 200
 
 
 func _init(index: int, how_good: int, rng_seed: int) -> void:
@@ -171,6 +180,10 @@ func think(w) -> Variant:
 	var f = w.fighters[me]
 	if w.versus and w.versus.is_beaten(me):
 		return Pad.new()
+	_home = w.surfaces[0].right
+	_edge = w.blast.right - LINE_ROOM if w.closed else _home
+	if w.events.any(func(e): return e.type in ["hit", "shield", "grab", "ko"]):
+		_touched = w.frame
 	_mates = range(w.fighters.size()).filter(func(i): return w.versus != null and w.versus.are_mates(me, i))
 	for other in w.fighters:
 		if other != f:
@@ -230,7 +243,7 @@ func _temptation(w, f, q) -> float:
 	if f.hit_by == q.index and f.hit_age < 180:
 		out += 25.0
 	out += minf(seen.percent, 150.0) * 0.12
-	if seen.safe or seen.ledge or absf(seen.at.x) > w.surfaces[0].right:
+	if seen.safe or seen.ledge or absf(seen.at.x) > _edge:
 		out -= 45.0
 	if seen.state in ["gone", "revive"]:
 		out -= 400.0
@@ -252,7 +265,6 @@ func _judge(what: String, chance: float) -> bool:
 
 
 func _choose(w, f, q, seen: Dictionary):
-	_edge = w.surfaces[0].right
 	if f.state == "gone" or (w.versus and w.versus.phase != "play"):
 		_script.clear()
 		return Pad.new()
@@ -270,7 +282,7 @@ func _choose(w, f, q, seen: Dictionary):
 		return _carrying(f, w.fighters[f.holding] if f.holding >= 0 else q)
 	if f.state in ["hold", "catch", "pummel"]:
 		return _holding(f, w.fighters[f.holding] if f.holding >= 0 else q)
-	if not f.grounded and (absf(f.x) > _edge + 0.5 or f.y < -1.0):
+	if not f.grounded and (absf(f.x) > _edge + 0.5 or f.y < -1.0 and not w.closed):
 		return _recover(w, f)
 	return _play(w, f, q, seen)
 
@@ -355,6 +367,10 @@ func _recover(w, f):
 		home = side
 	if f.state == "helpless" or not f.state in CAN_ACT_IN_AIR:
 		return Pad.make(home, 0)
+	if w.closed:
+		# There is a floor down there. All that matters is not to drift over the line.
+		var going: bool = (f.vx + f.kx) * side > 1.0 and f.jumps_used < int(f.a.max_jumps)
+		return Pad.make(home, 0, Pad.JUMP_X if going and _last.buttons & Pad.JUMP_X == 0 else 0)
 	var rise: float = learn(w.data, f.character).rise
 	var trip: float = maxf(out, 0.0) / f.a.air_speed
 	var low: float = f.y + f.vy - f.a.fall_speed * 0.7 * maxf(trip - 6.0, 0.0)
@@ -496,10 +512,15 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 		var m: Dictionary = attacks[name]
 		if m.first > 30 and not helpless:
 			continue
+		if name == _tried and w.frame - _touched > PATIENCE:
+			continue
 		# Where he will be by then, if he goes on as he was seen.
 		var lead: float = m.first + _delay * 0.5
 		var to: Vector2 = seen.at + seen.speed * lead * Vector2(0.8, 0.5) - Vector2(f.x, f.y)
-		to.y = maxf(to.y, -f.y if f.y > 0.0 and absf(seen.at.x) < _edge else to.y)
+		if w.closed:
+			to.y = maxf(to.y, w.floor_under(seen.at.x, seen.at.y) - f.y)
+		else:
+			to.y = maxf(to.y, -f.y if f.y > 0.0 and absf(seen.at.x) < _edge else to.y)
 		if not f.grounded:
 			to -= Vector2(f.vx, maxf(f.vy - f.a.gravity * m.first * 0.5, -f.a.fall_speed)) * m.first
 		for side in ([1, -1] if f.grounded and not f.state in ["dash", "run"] else [f.facing]):
@@ -520,6 +541,7 @@ func _pick_attack(w, f, seen: Dictionary) -> Variant:
 				best_side = side
 	if best == "":
 		return null
+	_tried = best
 	_ready_at = w.frame + roundi(lerpf(70.0, 6.0, _skill)) + _rng.randi() % roundi(lerpf(60.0, 14.0, _skill))
 	if _rng.randf() < lerpf(0.45, 0.04, _skill):
 		# Did not see the chance.
@@ -599,10 +621,10 @@ func _move(w, f, seen: Dictionary):
 	var away: bool = seen.ledge or absf(seen.at.x) > _edge or seen.safe
 	if away:
 		# Waits for him a little way in from the edge, or keeps out of reach while he cannot be hit.
-		var spot: float = _way(seen.at.x) * (_edge - 22.0)
+		var spot: float = _way(seen.at.x) * (_home - 22.0)
 		if seen.safe and not seen.ledge:
 			spot = f.x - toward * 25.0 if absf(off.x) < 34.0 else f.x
-		return _go_to(f, clampf(spot, -_edge + 14.0, _edge - 14.0))
+		return _go_to(f, clampf(spot, -_home + 14.0, _home - 14.0))
 	if off.y > 14.0 and absf(off.x) < 30.0 and seen.state in ["launched", "hurt_air", "tumble"] and seen.speed.y < 1.5:
 		return _jump(toward, off.y > 30.0)
 	if off.y > 15.0 and absf(off.x) < 34.0 and seen.grounded or off.y > 24.0 and absf(off.x) < 20.0:
@@ -615,7 +637,7 @@ func _move(w, f, seen: Dictionary):
 		"wait":
 			return Pad.make(0.42 * toward if f.facing != toward else 0.0, 0)
 		"back":
-			return _go_to(f, clampf(f.x - toward * 30.0, -_edge + 16.0, _edge - 16.0))
+			return _go_to(f, clampf(f.x - toward * 30.0, -_home + 16.0, _home - 16.0))
 		"shoot":
 			_plan_left = 0
 			if f.facing != toward:
@@ -656,6 +678,8 @@ func _go_to(f, x: float):
 	if absf(gap) < 4.0:
 		return Pad.new()
 	var way := _way(gap)
+	if f.state in CAN_ACT and _wall_ahead(f, way, absf(gap)):
+		return _jump(way, f._rise_from(f.a.short_hop_speed) < 16.0)
 	if f.state in ["squat", "crouch", "shield_on", "shield", "shield_off", "skid"]:
 		return Pad.new()
 	if absf(gap) < 11.0 and not f.state in ["dash", "run"]:
@@ -663,6 +687,16 @@ func _go_to(f, x: float):
 	if f.state in ["wait", "walk", "turn", "squat_rise"] and _last.sx != 0:
 		return Pad.new()
 	return Pad.make(way, 0)
+
+
+## Is there something to climb between him and where he wants to go, and is he close to it?
+func _wall_ahead(f, way: float, far: float) -> bool:
+	for s in f.world.solids:
+		if s.top > f.y + 1.0 and f._width_against(s, f.y) > 0.0:
+			var off: float = ((s.left if way > 0.0 else s.right) - f.x) * way
+			if off > 0.0 and off < minf(far, 9.0 + 6.0 * absf(f.vx)):
+				return true
+	return false
 
 
 ## Jump is held for the whole of the jumpsquat for a full hop, and let go at once for a short one.

@@ -3,6 +3,8 @@ extends Node3D
 ## the stage data, and platforms that move are put where the simulation has them.
 ## What a stage does not say in its "look" is as it is on the airstrip.
 
+const Audience := preload("res://view/audience.gd")
+const Ropes := preload("res://view/ropes.gd")
 const SkyShader := preload("res://view/sky.gdshader")
 const CloudShader := preload("res://view/cloud_sea.gdshader")
 const SteamShader := preload("res://view/steam.gdshader")
@@ -11,6 +13,10 @@ const SHADERS := {
 	"Water": preload("res://view/water.gdshader"),
 	"Fall": preload("res://view/waterfall.gdshader"),
 	"City": preload("res://view/city.gdshader"),
+	"Pulse": preload("res://view/pulse.gdshader"),
+	"Ray": preload("res://view/ray.gdshader"),
+	"Screen": preload("res://view/big_screen.gdshader"),
+	"Placard": preload("res://view/audience.gdshader"),
 }
 ## How far the cloud banks go on downward, so the camera never sees under them.
 const CLOUD_DEPTH := 4.0
@@ -32,6 +38,8 @@ const LOOK := {
 	"beacons": [],
 	# How bright the windows of the city are.
 	"windows": 1.0,
+	# Ropes that give way (view/ropes.gd), and rows of people (view/audience.gd).
+	"ropes": {}, "audience": {},
 }
 
 var main
@@ -120,8 +128,10 @@ func _build(stage: Dictionary) -> Dictionary:
 	var root := Node3D.new()
 	var model: Node3D = _model_of(stage.id).instantiate()
 	root.add_child(model)
+	# What has to know how loud the people are.
+	var moved := []
 	for mesh in model.find_children("*", "MeshInstance3D"):
-		if mesh.name.begins_with("StageFar") or mesh.name.begins_with("StageCity"):
+		if ["StageFar", "StageCity", "StageRay"].any(func(far): return mesh.name.begins_with(far)):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in mesh.mesh.get_surface_count():
 			var kind: String = mesh.mesh.surface_get_material(i).resource_name
@@ -131,6 +141,9 @@ func _build(stage: Dictionary) -> Dictionary:
 				mat.set_shader_parameter("noise_tex", _noise)
 				if kind == "City":
 					mat.set_shader_parameter("light", look.windows)
+				elif kind in ["Ray", "Screen", "Placard"]:
+					mat.set_shader_parameter("held", 1.0)
+					moved.append(mat)
 				mesh.set_surface_override_material(i, mat)
 	var env := _add_sky(root, look)
 	var key := _add_light(root, look.key)
@@ -148,12 +161,35 @@ func _build(stage: Dictionary) -> Dictionary:
 	var beacons := []
 	for b in look.beacons:
 		beacons.append(_add_beacon(root, b))
+	var lively := []
+	if not look.ropes.is_empty():
+		lively.append(Ropes.new())
+		lively[-1].set_up(look.ropes)
+	if not look.audience.is_empty():
+		lively.append(Audience.new())
+		lively[-1].set_up(model, look.audience, moved)
+	for node in lively:
+		node.main = main
+		root.add_child(node)
 	var movers := {}
 	for i in stage.solids.size() + stage.platforms.size():
 		var node := model.find_child("Platform%d" % i, true, false)
 		if node:
 			movers[i] = node
-	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "movers": movers}
+	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "movers": movers, "lively": lively}
+
+
+## One simulation frame has passed.
+func tick() -> void:
+	for node in _built[_shown].lively:
+		node.tick()
+
+
+## The match has jumped to another moment.
+func forget() -> void:
+	for node in _built[_shown].lively:
+		if node is Ropes:
+			node.clear()
 
 
 static func _color(c: Array) -> Color:

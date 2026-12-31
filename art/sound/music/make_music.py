@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python art/sound/music/make_music.py -- airstrip [another folder]
 
-Without a name it makes all five, one after the other. Blender is only here for its numpy and its Ogg encoder.
+Without a name it makes all seven, one after the other. Blender is only here for its numpy and its Ogg encoder.
 """
 import json
 import os

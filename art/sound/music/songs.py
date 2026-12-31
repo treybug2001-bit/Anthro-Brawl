@@ -1,4 +1,4 @@
-"""The five pieces. How to read them is explained at the top of score.py.
+"""The seven pieces. How to read them is explained at the top of score.py.
 
 One idea runs through all of them: up a fourth to the root, one step, and the third (a d e f in D minor).
 """
@@ -507,4 +507,193 @@ def rooftop():
     return s
 
 
-ALL = {"menu": menu, "select": select, "airstrip": airstrip, "springs": springs, "rooftop": rooftop}
+def hospital():
+    """176 beats, D minor. A pulse, a siren, and once, for a moment, no pulse at all."""
+    s = Song("Code Red", 176, "d", hall=(1.7, 0.5), wet=0.9, levels={"organ": -24.0, "strings": -23.0, "strings_top": -21.0, "piano": -20.0})
+    p = s.part("pulse", "Dm*4", "harmonic")
+    p.notes("piano", "a6.:4 r a6. r", 0.9)
+    p.comp("rhythm", "r:16 | r:16 | m:2 m m m m m m m | m:2 m m m C C C C", 38)
+    p.comp("bass", "R:2 r:6 R:2 r:6 | R:2 r:6 R:2 r:6 | R:2 R R R R R R R | R:2 R R R R R R R", 26)
+    p.beat(False, k="x-x-----x-x-----|x-x-----x-x-----|x-x-----x-x-----|x---x---x-x-x-x-", s="----------------|----------------|--------x-x-x-x-|x-x-x-x-xxxxxxxx", c="----------------|----------------|----------------|--------x-------")
+
+    s.from_here()
+    riff = ("D2:2 d2.:1 d2. f2:2 d2.:1 d2. a2:2 g#2 d2.:1 d2. f2:2 | D2:2 d2.:1 d2. g#2:2 d2.:1 d2. a2:2 f2 e2 c#2 | "
+            "Bb2:4 bb2.:1 bb2. bb2.:2 Bb2:4 d3:2 f3 | A2:4 a2.:1 a2. a2.:2 c#3 e3 g3 a3")
+    under = ("d1:2 d1:1 d1 f1:2 d1:1 d1 a1:2 g#1 d1:1 d1 f1:2 | d1:2 d1:1 d1 g#1:2 d1:1 d1 a1:2 f1 e1 c#2 | "
+             "bb1:4 bb1:1 bb1 bb1:2 bb1:4 d2:2 f2 | a1:4 a1:1 a1 a1:2 c#2 e2 g2 a2")
+    feet = "x-xxx-xxx-xxx-xx"
+
+    def main_riff(top):
+        p = s.part("riff", "Dm*2 Bb A Dm*2 Bb A", "harmonic")
+        p.notes("rhythm", riff)
+        p.notes("bass", under)
+        if top:
+            p.notes("strings_top", "d5':2 d5' f5' d5' a5' g#5' d5' f5' | d5':2 d5' g#5' d5' a5' f5' e5' c#5' | bb5:4 f5 d5 f5 | a5:4 e5 c#5:2 e5 g5 a5", 0.9)
+        p.beat(k=feet, s="----X-------X---", h="x-x-x-x-x-x-x-x-")
+        p.fill(4, 8, k="xxxxxxxx", s="x-xx-x--", t="------34")
+        p.fill(8, 8, k="xxxxxxxx", s="--------", t="11223344")
+
+    tune = ("a5:3 d6 f6~:6 e6:2 d6 | e6:3 c6 g5~:6 a5:2 bb5 | d6:3 bb5 f5~:6 g5:2 a5 | a5:6 f5:2 c6~:8 | "
+            "bb5:3 d6 g6~:6 f6:2 e6 | f6:3 d6 a5~:6 g5:2 f5 | g5:3 bb5 e6:4 d6:2 bb5 g5 | a5~:8 c#6:4 e6")
+    tune2 = ("a5:3 d6 f6~:6 e6:2 d6 | e6:3 c6 g5~:6 a5:2 bb5 | d6:3 bb5 f5~:6 g5:2 a5 | c6:6 a5:2 f6~:8 | "
+             "g6:3 f6 d6:2 bb5:4 d6 | e6:3 c#6 a5:2 g5:4 e5 | f5:2 e5 d5~:12 | r:8 a4:2 d5 f5 a5")
+
+    def theme(second_feet):
+        p = s.part("theme", "Dm C Bb F Gm Dm Edim A")
+        p.twin("lead", "lead2", tune, 1.0)
+        p.comp("rhythm", "C:2 m:1 m m:2 m:1 m C:2 m:1 m C:2 m:1 m", 38)
+        p.comp("bass", "R:2 R:1 R o:2 R:1 R 5:2 R:1 R 3:2 a", 26)
+        p.pad("organ", "C:16", 57, 76, 4)
+        p.beat(k=feet, s="----X-------X---", h="x-x-x-x-x-x-x-x-")
+        p.fill(8, 8, k="xxxxxxxx", s="x-xx-xxx")
+        p = s.part("theme goes on", "Dm C Bb F Gm A Dm*2")
+        p.twin("lead", "lead2", tune2, 1.0)
+        p.comp("rhythm", "C:2 m:1 m m:2 m:1 m C:2 m:1 m C:2 m:1 m", 38)
+        p.comp("bass", "R:2 R:1 R o:2 R:1 R 5:2 R:1 R 3:2 a", 26)
+        p.pad("organ", "C:16", 57, 76, 4)
+        p.pad("strings", "C:16", 55, 74, 3)
+        p.beat(k=second_feet, s="----X-------X---", r="x-x-x-x-x-x-x-x-", b="x---x---x---x---")
+        p.fill(8, 8, k="xxxxxxxx", s="X-X-X-XX")
+
+    main_riff(False)
+    theme(feet)
+
+    p = s.part("siren", "Dm*2 Bb*2 Gm*2 A*2")
+    p.notes("strings_top", "d6:4 a5 d6 a5 | d6:4 a5 d6 a5 | d6:4 bb5 d6 bb5 | d6:4 bb5 d6 bb5 | d6:4 g5 d6 g5 | d6:4 g5 d6 g5 | e6:4 a5 e6 a5 | e6:4 a5 e6 a5", 1.0)
+    p.notes("wah", "f5^~:12 e5:2 d5 | a5~:16 | bb5~:12 a5:2 g5 | f5~:16 | g5~:8 bb5:4 d6 | d6:6 c6:2 bb5:4 g5 | a5~:12 g5:2 e5 | c#6~:8 e6:4 g6", 0.95)
+    p.comp("rhythm", "C:6 m:2 C:4 r:2 m:1 m | C:6 m:2 C:2 C C:4", 38)
+    p.comp("bass", "R:6 R:2 5:4 r:2 R:1 R | R:6 R:2 5:2 5 o:2 a", 26)
+    p.beat(k="X-----x-x-----xx|X-----x-x-x-----", s="--------X-------", n="x---x---x---x---")
+    p.fill(8, 0, k="x---x---x-x-x-x-", s="x---x---x-x-xxxx")
+
+    main_riff(True)
+
+    p = s.part("bridge", "Bb C Dm*2 Bb C A*2")
+    p.notes("lead", "d5:4 f5 bb5~:8 | c6:4 g5 e5~:8 | f5:4 a5 d6:6 e6:2 | f6~:8 e6:2 d6 a5:4", 1.0, bars=(1, 4))
+    p.twin("lead", "lead2", "f6:4 d6 bb5~:8 | g6:4 e6 c6~:8 | c#6:4 e6 a5:6 b5:2 | c#6:4 e6 g6 e6", 1.0, bars=(5, 8))
+    p.comp("rhythm", "C:3 C M:2 C:3 C M:2", 38)
+    p.comp("bass", "R:3 R o:2 R:3 R 5:2", 26)
+    p.pad("strings", "C:16", 55, 74, 3)
+    p.arp("piano", "2:2 4 5 6 5 4 3 4", 50, 0.6, 4)
+    p.beat(k="X-----x-x-x-----", s="----X-------X---", b="x---x---x---x---", H="x---x---x---x---")
+    p.fill(8, 0, k="x---x---xxxxxxxx", s="x---x---x-xxx-xx", t="------------1-2-")
+
+    p = s.part("operation", "Dm*2 Gm*2 C*2 F A", "harmonic")
+    p.notes("lead", "d5:1 f5 a5 d6 a5 f5 d5 f5 a5 d6 f6 d6 a5:4 | d6:4/3 f6_ d6 a5 d6_ a5 f5 a5_ f5 d5 f5_ d5 | "
+                    "g5:1 bb5 d6 g6 d6 bb5 g5 bb5 d6 g6 d6 bb5 d6:4 | bb5:4/3 d6_ bb5 g6 d6_ bb5 d6 bb5_ g5 bb5 g5_ d5 | "
+                    "c5:1 e5 g5 c6 g5 e5 c5 e5 g5 c6 e6 c6 g5:4 | e6:2 c6 g6 e6 c6:1 d6 e6 c6 g5:4 | "
+                    "f5:1 a5 c6 f6 c6 a5 f5 a5 c6 f6 a6 f6 c6:4 | a6^~:8 g6:2 e6 c#6 a5", 1.05)
+    p.comp("rhythm", "m:2 m:1 m m:2 m:1 m C:4 m:2 m", 38, 0.85)
+    p.comp("bass", "R:2 5 o 5 3 5 R a", 26, 1.0)
+    p.arp("harpsichord", "3:1 5 4 5 3 5 4 5 2 4 3 4 2 4 3 4", 55, 0.7)
+    p.beat(k=feet, s="----X-------X---", r="x-x-x-x-x-x-x-x-")
+    p.fill(8, 8, k="xxxxxxxx", s="xxxx--xx", t="----22--")
+    p = s.part("both hands", "Bb Gm Edim A Dm Bb A*2", "harmonic")
+    p.twin("lead", "lead2", "bb5:1 f5 d5 f5 bb5 c6 d6 bb5 f6:4 d6 | bb5:1 g5 d5 g5 bb5 c6 d6 bb5 g6:4 d6 | g5:1 bb5 e6 bb5 g5 bb5 e6 g6 e6:4 bb5 | a5:1 c#6 e6 c#6 a5 c#6 e6 g6 e6:4 c#6 | "
+                            "f6:1 d6 a5 d6 f6 e6 d6 a5 d6 a5 f5 a5 d6:4 | f6:1 d6 bb5 d6 f6 e6 d6 bb5 d6 bb5 f5 bb5 d6:4 | e6:2 c#6 a5 c#6 e6 g6 e6 c#6 | a6^~:12 r:4", 1.05)
+    p.comp("rhythm", "C:2 m:1 m m:2 m:1 m m:2 m:1 m C:2 m:1 m", 38, 0.9)
+    p.comp("bass", "R:2 R:1 R o:2 R:1 R 5:2 R:1 R 3:2 R:1 a", 26)
+    p.pad("organ", "C:16", 57, 76, 4, 0.8)
+    p.beat(k="xxxxxxxxxxxxxxxx", s="----X-------X---", c="x-------x-------", r="x-x-x-x-x-x-x-x-")
+    p.fill(8, 0, k="X---X---X---X---", s="X---X---X---X---", c="x---x---x---x---")
+
+    # The pulse gets slower and stops. Then everybody comes back at once.
+    p = s.part("no pulse", "Dm*2 A*2", "harmonic")
+    p.notes("piano", "a6.:4 r a6. r | a6.:4 r:12 | r:16 | r:16", 1.0)
+    p.notes("strings_top", "r:16 | r:8 a5~:8 | a5~:16 | a5:8 c#6:4 e6", 1.0)
+    p.comp("bass", "R:2 r:6 R:2 r:6 | R:2 r:14 | r:16 | R:2 R R R R R R R", 26)
+    p.comp("rhythm", "r:16 | r:16 | r:16 | m:2 m m m C C C C", 38)
+    p.beat(k="x-x-----x-x-----|x-x-------------|----------------|x---x---x-x-x-x-", s="----------------|----------------|----------------|x---x-x-xxxxXXXX", t="----------------|----------------|------------1122|----------------")
+
+    theme("xxxxxxxxxxxxxxxx")
+    return s
+
+
+def arena():
+    """126 beats, C sharp minor. Two stomps and a clap, and the whole hall sings along."""
+    s = Song("Main Event", 126, "c#", swing=0.08, hall=(2.8, 0.5), levels={"organ": -23.0, "drums": -16.5, "rhythm": -17.5})
+    stomp = {"k": "X-X-----X-X-----", "s": "----X-------X---"}
+    p = s.part("the lights go out", "C#m*4")
+    p.pad("organ", "C:16", 52, 72, 3, 0.8)
+    p.notes("rhythm", "r:16 | r:16 | C#2:16 | C#2:8 B1:4 C#2")
+    p.comp("bass", "r:16 | r:16 | R:16 | R:8 R:4 R", 28)
+    p.beat(False, k=stomp["k"], s="----X-------X---|----X-------X---|----X-------X---|----X---X-X-XXXX")
+
+    s.from_here()
+    riff = ("C#2:4 r:2 c#2.:2 E2:4 F#2:2 E2 | C#2:4 r:2 c#2.:2 B2:4 G#2:2 E2 | C#2:4 r:2 c#2.:2 E2:4 F#2:2 G#2 | B1:4 b1.:2 b1. B1:4 D#2:2 F#2 | "
+            "C#2:4 r:2 c#2.:2 E2:4 F#2:2 E2 | C#2:4 r:2 c#2.:2 B2:4 G#2:2 E2 | A2:4 a2.:2 a2. A2:4 B2:2 A2 | G#2:4 g#2.:2 g#2. G#2:2 G#2 C3 D#3")
+    under = ("c#2:4 r:2 c#2 e2:4 f#2:2 e2 | c#2:4 r:2 c#2 b1:4 g#1:2 e1 | c#2:4 r:2 c#2 e2:4 f#2:2 g#2 | b1:4 b1:2 b1 b1:4 d#2:2 f#2 | "
+             "c#2:4 r:2 c#2 e2:4 f#2:2 e2 | c#2:4 r:2 c#2 b1:4 g#1:2 e1 | a1:4 a1:2 a1 a1:4 b1:2 a1 | g#1:4 g#1:2 g#1 g#1 g#1 c2 d#2")
+
+    def main_riff():
+        p = s.part("riff", "C#m*3 B C#m*2 A G#7")
+        p.notes("rhythm", riff)
+        p.notes("bass", under)
+        p.beat(k="X---x-x-----x---", s="----X-------X---", H="x---x---x---x---", h="--x---x---x---x-")
+        p.fill(4, 8, k="x-x-x---", s="----x-xx")
+        p.fill(8, 0, k="x---x---x-x-x---", s="----X-------x-xx", t="--------1-2-3---")
+
+    main_riff()
+    p = s.part("walking in", "C#m*2 B C#m*3 A G#7")
+    p.notes("wah", "r:4 g#5:2 b5 c#6~:8 | r:2 b5:2 g#5 f#5:1 e5 c#5~:8 | f#5:3 d#5 f#5:2 b5~:8 | g#5:2 e5 c#5:4 r:8 | "
+                   "r:4 g#5:2 b5 c#6:3 e6 c#6:2 | b5:2 c#6 b5 g#5 e5~:8 | e5:3 a5 c#6:2 e6~:8 | d#6:4 c6 g#5:8", 1.0)
+    p.comp("rhythm", "C:4 r:2 m C:2 m m m", 37)
+    p.comp("bass", "R:4 r:2 R R:2 R 5 a", 28)
+    p.beat(H="x---x---x---x---", **stomp)
+    p.fill(8, 8, k="x---x---", s="x-xxx-xx")
+    p = s.part("climbing up", "F#m A B G#7", "harmonic")
+    p.twin("lead", "lead2", "a5~:8 c#6 | c#6~:8 e6 | d#6~:8 f#6 | g#6~:12 r:4", 1.0)
+    p.comp("rhythm", "C:2 M M M M M M M | C:2 M M M M M M M | C:2 M M M M M M M | C:4 C C:2 C C C", 37)
+    p.comp("bass", "R:2 R R R R R R R", 28)
+    p.pad("organ", "C:16", 57, 76, 4)
+    p.beat(k="x---x---x---x---", s="----x-------x---|----x-------x---|x---x---x---x---|x-x-x-x-xxxxXXXX", b="x---x---x---x---")
+
+    tune = ("g#5:4 c#6~:8 b5:2 g#5 | a5:6 g#5:2 e5~:8 | g#5:4 b5~:8 g#5:2 b5 | b5:3 a5:1 f#5:4 d#5 f#5 | "
+            "g#5:4 c#6~:8 d#6:2 e6 | e6:4 c#6 a5:6 b5:2 | c#6:6 b5:2 a5:4 f#5 | g#5~:12 f#5:2 d#5")
+    tune2 = ("g#5:4 c#6~:8 b5:2 g#5 | a5:6 g#5:2 e5~:8 | g#5:4 b5~:8 c#6:2 d#6 | d#6:4 b5 f#5 b5 | "
+             "e6:6 d#6:2 c#6:4 a5 | d#6:6 e6:2 f#6:4 d#6 | e6:2 d#6 c#6~:12 | r:8 g#4:2 c#5 e5 g#5")
+
+    def chorus():
+        for i, (melody, chords) in enumerate(((tune, "C#m A E B C#m A F#m G#7"), (tune2, "C#m A E B A B C#m*2"))):
+            p = s.part("chorus", chords)
+            p.twin("lead", "lead2", melody, 1.05)
+            p.comp("rhythm", "C:6 M:2 C:4 M:2 M | C:6 M:2 C:4 C:4", 37)
+            p.comp("bass", "R:4 R:2 5 o:4 5:2 a", 28)
+            p.pad("organ", "C:16", 57, 76, 4)
+            if i:
+                p.pad("strings", "C:16", 55, 74, 3)
+            p.beat(k="X---x-x-x-----x-", s="----X-------X---", c="x---------------|----------------", r="x-x-x-x-x-x-x-x-")
+            p.fill(8, 8, k="x---x---", s="x-xx----", t="----2234")
+
+    chorus()
+
+    p = s.part("only the hall", "C#m*4 A B C#m G#7")
+    p.comp("rhythm", "C:2 r C r:2 r:8 | C:2 r C r:2 m m C:4", 37)
+    p.comp("bass", "R:2 r R r:2 r:8 | R:2 r R r:2 R R 5:2 a", 28)
+    p.notes("lead", "r:16 | r:8 g#5:2 b5 c#6:4 | r:16 | r:8 e6:2 d#6 b5 g#5 | e5~:16 | f#5~:16 | g#5:4 c#6 e6~:8 | d#6:4 c6 g#5:8", 1.0)
+    p.beat(b="----------------|----------------|----------------|----------------|x-------x-------|x-------x-------|x-------x-------|x---x---x---x---", **stomp)
+    p.fill(8, 8, k="x-x-x-x-", s="X-X-XXXX")
+
+    p = s.part("off the top rope", "C#m*2 A*2 F#m*2 G#7*2", "harmonic")
+    p.notes("wah", "c#6^~:8 b5:2 g#5 b5 c#6 | e6^:4 e6^ c#6:2 b5 g#5~:4 | a5:1 c#6 e6 c#6 a5 c#6 e6 a6 g#6:2 e6 c#6:4 | e6:1 c#6_ a5 c#6 e6 c#6_ a5 c#6 a6 e6_ c#6 e6 a6:4 | "
+                   "f#5:1 a5 c#6 f#6 c#6 a5 f#5 a5 c#6 f#6 a6 f#6 c#6:4 | a5:4/3 c#6_ a5 f#6 c#6_ a5 c#6 a5_ f#5 a5 f#5_ c#5 | "
+                   "d#5:1 g#5_ c6 g#5 d#6 c6_ g#5 c6 f#6 d#6_ c6 d#6 g#6 f#6_ d#6 c6 | g#6^~:8 d#6:2 f#6 d#6 c6", 1.05)
+    p.comp("rhythm", "C:4 M:2 M C:4 M:2 M", 37, 0.9)
+    p.comp("bass", "R:2 R 5 R o 5 3 a", 28)
+    p.beat(k="X---x-x-x---x-x-", s="----X-------X---", r="x-x-x-x-x-x-x-x-", b="x---x---x---x---")
+    p.fill(8, 8, k="x-x-x-x-", s="x-xxx-xx")
+    p = s.part("the count", "C#m B A G#7*2 C#m A G#7", "harmonic")
+    p.twin("lead", "lead2", "c#6:1 g#5 e5 g#5 c#6 d#6 e6 c#6 g#5:4 c#6 | b5:1 f#5 d#5 f#5 b5 c#6 d#6 b5 f#5:4 b5 | a5:1 e5 c#5 e5 a5 b5 c#6 a5 e5:4 a5 | g#5:2 c6 d#6 f#6 d#6:4 c6 | "
+                            "d#6:4 c6 g#5 c6 | c#6:1 d#6 e6 c#6 e6 d#6 c#6 g#5 c#6:4 e6 | e6:1 f#6 g#6 e6 g#6 f#6 e6 c#6 e6:4 a6 | g#6^~:16", 1.05)
+    p.comp("rhythm", "C:2 M M M C M M M", 37)
+    p.comp("bass", "R:2 R R R o R 5 a", 28)
+    p.pad("organ", "C:16", 57, 76, 4)
+    # One, two, three.
+    p.beat(k="X---x---x---x---", s="----X-------X---", c="x---------------", r="x-x-x-x-x-x-x-x-")
+    p.fill(8, 0, k="X---X---X-------", s="X---X---X-----XX", c="x---x---x-------")
+
+    chorus()
+    return s
+
+
+ALL = {"menu": menu, "select": select, "airstrip": airstrip, "springs": springs, "rooftop": rooftop, "hospital": hospital, "arena": arena}

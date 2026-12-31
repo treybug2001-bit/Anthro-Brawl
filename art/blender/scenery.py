@@ -26,16 +26,21 @@ def put(ob, mat):
     return ob
 
 
-class platform:
-    """with platform(i): what is built in here moves with platform i, and is built round its own origin."""
-    def __init__(self, i):
-        self.name = "Platform%d" % i
+class part:
+    """with part(name): what is built in here becomes a piece of its own with this name."""
+    def __init__(self, name):
+        self.name = name
 
     def __enter__(self):
         _owner[0] = self.name
 
     def __exit__(self, *_):
         _owner[0] = ""
+
+
+def platform(i):
+    """with platform(i): what is built in here moves with platform i, and is built round its own origin."""
+    return part("Platform%d" % i)
 
 
 def finish():
@@ -260,3 +265,27 @@ def pine(x, y, z, high, mat_leaf, mat_wood, seed=1, haze=None, lean=0.0):
         tufts.append((q[0] + side * w * 0.65, q[1] + r.uniform(-0.3, 0.3) * w, q[2] + high * 0.03, w))
         tufts.append((q[0] - side * w * 0.35, q[1] + r.uniform(-0.3, 0.3) * w, q[2] + high * 0.05, w * 0.75))
     leaves(tufts, 1700 / max(high * high, 0.2), high * 0.052, [fade(hexc(c)) for c in ("#2f5a3c", "#3f6e45", "#4c7a49", "#264a36")], mat_leaf, seed, 0.36)
+
+
+# --- Letters ---
+
+def words(text, at, size, color, mat, deep=0.06, heavy=0.0, squeeze=1.0, lean=0.0):
+    """Solid letters that face the camera, centred on at. size is how high a capital letter is, heavy makes them bolder."""
+    c = bpy.data.curves.new("Words", "FONT")
+    c.body, c.size, c.extrude, c.offset, c.resolution_u, c.shear = text, size / 0.69, deep / 2, heavy, 3, lean
+    c.align_x, c.align_y = "CENTER", "CENTER"
+    ob = bpy.data.objects.new("Words", c)
+    bpy.context.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    at = v(*at)
+    p = np.array([q.co[:] for q in me.vertices])
+    p[:, 1] -= (p[:, 1].min() + p[:, 1].max()) / 2
+    p[:, 0] -= (p[:, 0].min() + p[:, 0].max()) / 2
+    verts = [at + v(x * squeeze, -z, y) for x, y, z in p]
+    faces = [tuple(f.vertices) for f in me.polygons]
+    bpy.data.objects.remove(ob)
+    out = poly("Words", verts, faces)
+    out.data.polygons.foreach_set("use_smooth", [False] * len(faces))
+    paint(out, np.tile(v(*color), (len(verts), 1)))
+    return put(out, mat)

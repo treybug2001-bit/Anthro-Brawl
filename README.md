@@ -1,6 +1,6 @@
 # Anthro Brawl
 
-A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters, three stages, real matches
+A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters, five stages, real matches
 for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, nine short lessons for
 beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
@@ -124,12 +124,18 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | Airstrip | Three platforms, and open air underneath | 140 wide | 190, 170, -110 |
 | Hidden Springs | Small and flat, no platforms, on a cliff whose walls go all the way down | 120 wide | 172, 165, -105 |
 | Midnight Rooftop | Wide. Two window lifts go up and down, a drone flies from side to side | 168 wide | 212, 186, -118 |
+| Trotter General | Dr. Trotter's hospital roof. Wide, with one low platform on each side | 176 wide | 214, 178, -114 |
+| Bruno's Ring | A wrestling ring in a full arena. The floor goes on past both sides, so nobody can fall out below | ring 172 wide, 8 high | 190, 172, none |
 
 - A stage is one file in `data/stages/`, plus its id in the list `stages` in `data/settings.json`. `solids` are floors with walls,
   `platforms` can be jumped through. `"floor": false` makes a solid without a top to stand on, like the tower under the rooftop.
 - `route` in a platform makes it move: its stops, how many frames each leg takes and how long it rests. The simulation works its place out
   from the frame number alone, so it is the same in every match and in every test.
 - `look` holds sky, lights, haze, clouds, steam, leaves and beacons. Whatever is left out is as on the airstrip (`LOOK` in `view/stage_view.gd`).
+- A floor that reaches past both side lines closes the stage below: there is no line down there, and `bottom` only says how far the camera may look.
+  Such a floor has `"walls": false`, because it has no end to bump into.
+- `ropes` in `look` are drawn by `view/ropes.gd` and give way to whoever goes through. `audience` fills the seats (`view/audience.gd`). Both are
+  only there to look at.
 - The model is `models/<id>.glb`. A platform that moves is a node named `Platform0`, `Platform1` and so on, built around the middle of its top.
 
 ## Music
@@ -141,16 +147,18 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | Full Throttle | Airstrip | 165, E minor. Bluesy hard rock with a wah solo |
 | Steam and Steel | Hidden Springs | 178, B minor. Two lead guitars in call and answer, double bass drum, Hammond organ |
 | Midnight Toccata | Midnight Rooftop | 172, C minor. Pipe organ, harpsichord and strings trade runs with the guitars |
+| Code Red | Trotter General | 176, D minor. Fast metal over the beep of a heart monitor, which stops for a moment in the middle |
+| Main Event | Bruno's Ring | 126, C sharp minor. Slow and heavy, stomp, stomp, clap |
 
 - Nothing is recorded or borrowed. `art/sound/music/songs.py` has every note as text, `score.py` explains how to read it and mixes the band, and
-  `band.py` is the band: strings, amps, drums and organs made by arithmetic. To make a song again, or all five without a name:
+  `band.py` is the band: strings, amps, drums and organs made by arithmetic. To make a song again, or all seven without a name:
 
       blender -b --factory-startup --python art/sound/music/make_music.py -- airstrip
       Godot_console.exe --headless --path . --import
 
 - `art/sound/music/check.py` reads all songs without playing them. It tells if a bar does not add up, and which long notes rub against their chord.
-- **Your own songs:** put `airstrip.ogg` or `airstrip.mp3` in `music/` in place of ours (or `springs`, `rooftop`, `menu`, `select`; only one of
-  the two kinds) and import. In the `.json` next to it, `loop_from` is the second the song goes back to when it ends, and `level_db` makes it louder
+- **Your own songs:** put `airstrip.ogg` or `airstrip.mp3` in `music/` in place of ours (or `springs`, `rooftop`, `hospital`, `arena`, `menu`, `select`;
+  only one of the two kinds) and import. In the `.json` next to it, `loop_from` is the second the song goes back to when it ends, and `level_db` makes it louder
   or quieter. Cut the end of the file where it should jump back.
 - `data/music.json` says which songs the menus have, how loud music is against sounds, how far it steps back in the pause menu, and how much each hit
   pushes it down. Each stage names its song in `"music"`. `view/music.gd` plays them.
@@ -305,7 +313,8 @@ Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep 
 
     Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
 
-Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), or a stage (`airstrip`, `springs` or `rooftop`):
+Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), or a stage (`airstrip`, `springs`, `rooftop`, `hospital`
+or `arena`):
 
     blender -b --factory-startup --python export.py -- flak
     blender -b --factory-startup --python stage.py -- springs
@@ -1064,7 +1073,16 @@ Your table gives six values for each of the first three characters. Everything e
   His mouth also had a patch of fur at the back of it.
 
 **Stages** (`data/stages/`)
-- The two new ones are my own designs and names. Yuzu's home is a hot spring in the mountains, Halvard's a rooftop bar at night.
+- Hidden Springs and Midnight Rooftop are my own designs and names. Yuzu's home is a hot spring in the mountains, Halvard's a rooftop bar at night.
+- Trotter General is laid out like Pokémon Stadium 2: a wide floor and two platforms at the same height. The sizes are my estimate, fitted to how high
+  and far everybody jumps here. It does not change shape during a match.
+- Bruno's Ring: you asked for no line below, and KOs only over the top and past the sides. So the hall floor runs on to both side lines, and whoever
+  is out there is much closer to one. The computer's KOs come at about 125% over the side there, against 150% on the airstrip.
+- The ring is 8 high, so that everybody's lowest hop from beside it is enough to get back in. Its side stops you on the ground. There is nothing to hang from.
+- The ropes do not hold or bounce anybody, and there are none on the side of the camera. No platforms in the ring either.
+- The crowd rises for knockouts, gasps at blows that may be the end, and the bell rings at the start and the end. Names, signs and songs are mine.
+- The computer comes back into the ring, and almost never walks out past the lines by itself. On every stage it also stops repeating an attack
+  that has missed for over three seconds. Two of them could stand and swing at each other from two platforms for 40 seconds.
 - A platform carries whoever stands on it, also during hitlag, in a shield and while holding someone. Jumping off adds none of its speed,
   so a jump is as high as anywhere else.
 - Moving platforms have no ledge to grab, like all platforms here. The lifts take 4 seconds for a trip and rest 2, the drone takes 8 and rests 1.5.
@@ -1074,7 +1092,7 @@ Your table gives six values for each of the first three characters. Everything e
   All KO percents in this file are for the airstrip.
 - The title picks a stage by chance. Random in the menu never takes the same one twice in a row. Rematch stays where you are, unless you chose Random.
 - The first look at a stage takes about an eighth of a second. After that switching is instant.
-- Frames a second here, in a match: airstrip 450, springs 370, rooftop 430.
+- Frames a second here, in a match: airstrip 450, springs 370, rooftop 430. With four fighters in 1920 x 1080: hospital 540, arena 360.
 
 **Rumble** (`data/rumble.json`)
 - I cannot feel it. All strengths and lengths are my first guess, and the usual setting is 7 of 10.
@@ -1103,7 +1121,8 @@ Your table gives six values for each of the first three characters. Everything e
 - Written after your five descriptions. Titles, notes and which stage gets which song are my choice: the hard rock for the airstrip, the bright
   power metal for the springs, the gothic one for the rooftop.
 - I cannot listen. Loudness, balance, pitch and loops are measured, but whether it sounds good is for you to say.
-- All five are equally loud (-14 LUFS). One small tune, up a fourth and on to the third, runs through the menu song and two of the stages.
+- The two for the hospital and the arena came later, without a description from you.
+- All seven are equally loud (-14 LUFS). One small tune, up a fourth and on to the third, runs through the menu song and two of the stages.
 - Each song has a short beginning that is heard once. Then it goes round without a gap.
 - A match starts its song from the top, also a rematch. It fades when the match is decided, and the results have the song of the fighter select.
 - The pause menu makes it quieter and duller. Rules and options leave the song as it is.
@@ -1251,6 +1270,15 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**The hospital and the arena**
+- [ ] Trotter General: do the two platforms feel like Pokémon Stadium 2, in width, height and distance from the edges?
+- [ ] Bruno's Ring: get knocked out of the ring and come back in. Easy enough? Is the ring too big or too small?
+- [ ] Is there enough floor beside the ring, or do you go out past the side too early?
+- [ ] Spike somebody hard in the arena: he must never go out below.
+- [ ] Walk, jump and get thrown through the ropes. Do they give way nicely?
+- [ ] Listen: both songs, the crowd at a knockout, the gasps and the bell. Too loud, too often, or right?
+- [ ] Can you always see the fighters well in front of the crowd?
 
 **Knockouts**
 - [ ] Knock somebody out over the side, over the top and below. Is it as big a moment as you wanted?
@@ -1471,7 +1499,7 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Do the platforms move at a good speed, or do they get in the way?
 - [ ] Can you always see both fighters well, also Halvard in his black suit at night?
 - [ ] Change stage in the pause menu, after a match, and in the middle of a best of 3.
-- [ ] Does it run smoothly on your machine on all three?
+- [ ] Does it run smoothly on your machine on all five?
 
 **Faces and skins**
 - [ ] Are the fighters matte enough now, also the metal parts?

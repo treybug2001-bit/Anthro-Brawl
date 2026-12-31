@@ -945,6 +945,10 @@ func _ride() -> void:
 
 func _move_on_ground() -> void:
 	x += vx + kx
+	if _stand_off_walls():
+		vx = 0.0
+		kx = 0.0
+		at_edge = true
 	var s: Dictionary = world.surfaces[surface]
 	if x >= s.left and x <= s.right:
 		return
@@ -959,6 +963,27 @@ func _move_on_ground() -> void:
 		_leave_ground()
 		vy = 0.0
 		change_state(info().get("edge_to", "fall"), 0)
+
+
+## Something solid may stand on the floor he is on, like the side of a ring. He stops there, and whoever he holds out
+## in front of him pushes him back. True if it stopped him.
+func _stand_off_walls() -> bool:
+	var stopped := false
+	for s in world.solids:
+		var w := _width_against(s, y)
+		if w < 0.0:
+			continue
+		var side := -1.0 if x < (s.left + s.right) * 0.5 else 1.0
+		var face: float = s.left if side < 0.0 else s.right
+		if (x - face) * side < w:
+			x = face + w * side
+			stopped = true
+		if holding >= 0 and lift().is_empty():
+			var q = world.fighters[holding]
+			var in_it: float = q._width_against(s, y) - (q.x - face) * side
+			if in_it > 0.0:
+				x += minf(in_it, 2.0) * side
+	return stopped
 
 
 func _leave_ground() -> void:
@@ -1068,6 +1093,9 @@ func _find_landing(nx: float, ny: float, from_x := x, from_y := y, ahead := 0) -
 ## The collision shape is a diamond. Returns its half width where it overlaps
 ## the solid's height range, or -1 when it is fully above or below.
 func _width_against(s: Dictionary, feet: float) -> float:
+	if not s.get("walls", true):
+		# A floor without an end.
+		return -1.0
 	var half: float = a.ecb_height * 0.5
 	var below_top: float = s.top - feet
 	var above_bottom: float = feet + a.ecb_height - s.bottom
@@ -1761,6 +1789,8 @@ func _let_go() -> void:
 	else:
 		# The feet of a hanging body may be below the floor.
 		victim.y = maxf(victim.y, y)
+		if world.closed:
+			victim._out_of_walls()
 		victim.change_state("fall", 0)
 
 
@@ -1794,7 +1824,22 @@ func leave_grip(at: Vector2, floor_y: float, clip_time: float) -> void:
 	var chest: Vector2 = pose.point("chest")
 	x = at.x - chest.x * facing
 	y = maxf(at.y - chest.y, floor_y)
+	if world.closed:
+		_out_of_walls()
 	_place_shapes()
+
+
+## Let go of beside a ring, he may be in its side. A little way in he goes back out, further in he is over it.
+func _out_of_walls() -> void:
+	for s in world.solids:
+		var side := -1.0 if x < (s.left + s.right) * 0.5 else 1.0
+		var deep: float = _width_against(s, y) - (x - (s.left if side < 0.0 else s.right)) * side
+		if _width_against(s, y) < 0.0 or deep <= 0.0:
+			continue
+		if deep < a.ecb_half_width:
+			x += deep * side
+		else:
+			y = s.top
 
 
 # --- Being hit --------------------------------------------------------------
@@ -1928,9 +1973,11 @@ func _nudge(by: Vector2) -> void:
 		var s: Dictionary = world.surfaces[surface]
 		if state == "hurt_ground":
 			x = clampf(x + by.x, s.left, s.right)
+			_stand_off_walls()
 			return
 		if by.y <= 0.0 and x + by.x >= s.left and x + by.x <= s.right:
 			x += by.x
+			_stand_off_walls()
 			return
 		_leave_ground()
 	var to := _stop_at_solids(Vector2(x, y), Vector2(x, y) + by)

@@ -11,7 +11,7 @@ const GameData := preload("res://sim/game_data.gd")
 const Sounds := preload("res://view/sounds.gd")
 const ShownOnce := preload("res://view/shown_once.gd")
 const A := 16
-const TAKES := {"hit_light": 4, "hit_medium": 4, "hit_heavy": 3, "hit_launch": 2, "hit_sweet": 2, "ko": 3, "ko_hard": 2, "ko_last": 2}
+const TAKES := {"hit_light": 4, "hit_medium": 4, "hit_heavy": 3, "hit_launch": 2, "hit_sweet": 2, "ko": 3, "ko_hard": 2, "ko_last": 2, "crowd_cheer": 2, "crowd_gasp": 2}
 
 var main
 var passed := 0

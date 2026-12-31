@@ -265,6 +265,7 @@ func clear_views() -> void:
 	for v in fighter_views:
 		v.jump()
 	camera_rig.forget()
+	stage_view.forget()
 	match_hud.clear()
 
 
@@ -689,6 +690,8 @@ func _toggle_second_player() -> void:
 		fighter_views.pop_back().queue_free()
 		return
 	_add_player(GameData.load_character(_next_id(character.id)))
+	if world.ledges.is_empty():
+		return
 	var l: Dictionary = world.ledges[1]
 	var g = world.fighters[1]
 	if l.occupant < 0:
@@ -776,6 +779,7 @@ func show_frame() -> void:
 	gear.tick()
 	bag.tick()
 	camera_rig.tick(world.events)
+	stage_view.tick()
 	hud.tick()
 	match_hud.tick()
 	lesson_hud.tick()

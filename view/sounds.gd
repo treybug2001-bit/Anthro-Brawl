@@ -1,7 +1,7 @@
 extends Node
 ## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
 ## doing. Decoration only. The files are made by art/sound/make_sounds.gd, those of unarmed blows by art/sound/make_hits.py, and
-## those of knockouts by art/sound/make_kos.py.
+## those of knockouts by art/sound/make_kos.py, and the people round a ring by art/sound/make_crowd.py.
 
 const Music := preload("res://view/music.gd")
 const Voices := preload("res://view/voices.gd")
@@ -20,7 +20,7 @@ const LOUDER := {"swing_light": -5.0, "swing_heavy": -4.5, "swing_sword": -3.0}
 const RING := -6.0
 ## The boom when somebody is sent flying: this loud for the weakest launch, louder with every point of knockback, up to the most.
 const BOOM := [-9.0, 0.055, -4.0]
-const STEADY := ["count", "go", "game", "revive", "ko_last", "menu_move", "menu_ok", "menu_back", "menu_pick"]
+const STEADY := ["count", "go", "game", "revive", "ko_last", "menu_move", "menu_ok", "menu_back", "menu_pick", "ring_bell"]
 const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
 	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash", "roll_forward": "dash", "roll_back": "dash"}
@@ -30,6 +30,8 @@ const WEAPONS := {"bat": "hit_bat", "chair": "hit_chair", "hammer": "hit_hammer"
 
 ## By size, as in knockout.gd.
 const KNOCKOUTS := ["ko", "ko_hard", "ko_last"]
+## Where people watch, they gasp at a launch that could be the end. Not again for this many frames.
+const GASP_REST := 150
 
 var main
 ## What comes out of the fighters themselves.
@@ -205,6 +207,18 @@ func _hear_event(e: Dictionary) -> void:
 			_hear(e.type)
 		"ko":
 			_hear(KNOCKOUTS[Knockout.size_of(e, main.world.blast)])
+	if main.world.data.stage.get("look", {}).has("audience"):
+		_hear_people(e)
+
+
+## The hall takes part: a bell where the fight begins and ends, a roar for a knockout.
+func _hear_people(e: Dictionary) -> void:
+	if e.type in ["go", "game"]:
+		_hear("ring_bell", -2.0)
+	elif e.type == "ko":
+		_hear("crowd_cheer")
+	elif e.type == "hit" and e.tumble and e.lethal and absi(main.world.frame - _last.get("crowd_gasp", -GASP_REST)) >= GASP_REST:
+		_hear("crowd_gasp")
 
 
 func _hear_hit(e: Dictionary) -> void:

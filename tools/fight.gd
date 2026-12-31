@@ -2,6 +2,7 @@ extends SceneTree
 ## Lets the computer play itself and counts who wins, to judge the balance. All pairings, all stages.
 ## Godot_console.exe --headless --path . --script res://tools/fight.gd -- 9 60 1
 ## Level (1 to 9), seconds, and any number that makes it other matches. Several can run side by side with different numbers.
+## A stage after that keeps them all there.
 
 const GameData := preload("res://sim/game_data.gd")
 const World := preload("res://sim/world.gd")
@@ -20,7 +21,7 @@ func _init() -> void:
 	var chars := {}
 	for id in d.settings.roster:
 		chars[id] = GameData.load_character(id)
-	var stages: Array = ["airstrip", "springs", "rooftop"]
+	var stages: Array = [a[3]] if a.size() > 3 else d.settings.stages
 	var pairs := []
 	for i in d.settings.roster.size():
 		for j in range(i + 1, d.settings.roster.size()):
