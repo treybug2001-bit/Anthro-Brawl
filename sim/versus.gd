@@ -11,6 +11,10 @@ extends RefCounted
 ##   launch_rate    all knockback times this
 ##   teams          teams fight each other. A team is out with the last stock of its last fighter, and wins or loses together
 ##   team_damage    attacks reach teammates too. Only means something with teams
+## and two that only uneven matches have, like those of the Arcade:
+##   each           for every fighter his own {stocks, percent, launch}: lives, damage to start with, and how far he flies,
+##                  times this
+##   against_clock  the team that has lost when time runs out, whoever is ahead. Only for two sides
 
 const Pad := preload("res://sim/pad.gd")
 const FPS := 60
@@ -59,13 +63,19 @@ func _init(w, how: Dictionary, sides: Array = []) -> void:
 	world.launch_rate = rules.launch_rate
 	clock = int(rules.minutes * 60 * FPS) if rules.minutes > 0 else -1
 	for f in world.fighters:
-		stocks.append(int(rules.stocks))
+		stocks.append(int(own(f.index, "stocks", rules.stocks)))
 		tally.append({"kos": 0, "selfs": 0, "falls": 0, "dealt": 0.0, "best_combo": 0})
 		if in_teams():
 			tally[-1].own = 0.0
 		places.append(0)
 		quit.append(false)
-	_line_up(rules.start_percent, still_in())
+	_line_up(-1.0, still_in())
+
+
+## A number that this fighter has for himself in an uneven match, or else the one for all.
+func own(i: int, key: String, usual: float) -> float:
+	var each: Array = rules.get("each", [])
+	return each[i].get(key, usual) if i < each.size() else usual
 
 
 func endless() -> bool:
@@ -152,6 +162,7 @@ func _marks_for(who: Array) -> Array:
 
 
 ## These on their marks, on the ground, facing the middle, or in teams the others. The others stay out.
+## percent is the damage they start with, or -1 for what the rules say.
 func _line_up(percent: float, who: Array) -> void:
 	world.projectiles.list.clear()
 	var starts := _marks_for(who)
@@ -170,7 +181,7 @@ func _line_up(percent: float, who: Array) -> void:
 		f.facing = int(s[2])
 		f._stand_on(f._find_landing(f.x, f.y - 1.0, f.x, f.y + 1.0))
 		f._set_state("wait", 0)
-		f.percent = percent
+		f.percent = percent if percent >= 0.0 else own(i, "percent", rules.start_percent)
 		f.update_shapes()
 	for f in world.fighters:
 		f.pose.restless = true
@@ -242,7 +253,7 @@ func end_frame() -> void:
 	for f in world.fighters:
 		if f.state == "gone" and f.state_frame >= int(c.match_gone_frames) and not is_beaten(f.index):
 			f.change_state("revive", 0)
-			f.percent = rules.start_percent
+			f.percent = own(f.index, "percent", rules.start_percent)
 			_tell("revive", {"fighter": f.index})
 	if phase == "play" and called:
 		_rank(true)
@@ -257,7 +268,11 @@ func end_frame() -> void:
 		clock -= 1
 		if clock == 0:
 			_tell("time", {})
-			_rank(rules.tie == "percent")
+			if rules.has("against_clock"):
+				for t in _teams_of(_undecided()):
+					_place(t, 2 if t == int(rules.against_clock) else 1)
+			else:
+				_rank(rules.tie == "percent")
 			_finish("time")
 
 

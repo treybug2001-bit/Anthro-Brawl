@@ -9,6 +9,7 @@ const Help := preload("res://view/help.gd")
 const Code := preload("res://net/code.gd")
 const Colors := preload("res://view/colors.gd")
 const Replays := preload("res://view/replays.gd")
+const RunScreens := preload("res://view/run_screens.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -58,12 +59,14 @@ var many := 2
 var _were_two := false
 ## What each one last wore as somebody else: [{fighter id: color}, ...]
 var _wore := [{}, {}, {}, {}]
-## "versus", "training" or "online".
+## "versus", "training", "online" or "solo".
 var picking_for := "versus"
 ## Who the lessons are played with, and which are done: their ids, with the fighter behind it if his is a different one.
 var lesson_fighter := "flak"
 var learned: Array = []
 var _result := {}
+## The screens of the solo modes.
+var run_screens = RunScreens.new(self)
 
 
 func _ready() -> void:
@@ -126,10 +129,12 @@ func open(which: String) -> void:
 		_tapes = main.replays.all()
 		_doomed = ""
 		_tape_note = ""
+	if which in ["run", "tally", "finale"]:
+		run_screens.open(which)
 	if which == "title" and main.is_first_time:
 		main.is_first_time = false
 		stand_on("LESSONS")
-	if not which in ["select", "results", "rules"]:
+	if not which in ["select", "results", "rules", "run", "tally", "finale"]:
 		main.portraits.rest()
 
 
@@ -180,7 +185,7 @@ func _meaning(who: int, name: String) -> String:
 		return TEAM_BUTTONS[name]
 	if screen == "select" and COLOR_BUTTONS.has(name):
 		return COLOR_BUTTONS[name]
-	if screen == "select" and COUNT_BUTTONS.has(name) and picking_for != "training":
+	if screen == "select" and COUNT_BUTTONS.has(name) and picking_for in ["versus", "online"]:
 		return COUNT_BUTTONS[name]
 	if screen == "replays" and TAPE_BUTTONS.has(name):
 		return TAPE_BUTTONS[name]
@@ -205,6 +210,8 @@ func _process(delta: float) -> void:
 		_prepare_colors()
 	if screen == "watch":
 		main.playback.age(delta)
+	if screen in ["tally", "finale"]:
+		run_screens.age(_screen_age)
 	if screen == "stage" and _stages()[_stage_at] == "":
 		# It could be any of them.
 		_glance -= delta
@@ -268,8 +275,14 @@ func _repeat(source: int, way: String, delta: float) -> void:
 ## Somebody pressed something.
 func act(who: int, what: String) -> void:
 	match screen:
-		"title", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned":
+		"title", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned", "solo":
 			_act_in_list(who, what)
+		"run", "tally", "finale":
+			if not run_screens.act(what):
+				_act_in_list(who, what)
+		"scores":
+			if what in ["ok", "back"]:
+				_back()
 		"join":
 			_act_in_entry(what)
 		"select":
@@ -306,6 +319,7 @@ func rows() -> Array:
 		"title":
 			return [
 				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match for two to four, against friends or the computer"},
+				{"text": "SOLO", "go": go_to.bind("solo"), "hint": "Fight your way through the Arcade, for points and the best score"},
 				{"text": "ONLINE", "go": func():
 					main.online.note = ""
 					go_to("online"), "hint": "With up to three friends at their own computers, by a code"},
@@ -317,6 +331,8 @@ func rows() -> Array:
 				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
 				{"text": "QUIT", "go": func(): main.get_tree().quit(), "hint": "Back to the desktop"},
 			]
+		"solo", "run", "tally", "finale":
+			return run_screens.rows(screen)
 		"online":
 			var d: int = int(main.data.settings.online_delay_frames)
 			return [
@@ -341,6 +357,8 @@ func rows() -> Array:
 				{"text": "CONTROLS", "go": go_to.bind("controls")},
 				{"text": "LEAVE THE MATCH", "go": main.to_title, "hint": "Closes your lobby, and ends it for everybody" if main.online.is_host() else "The others play on without you" if main.world.fighters.size() > 2 else "Ends the match"},
 			]
+		"pause" when main.solo.is_on():
+			return run_screens.rows("pause")
 		"lessons":
 			var roster: Array = main.data.settings.roster
 			var out := [{"text": "LEARN WITH", "value": main.fighter_name(lesson_fighter), "turn": func(by): lesson_fighter = roster[posmod(roster.find(lesson_fighter) + by, roster.size())],
@@ -481,7 +499,7 @@ func rows() -> Array:
 
 func _act_in_list(_who: int, what: String) -> void:
 	# Whoever mashed through the end of a match should still see the results.
-	if screen in ["results", "learned"] and _screen_age < 0.7:
+	if screen in ["results", "learned", "finale"] and _screen_age < 0.7 or screen == "run" and _screen_age < (0.7 if main.solo.run.state.lost else 0.25):
 		return
 	var all := rows()
 	var at: int = clampi(_row.get(screen, 0), 0, all.size() - 1)
@@ -504,12 +522,12 @@ func _act_in_list(_who: int, what: String) -> void:
 				main.keep_choices()
 				_sound("move")
 		"more":
-			if screen == "results" and _can_watch():
+			if screen in ["results", "tally"] and _can_watch():
 				_sound("ok")
 				main.watch(main.replays.last, true)
 		"back":
 			match screen:
-				"rules", "options", "picture", "online", "lessons":
+				"rules", "options", "picture", "online", "lessons", "solo":
 					_back()
 				"learned":
 					_sound("back")
@@ -923,7 +941,7 @@ func pick_fighters(kind: String) -> void:
 	if main.mode != "title":
 		main.to_title()
 	picking_for = kind
-	seat(many if kind == "versus" else 2)
+	seat(many if kind == "versus" else 1 if kind == "solo" else 2)
 	if kind == "training":
 		picks[1].source = CPU
 	open("select")
@@ -944,7 +962,7 @@ func seat(count: int) -> void:
 # --- Teams ---
 
 func _in_teams() -> bool:
-	return main.rules.teams and picking_for != "training"
+	return main.rules.teams and not picking_for in ["training", "solo"]
 
 
 ## The one with fewer of these on it, or red.
@@ -959,7 +977,7 @@ func teams_fit() -> bool:
 
 ## Nobody is left on one side: the last computer goes there, or else the last one of all.
 func _fill_teams() -> void:
-	if not teams_fit():
+	if not teams_fit() and picks.size() > 1:
 		var at := picks.rfind_custom(func(p): return p.source == CPU)
 		picks[at if at > 0 else -1].team = 1 - picks[0].team
 
@@ -1086,9 +1104,17 @@ func _act_in_select(who: int, what: String) -> void:
 			if not p.ready and p.source == CPU and picking_for == "versus":
 				p.level = clampi(p.level + (1 if what == "up" else -1), 1, MOST_LEVEL)
 				_sound("move")
+			elif not p.ready and picking_for == "solo":
+				# They stand below each other, the hardest one at the bottom.
+				main.solo.turn_difficulty(1 if what == "down" else -1)
+				_sound("move")
 		"ok":
 			if _all_ready():
-				if not _can_begin():
+				if picking_for == "solo":
+					_sound("ok")
+					main.solo.begin(p.id, p.color)
+					run_screens.to_map()
+				elif not _can_begin():
 					_sound("back")
 				elif picking_for != "online" or main.online.is_host():
 					_sound("ok")
@@ -1145,6 +1171,8 @@ func _side_of(who: int) -> int:
 	if picking_for == "online":
 		# Everything plugged in here works for the one who sits here.
 		return main.online.me
+	if picking_for == "solo":
+		return 0
 	var at := picks.find_custom(func(p): return p.source == who)
 	return _computer_to_pick() if at == 0 and picks[0].ready and _is_computer_there() else at
 
@@ -1174,7 +1202,10 @@ func _step_back(_who: int, side: int) -> void:
 	else:
 		# Next time the left one is up for grabs again.
 		_touched = false
-		main.to_title()
+		if picking_for == "solo":
+			open("solo")
+		else:
+			main.to_title()
 
 
 ## Which gamepads are plugged in. Tests, which cannot plug in any, put their own list here.
@@ -1583,6 +1614,12 @@ func _draw() -> void:
 			_draw_stage()
 		"results":
 			_draw_results()
+		"solo":
+			_shade(0.80)
+			_draw_list("SOLO", Vector2(size.x * 0.5 - 330, 230), 660.0)
+			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
+		"run", "tally", "finale", "scores":
+			run_screens.draw(screen, _screen_age)
 
 
 func _shade(strength: float) -> void:
@@ -1606,7 +1643,7 @@ func _draw_title() -> void:
 	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
 	# To play online, both need the same one.
 	Style.write(self, Vector2(size.x - 24, 32), "Version " + main.online.game_version(), 14, Style.DIM, 1.0, 4, Style.plain())
-	_draw_rows(Vector2(64, 230), 400.0, 49.0, 27)
+	_draw_rows(Vector2(64, 224), 400.0, 45.0, 25)
 	var all := rows()
 	_foot("")
 	main.prompts.write(self, Vector2(64, size.y - 13), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 15, Style.DIM)
@@ -1722,9 +1759,12 @@ func _draw_star(at: Vector2, radius: float, col: Color) -> void:
 func _draw_select() -> void:
 	_shade(0.86)
 	var training := picking_for == "training"
-	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "TEAM BATTLE" if _in_teams() else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
+	var alone := picking_for == "solo"
+	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "ARCADE" if alone else "TEAM BATTLE" if _in_teams() else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
 	var online: bool = picking_for == "online"
-	if not training:
+	if alone:
+		run_screens.draw_choice()
+	elif not training:
 		main.prompts.write(self, Vector2(size.x * 0.5, 82), rules_text() + ("" if online and not main.online.is_host() else "     {more}  Change the rules"), 15, Style.DIM, 0.5)
 	if picking_for == "versus":
 		_draw_count(Vector2(24, 50))
@@ -1737,7 +1777,7 @@ func _draw_select() -> void:
 		var beat := 0.5 + 0.5 * sin(_age * 6.0)
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
-		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
+		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY FOR THE RUN" if alone else "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
 	elif _all_ready():
 		# All of them on one side.
 		var box := Rect2(size.x * 0.5 - 300, size.y * 0.5 - 70, 600, 100)
@@ -1748,8 +1788,8 @@ func _draw_select() -> void:
 	if online and main.online.is_together():
 		_draw_lobby_line()
 	var host := "Your friend" if picks.size() == 2 else "P1"
-	var on_ready := host + " picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the stage"
-	_foot((on_ready if ready else "{turn}  Choose     {color}  Colors     %s{ok}  Pick" % ("{team}  Team     " if _in_teams() else "")) + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
+	var on_ready := host + " picks the stage" if online and not main.online.is_host() else "{ok}  Begin" if alone else "{ok}  Go on to the stage"
+	_foot((on_ready if ready else "{turn}  Choose     {color}  Colors     %s{ok}  Pick" % ("{team}  Team     " if _in_teams() else "{choose}  Difficulty     " if alone else "")) + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
 	if picking_for == "versus" and (_is_computer_there() or picks.size() < MOST):
 		# Whoever holds the other controller reads this, so it shows his button.
 		var other: int = main.prompts.some_controller()

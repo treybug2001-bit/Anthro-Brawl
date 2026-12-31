@@ -206,6 +206,11 @@ static func is_number(v: Variant) -> bool:
 	return v is int or v is float and is_finite(v)
 
 
+## What one fighter has for himself in an uneven match.
+static func _is_own(o: Variant) -> bool:
+	return o is Dictionary and o.keys().all(func(key): return key in ["stocks", "percent", "launch"]) and o.values().all(func(v): return is_number(v) and v >= 0 and v < 1000)
+
+
 ## Does everything in here have the shape it should have? Whether there is such a stage or fighter is up to others.
 static func _is_fair(h: Dictionary) -> bool:
 	for key in ["version", "stage"]:
@@ -230,6 +235,8 @@ static func _is_fair(h: Dictionary) -> bool:
 	for key in ["teams", "team_damage"]:
 		if not r.get(key, false) is bool:
 			return false
+	if r.has("each") and not (r.each is Array and r.each.size() == many and r.each.all(_is_own)) or not r.get("against_clock", 0) is int:
+		return false
 	var teams: Variant = h.get("teams", [])
 	if not teams is Array or not teams.all(func(t): return t is int and t >= 0 and t < many) or teams.size() != (many if r.get("teams", false) else 0) or teams and teams.min() == teams.max():
 		return false

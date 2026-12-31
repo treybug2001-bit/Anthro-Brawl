@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters, five stages, real matches
-for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, nine short lessons for
-beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
+for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run to fight
+through alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -33,6 +33,21 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - When something goes wrong, the lesson says what: jumped too high, grabbed too early, held it too soon.
 - The pause menu can show a step, skip it, or begin the lesson again. With a step skipped, the lesson is not ticked off.
 - All words, places and demonstrations are in `data/lessons.json`. `sim/lesson.gd` explains how to read it, so you can write your own steps.
+
+## Solo
+
+- **Arcade**, under Solo on the title: six fights in a row, each a little harder. Two duels, a tag team with somebody you have beaten at your side, your rival,
+  three tired opponents at once, and your own reflection. Who waits where is different every run. A boss at the end is still to come.
+- On the fighter select, up and down set the difficulty: Easy, Normal, Hard or Brutal. It decides how well the computer plays, how many stocks both sides have,
+  and what points are worth (times 1, 1.5, 2 and 3).
+- Every fight lasts five minutes at most. If time runs out, you have lost, however far ahead you were.
+- Points come from winning, knockouts, damage, your longest combo, stocks left and time left. Whoever never needs a continue gets a bonus at the end.
+- A lost fight can be tried again as often as you like, but every continue takes half of your points. Leaving in the middle of a fight counts as losing it.
+- On the map between the fights you can leave at any time. Go on with your run, in the solo menu, brings you back to the same place, also after closing the game.
+  There is one run at a time: a new one ends the old one, which still counts for the best scores.
+- Best scores are kept for every fighter on every difficulty. One star: all the way through. Two stars: without a continue.
+- Each fight is saved as a replay like any other match. Tab, or Y, on the points screen shows it.
+- The fights, difficulties, rivals and points are in `data/arcade.json`. `sim/arcade.gd` explains how to read it.
 
 ## Matches
 
@@ -276,6 +291,8 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_spark_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_sound_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_arcade_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_solo_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_feel_tests.gd
@@ -957,6 +974,17 @@ Your table gives six values for each of the first three characters. Everything e
   out of a fight between two others. It has nothing against people in particular, and blocks blows from anybody.
 - The slow motion on the last hit only comes when just two are left and one of them is on his last stock.
 
+**Solo: the Arcade** (`data/arcade.json`)
+- You chose the Arcade as the first solo mode. The six fights, their order, the texts, the four difficulties and all points are mine.
+- Rivals: Flak and Marshal Talon, Halvard and Yuzu, Bruno and Dr. Trotter.
+- Everybody waits at home: Flak and Talon on the airstrip, Yuzu at the springs, Halvard on the rooftop, Trotter on his hospital, Bruno in his ring. If that
+  would be the same stage twice in a row, the next opponent's home is taken.
+- The three at once start every stock at 40%, have one stock each and fly 1.25 times as far. On Easy they all fly a little further, and you a little less far.
+- Computers of the same level as the opponents of Normal win about three of four early fights, and one of three against the rival and the reflection.
+- A match can now be uneven: `each` in its rules gives a fighter his own stocks, starting damage and launch power, and `against_clock` names the side that loses
+  when time runs out. Only the Arcade uses them. All other matches are exactly as before.
+- Your run and best scores are in `solo.json` in the game's user folder, next to your other choices.
+
 **Team battles** (`teams` and `team_damage` in `data/rules.json`)
 - You asked for teams and a setting for team damage. The rest is my choice: two teams, red and blue, of any size, and everybody has his own stocks.
 - Without team damage attacks, grabs, needles, whips and reflectors pass a teammate as if he were not there, and swords of one team do not clash. With
@@ -1282,6 +1310,15 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**The Arcade**
+- [ ] Play a run on Normal. Does it get harder at the right pace, or is a fight out of line?
+- [ ] Tag team: is your partner a help, or in your way?
+- [ ] Three at once: fun, or only chaos?
+- [ ] Lose a fight on purpose. Is half of the points the right price for a continue?
+- [ ] Leave on the map, close the game, and go on. Is everything as you left it?
+- [ ] Is six fights the right length, with a boss still to come?
+- [ ] Try Hard, and one fight on Brutal. Are they worth their points?
 
 **The hospital and the arena**
 - [ ] Trotter General: do the two platforms feel like Pokémon Stadium 2, in width, height and distance from the edges?

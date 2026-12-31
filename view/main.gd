@@ -35,6 +35,7 @@ const Picture := preload("res://view/picture.gd")
 const FrameCounter := preload("res://view/frame_counter.gd")
 const Replays := preload("res://view/replays.gd")
 const Playback := preload("res://view/playback.gd")
+const Solo := preload("res://view/solo.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Style := preload("res://view/style.gd")
 
@@ -97,8 +98,9 @@ var rules: Dictionary = {}
 var wins: Array = [0, 0]
 ## "P1", "CPU 5"
 var player_names: Array = ["P1", "P2"]
-## Those who play the match, as they were picked.
+## Those who play the match, as they were picked, and the rules it is played by.
 var _picks: Array = []
+var _match_rules: Dictionary = {}
 ## The shared numbers as they were, while a replay is played with its own.
 var _own_numbers := {}
 
@@ -150,6 +152,8 @@ var frame_counter = FrameCounter.new()
 var online = Online.new()
 var replays
 var playback
+## The run through the Arcade, and best scores.
+var solo
 
 
 func _ready() -> void:
@@ -188,6 +192,10 @@ func _ready() -> void:
 	if get_tree().get_script() != null:
 		replays.folder = ""
 	playback = Playback.new(self)
+	solo = Solo.new(self)
+	if get_tree().get_script() != null:
+		solo.path = ""
+	solo.recall()
 	_new_field(data.stage.id)
 	camera.set_frustum(2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)) * CAMERA_NEAR, Vector2(0, -CAMERA_RAISE * CAMERA_NEAR), CAMERA_NEAR, 200.0)
 	_aim_camera()
@@ -290,6 +298,7 @@ func show_stage(id: String) -> void:
 
 func to_title() -> void:
 	online.leave()
+	solo.leave()
 	show_fight()
 	menus.open("title")
 
@@ -365,19 +374,31 @@ func _new_set() -> void:
 func rematch() -> void:
 	if wins.max() >= wins_needed():
 		_new_set()
+	_match_rules = rules
 	_set_up(next_stage())
+	replays.begin()
+
+
+## The next fight of the run he is on.
+func begin_fight() -> void:
+	_picks = solo.picks()
+	# Whatever he has just pressed is what he plays with, and is missed if it is pulled out.
+	_picks[0].source = devices.last_source
+	_match_rules = solo.run.rules()
+	_new_set()
+	_set_up(solo.run.fight().stage)
 	replays.begin()
 
 
 func _set_up(stage: String) -> void:
 	mode = "versus"
 	_new_field(stage)
-	_start_match(_picks, rules)
+	_start_match(_picks, _match_rules)
 	var seats := []
 	player_names = []
 	for i in _picks.size():
 		var p: Dictionary = _picks[i]
-		player_names.append("CPU %d" % p.level if p.source == Menus.CPU else "P%d" % (i + 1))
+		player_names.append(p.get("name", "CPU %d" % p.level if p.source == Menus.CPU else "P%d" % (i + 1)))
 		seats.append([] if p.source == Menus.CPU else [p.source])
 	if _picks.slice(1).all(func(p): return p.source == Menus.CPU):
 		# Alone, the other controllers in the room work for him too.
@@ -412,7 +433,7 @@ func watch(path: String, from_results := false) -> bool:
 	var tape = replays.read(path)
 	if tape == null:
 		return false
-	var back_to := {"stage": data.stage.id, "picture": Keeper.new(world).save()} if from_results else {}
+	var back_to := {"stage": data.stage.id, "picture": Keeper.new(world).save(), "screen": menus.screen} if from_results else {}
 	var h: Dictionary = tape.head
 	mode = "replay"
 	_new_field(h.stage)
@@ -441,7 +462,7 @@ func leave_replay() -> void:
 	# Everything as it was when the match had just ended.
 	_set_up(back_to.stage)
 	Keeper.new(world).restore(back_to.picture)
-	menus.open("results")
+	menus.open(back_to.screen)
 
 
 func _start_match(picks: Array, how: Dictionary) -> void:
@@ -480,7 +501,7 @@ func only_computers_left() -> bool:
 
 
 func wins_needed() -> int:
-	return (int(rules.set_length) + 1) / 2
+	return 1 if solo.is_on() else (int(rules.set_length) + 1) / 2
 
 
 func fighter_name(id: String) -> String:
@@ -501,6 +522,10 @@ func finish_match() -> void:
 	for i in wins.size():
 		wins[i] += int(world.versus.has_won(i))
 	replays.end(true)
+	if solo.is_on():
+		solo.finish(world.versus)
+		menus.open("tally" if solo.outcome.won else "run")
+		return
 	menus.open("results")
 
 

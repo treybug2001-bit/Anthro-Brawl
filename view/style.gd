@@ -58,6 +58,14 @@ static func write(on: CanvasItem, at: Vector2, s: String, size: int, col := Colo
 	on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
+## "12,300"
+static func thousands(n: int) -> String:
+	var out := str(absi(n))
+	for i in range(out.length() - 3, 0, -3):
+		out = out.insert(i, ",")
+	return ("-" if n < 0 else "") + out
+
+
 ## "1st"
 static func place(n: int) -> String:
 	return ["1st", "2nd", "3rd", "4th"][clampi(n, 1, 4) - 1]

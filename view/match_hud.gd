@@ -118,7 +118,7 @@ func _say(text: String, life: int, color: Color, letters: int) -> void:
 
 
 func _process(delta: float) -> void:
-	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned"]
+	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "tally", "finale"]
 	if not visible:
 		return
 	queue_redraw()
@@ -146,6 +146,8 @@ func _draw() -> void:
 	if main.world.versus == null:
 		return
 	_draw_clock()
+	if main.solo.is_on() and main.mode == "versus" and not main.solo.run.is_done():
+		_draw_run()
 	_draw_tags()
 	_draw_line_state()
 	if main.only_computers_left() and not main.menus.is_open():
@@ -166,6 +168,18 @@ func _draw_clock() -> void:
 	var col: Color = Style.HOT.lerp(Color.WHITE, 0.5 * (1.0 - beat)) if last else Color.WHITE
 	Style.bar(self, Rect2(size.x * 0.5 - 70, 10, 126, 46), Color(Style.DARK, 0.72))
 	Style.write(self, Vector2(size.x * 0.5, 47), v.time_text(), 38, col, 0.5, 4)
+
+
+## In the Arcade: how far he is, and before a fight what it is about.
+func _draw_run() -> void:
+	var v = main.world.versus
+	var run = main.solo.run
+	Style.write(self, Vector2(24, 34), main.solo.step_text().to_upper(), 22, Color.WHITE, 0.0, 5)
+	Style.write(self, Vector2(24, 58), Style.thousands(run.state.score) + " points", 16, Style.GOLD, 0.0, 4, Style.plain())
+	if v.phase == "count" and not v.sudden:
+		var out := minf(v.age / 10.0, 1.0)
+		Style.bar(self, Rect2(size.x * 0.5 - 320.0 * out, 74, 640.0 * out, 62), Color(Style.DARK, 0.8 * out), 20.0)
+		Style.write(self, Vector2(size.x * 0.5, 119), run.fight().title.to_upper(), 40, Color(Style.GOLD, out), 0.5, 6)
 
 
 ## Online: how long news take to the other side and back, and a word when none come.

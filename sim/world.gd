@@ -109,6 +109,11 @@ func surface_at(i: int, ahead: int) -> Dictionary:
 	return out
 
 
+## How far this one flies, times what the numbers say: by the rules of the match, and his own in an uneven one.
+func launch_rate_on(f) -> float:
+	return launch_rate * versus.own(f.index, "launch", 1.0) if versus else launch_rate
+
+
 func add_fighter(character: Dictionary):
 	var f = Fighter.new(self, fighters.size(), character)
 	fighters.append(f)
@@ -402,7 +407,7 @@ func _land_hit(hit: Dictionary) -> void:
 	if crouched:
 		kb *= c.crouch_knockback_mult
 	if pull.is_empty() and not box.has("draw"):
-		kb *= launch_rate
+		kb *= launch_rate_on(victim)
 	var angle := Combat.launch_angle(box.angle, kb, victim.grounded, c)
 	var side := _side_of(hit)
 	if not pull.is_empty():
@@ -612,7 +617,7 @@ func _release_throw(f, victim) -> void:
 	var at: Vector2 = victim.body_point("chest")
 	var clip_time: float = victim.pose.time
 	_hurt(victim, damage, f)
-	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb) * launch_rate
+	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb) * launch_rate_on(victim)
 	var angle := Combat.launch_angle(t.angle, kb, false, c)
 	var side: int = -f.facing if t.get("back", false) else f.facing
 	var freeze := Combat.hitlag(damage)
