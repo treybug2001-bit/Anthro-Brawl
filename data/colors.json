@@ -153,22 +153,22 @@
 	],
 	"trotter": [
 		{"id": "classic", "name": "Classic", "chips": ["#f1eff3", "#5a9ae6", "#f59aa6"]},
-		{"id": "night", "name": "Night Shift", "chips": ["#23262f", "#b3202c", "#e2a58e"], "eyes": {"iris": "#1a0f0c", "white": "#1a0f0c"}, "paint": {
+		{"id": "night", "name": "Night Shift", "chips": ["#23262f", "#b3202c", "#e2a58e"], "eyes": {"iris": "#5e1c12"}, "paint": {"HAIR": "#2c2326", 
 			"PINK": "#e2a58e", "PINK_D": "#a85a4c", "SNOUT": "#d58a78", "BLUSH": "#cf7a6c", "SPOT": "#e2a58e",
 			"COAT": "#23262f", "COAT_D": "#0e1016", "COAT_L": "#343946", "BUTTON": "#c9ced8", "THREAD": "#5c6476", "HOLES": "#2a2d38",
 			"SCRUB": "#b3202c", "SCRUB_D": "#6a0f18", "SCRUB_T": "#ec8a8f", "TUBE": "#c9ced8", "TUBE_L": "#ffffff", "STEEL": "#d8b04c",
 			"SHOE": "#1c1c22", "SHOE_D": "#0b0b0f", "SHOE_RUB": "#5a5b68", "SOLE": "#b3202c"}},
-		{"id": "surgeon", "name": "Surgeon", "chips": ["#2f8f7a", "#bfe6d8", "#c98d6a"], "eyes": {"iris": "#170f0a", "white": "#170f0a"}, "paint": {
+		{"id": "surgeon", "name": "Surgeon", "chips": ["#2f8f7a", "#bfe6d8", "#c98d6a"], "eyes": {"iris": "#46471a"}, "paint": {"HAIR": "#2e211a", 
 			"PINK": "#c98d6a", "PINK_D": "#875038", "SNOUT": "#b97558", "BLUSH": "#b4664e", "SPOT": "#8a5a42",
 			"COAT": "#2f8f7a", "COAT_D": "#17584a", "COAT_L": "#46ab94", "BUTTON": "#e9f5ef", "THREAD": "#a5dccb", "HOLES": "#2b6f60",
 			"SCRUB": "#bfe6d8", "SCRUB_D": "#79ad9c", "SCRUB_T": "#ffffff", "TUBE": "#26323a", "TUBE_L": "#5d727e",
 			"SHOE": "#e8ece9", "SHOE_D": "#9aa8a2", "SHOE_RUB": "#ffffff", "SOLE": "#2f8f7a"}},
-		{"id": "spotted", "name": "Country Doctor", "chips": ["#8a5b34", "#f3c9b8", "#39322f"], "eyes": {"iris": "#120d0b", "white": "#120d0b"}, "paint": {
+		{"id": "spotted", "name": "Country Doctor", "chips": ["#8a5b34", "#f3c9b8", "#39322f"], "eyes": {"iris": "#4a2d16"}, "paint": {"HAIR": "#2b2420", 
 			"PINK": "#f3c9b8", "PINK_D": "#c08672", "SNOUT": "#eeb0a0", "BLUSH": "#e8a090", "SPOT": "#39322f",
 			"COAT": "#8a5b34", "COAT_D": "#4f3119", "COAT_L": "#a5723f", "BUTTON": "#f0dcae", "THREAD": "#e0bd84", "HOLES": "#5a3b20",
 			"SCRUB": "#e9dcbc", "SCRUB_D": "#b09c70", "SCRUB_T": "#fff7e2", "TUBE": "#5c1f1c", "TUBE_L": "#a34a42", "STEEL": "#d8a94c",
 			"SHOE": "#3a2a20", "SHOE_D": "#1a120d", "SHOE_RUB": "#7d6350", "SOLE": "#c79a5c"}},
-		{"id": "medic", "name": "Field Medic", "chips": ["#6f7647", "#e8dfc6", "#ee8f86"], "eyes": {"iris": "#130f0a", "white": "#130f0a"}, "paint": {
+		{"id": "medic", "name": "Field Medic", "chips": ["#6f7647", "#e8dfc6", "#ee8f86"], "eyes": {"iris": "#3c2c14"}, "paint": {"HAIR": "#7c3c1e", 
 			"PINK": "#ee8f86", "PINK_D": "#b5504c", "SNOUT": "#e4776f", "BLUSH": "#df6a64", "SPOT": "#ee8f86",
 			"COAT": "#6f7647", "COAT_D": "#3f4527", "COAT_L": "#858d57", "BUTTON": "#2f2a22", "THREAD": "#b9bd8c", "HOLES": "#6a675a",
 			"SCRUB": "#e8dfc6", "SCRUB_D": "#ab9f7e", "SCRUB_T": "#c8372f", "TUBE": "#c8372f", "TUBE_L": "#f27a6c", "STEEL": "#8f958a",

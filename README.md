@@ -337,7 +337,8 @@ After changing only how he looks (colors, clothes, fur, a face), this is the one
     blender -b --factory-startup --python export.py -- flak skin
 
 Without `skin` his animations are made again too, and `clear.py` then moves hands and feet by a hair, so what hits and where he can be hit moves
-along. `skin` leaves both exactly as they are, and stops if the bones of the new body are not the same.
+along. `skin` leaves both exactly as they are. New bones may be added for new loose parts, like a tail, since no clip moves those. It stops if any other
+bone is missing or somewhere else. `CLOTH` in `view/fighter_view.gd` says which loose parts swing, and how stiffly.
 
 This overwrites the `.glb`, the two `.png` files and the `.blend`. If you edit a `.blend` by hand, export it from Blender instead.
 Set `FIGHTER_OUT` to another folder to try something without touching the game.
@@ -873,6 +874,11 @@ Your table gives six values for each of the first three characters. Everything e
 - He is the smallest, a size you approved: all of him is at 70% of the size he was first made in, with the proportions of your picture. The areas where he can be hit, his shield and how
   he hangs on a ledge shrank with him. How far from a ledge he can still grab it did not, so his way back is as long as before.
 - The size is `SIZE` in `trotter.py`. The export scales the model and the points of his body by it, and `size` in `data/faces.json` tells the view.
+- His looks were gone over once more: a thin line for lips, one row of wide teeth, round cheeks that a grin pushes up, brown eyes with a little white
+  and real lids, soft skin with blush, freckles and a lighter snout, a curly tail, a tuft of hair, and a doctor's mirror on a strap, which a hard hit
+  knocks askew. The mirror, the tuft and the freckles are my own additions. Animations, hitboxes and where he can be hit did not change.
+- His eyes used to lean to one side, both the same way, as the bones they sit on were turned. They stand upright now.
+- The tail hangs on his hips and is stiff, so that the coat flies up on both sides of it instead of catching on it.
 - All your stats are in as they are: weight 100, walk 1.1, dash and run 1.5, air speed 0.9, fall 1.7 and 2.3, gravity 0.095, traction 0.06, 4 frames to leave the
   ground, jumps of 29, 11.025 and 26.7, and no wall jump.
 - All your damage too, move by move. Down air and Tornado have the frames you gave. For all others there were none, so when they hit, how long they take
@@ -1067,7 +1073,7 @@ Your table gives six values for each of the first three characters. Everything e
 - Halvard's suit is a shade lighter, still black next to anything else. Flak's cap is dark brown now, his ears light, and his jacket redder than both,
   so the three no longer melt into one. Yuzu's bandages are paler and his fur redder.
 - Loose fur: Halvard's cheeks, neck and tail, Flak's ears, cheeks and tail, Yuzu's head and upper arms, Bruno's hump, chest, elbows, ears and tail.
-  Talon has loose feathers on the back of his head and his ruff. Dr. Trotter gets none: pigs are bald, and his coat covers the rest.
+  Talon has loose feathers on the back of his head and his ruff. Dr. Trotter has only a tuft on his head, since pigs are nearly bald.
 - Folds sit where cloth bends or is pulled: elbows, armpits, knees, waist, boots. The coats of Talon and Dr. Trotter and Yuzu's skirt fall in waves.
 - Put right: Halvard's brows grow on his forehead above the glasses, and his collar lies on his shoulders. The wire behind his ear is gone, since it only
   looked like loose bits in the fur. Dr. Trotter's stethoscope has both ear pieces. Nobody's whisker dots stand in rows any more.
@@ -1330,6 +1336,8 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 
 **Dr. Trotter**
 - [ ] Is he the pig from your picture? Look at him from all sides, and at his five colors. Do you like the name?
+- [ ] His new face: do the smile, the teeth and the brown eyes look friendly, in the match and on his card? Watch him wince, shout and grin.
+- [ ] The mirror, the tuft and the curly tail: do they suit him, in all five colors? Does the tail ever go through his coat where you can see it?
 - [ ] Walk, run, jump, crouch and shield. Does he move like Dr. Mario: short steps, big gestures?
 - [ ] Jab three times, and aim forward tilt and forward smash up and down with the stick. Do you get the one you want?
 - [ ] Forward smash: does the palm look and sound electric?

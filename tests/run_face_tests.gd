@@ -196,7 +196,7 @@ func test_other_feelings() -> void:
 
 
 func test_hats_and_glasses_come_loose() -> void:
-	for q in [["halvard", "shades"], ["talon", "cap"]]:
+	for q in [["halvard", "shades"], ["talon", "cap"], ["trotter", "mirror"]]:
 		shown("flak", 11.0, q[0])
 		g.percent = 90.0
 		for i in 12:
@@ -204,12 +204,16 @@ func test_hats_and_glasses_come_loose() -> void:
 		var s: Skeleton3D = _views[1]._skeleton
 		var b := s.find_bone(q[1])
 		var place := s.get_bone_pose_position(b)
+		var turned := s.get_bone_pose_rotation(b)
 		var most := 0.0
+		var tilt := 0.0
 		show_frame(Pad.make(1, 0, A))
 		for i in 60:
 			show_frame()
 			most = maxf(most, s.get_bone_pose_position(b).distance_to(place))
-		check("a hard hit knocks the %s of %s loose" % [q[1], q[0]], most > 0.02, most)
+			tilt = maxf(tilt, rad_to_deg(s.get_bone_pose_rotation(b).angle_to(turned)))
+		# The mirror sits on a hinge. It may tilt, but not leave its strap.
+		check("a hard hit knocks the %s of %s loose" % [q[1], q[0]], tilt > 20.0 and most < 0.01 if q[1] == "mirror" else most > 0.02, [most, tilt])
 		for i in 240:
 			show_frame()
 			if g.state == "wait" and i > 120:
@@ -217,7 +221,8 @@ func test_hats_and_glasses_come_loose() -> void:
 		g.percent = 0.0
 		for i in 60:
 			show_frame()
-		check("...and they are back in place afterwards", s.get_bone_pose_position(b).distance_to(place) < 0.002, [s.get_bone_pose_position(b).distance_to(place), g.state])
+		var left := rad_to_deg(s.get_bone_pose_rotation(b).angle_to(turned))
+		check("...and they are back in place afterwards", s.get_bone_pose_position(b).distance_to(place) < 0.002 and left < 2.0, [s.get_bone_pose_position(b).distance_to(place), left, g.state])
 
 
 func test_nobody_shines() -> void:
@@ -239,6 +244,22 @@ func test_nobody_shines() -> void:
 						plain.append(kind)
 		check("%s wears his painted skin everywhere" % id, plain.is_empty(), plain)
 		check("...and only his metal has any shine", bad.is_empty(), bad)
+
+
+## Tall eyes are drawn out along an axis of the bone they sit on. If that leans, so do they, and both to the same side.
+func test_tall_eyes_stand_upright() -> void:
+	for id in CAST:
+		if not Face.eyes_of(id).has("eye_tall"):
+			continue
+		shown(id)
+		var s: Skeleton3D = _views[0]._skeleton
+		var ups := []
+		for side in ["L", "R"]:
+			var axes := s.get_bone_global_rest(s.find_bone("socket." + side)).basis
+			var up: Vector3 = (axes.x if absf(axes.x.y) > absf(axes.z.y) else axes.z).normalized()
+			ups.append(up * signf(up.y))
+		check("the tall eyes of %s stand upright" % id, ups.all(func(u): return u.y > 0.94), ups)
+		check("...and are alike on both sides", ups[0].distance_to(ups[1] * Vector3(1, 1, -1)) < 0.02, ups)
 
 
 ## The same inputs give the same fight, drawn or not.

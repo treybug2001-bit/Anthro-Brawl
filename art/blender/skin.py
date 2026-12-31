@@ -18,7 +18,7 @@ SHADOW = 0.20       # how far away a neighbour still darkens a place, in tens of
 DARK = np.array([0.30, 0.25, 0.33])
 HIDDEN = 0.66       # how light a place is that another part covers while he stands still
 # Shapes that swap places. None of them may darken another.
-SWAPS = ("Glovefist", "Glovepalm", "Pistol", "Handfist", "Handpalm", "Handgrip", "Propbat", "Propchair", "Prophammer")
+SWAPS = ("Glovefist", "Glovepalm", "Pistol", "Handfist", "Handpalm", "Handgrip", "Propbat", "Propchair", "Prophammer", "Curly")
 
 PARTS = []
 # The stage keeps its colours on the mesh. Only fighters are painted.

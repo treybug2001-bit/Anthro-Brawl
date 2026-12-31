@@ -13,7 +13,7 @@ class Rig:
     def __init__(self, name, m):
         """m holds the landmark measurements, in tens of game units."""
         self.name, self.m = name, m
-        self.head, self.tail, self.parent, self.order = {}, {}, {}, []
+        self.head, self.tail, self.parent, self.order, self.up = {}, {}, {}, [], {}
         b = self.bone
         b("root", (0, 0, 0), (0, 0, 0.1), None)
         b("hips", (0, 0, m["hip"]), (0, 0, m["waist"]), "root")
@@ -48,7 +48,7 @@ class Rig:
         """The rig of an already built character, so clips can be redone without sculpting."""
         r = cls.__new__(cls)
         r.name, r.m, r.ob = name, m, ob
-        r.head, r.tail, r.parent, r.order = {}, {}, {}, []
+        r.head, r.tail, r.parent, r.order, r.up = {}, {}, {}, [], {}
         for b in ob.data.bones:
             r.bone(b.name, b.head_local, b.tail_local, b.parent.name if b.parent else None)
         r.rest = {b.name: np.array(b.matrix_local.to_3x3()) for b in ob.data.bones}
@@ -57,6 +57,10 @@ class Rig:
     def chain(self, names, points, parent):
         for i, n in enumerate(names):
             self.bone(n, points[i], points[i + 1], parent if i == 0 else names[i - 1])
+
+    def stand(self, name, up):
+        """Turns a bone about itself so that its Z axis points this way. Call it before build()."""
+        self.up[name] = v(*up)
 
     def dir(self, n):
         d = self.tail[n] - self.head[n]
@@ -73,6 +77,8 @@ class Rig:
             e.head, e.tail = self.head[n], self.tail[n]
             if self.parent[n]:
                 e.parent = arm.edit_bones[self.parent[n]]
+            if n in self.up:
+                e.align_roll(Vector(self.up[n]))
         bpy.ops.object.mode_set(mode="OBJECT")
         self.ob = ob
         self.rest = {b.name: np.array(b.matrix_local.to_3x3()) for b in arm.bones}

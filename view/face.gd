@@ -272,7 +272,7 @@ func _turn_eyes() -> void:
 	var size: float = _own.get("iris_size", 0.62)
 	_eye.set_shader_parameter("look", eyes)
 	_eye.set_shader_parameter("iris_size", size * now.iris)
-	_eye.set_shader_parameter("pupil_size", size * 0.55 * now.iris * now.pupil)
+	_eye.set_shader_parameter("pupil_size", size * float(_own.get("pupil_share", 0.55)) * now.iris * now.pupil)
 
 
 ## Glasses, a cap or a crest: whatever a hit knocks loose. The file says how far each goes.

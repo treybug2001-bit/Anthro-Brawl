@@ -7,7 +7,7 @@ and art/blender/<name>.blend for hand editing.
   blender -b --factory-startup --python export.py -- <flak|halvard|talon|yuzu|bruno|trotter> [clips|skin]
 
 With "clips" the saved .blend is reused and only the animations are redone.
-With "skin" it is the other way round: he gets a new body on the bones and animations he has. Those were fitted to his shape by
+With "skin" it is the other way round: he gets a new body on the bones and animations he has, and new bones only for new loose parts. Those were fitted to his shape by
 clear.py, and doing that again moves hands and feet a little, and with them what hits and where he can be hit. So use it for
 everything that only looks different: folds, fur, colours. data/poses stays as it is.
 FIGHTER_OUT names another project folder to write to, to try something out."""
@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("FIGHTER_OUT") or os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import bpy
+from mathutils import Vector
 import anims
 import skin
 import tidy
@@ -113,8 +114,26 @@ def reskin(name, module, blend):
     print("BUILT %s in %.0f s" % (name, time.time() - t))
     dress(name, rig)
     new = rig.ob
-    assert [b.name for b in new.data.bones] == [b.name for b in old.data.bones], "he has other bones now"
-    for a, b in zip(new.data.bones, old.data.bones):
+    had = [b.name for b in old.data.bones]
+    more = [n for n in rig.order if n not in had]
+    assert all(n in rig.order for n in had), "he has lost a bone"
+    # Loose parts he did not have before, like a tail. No clip moves them, so all of those stay as they are.
+    assert not [n for n in had if rig.parent[n] in more], "a new bone in the middle of the old ones"
+    if more or rig.up:
+        bpy.context.view_layer.objects.active = old
+        bpy.ops.object.mode_set(mode="EDIT")
+        for n in more:
+            e = old.data.edit_bones.new(n)
+            e.head, e.tail, e.parent = rig.head[n], rig.tail[n], old.data.edit_bones[rig.parent[n]]
+        # Neither do they move those of the face, which may be turned about themselves.
+        for n in rig.up:
+            old.data.edit_bones[n].align_roll(Vector(rig.up[n]))
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for n in more:
+            old.pose.bones[n].rotation_mode = "QUATERNION"
+        print("NEW BONES", *more)
+    for a in new.data.bones:
+        b = old.data.bones[a.name]
         assert max(abs(x) for row in a.matrix_local - b.matrix_local for x in row) < 1e-4 and (a.tail_local - b.tail_local).length < 1e-4, "%s is somewhere else now" % a.name
     for o in [o for o in bpy.data.objects if o.type == "MESH"]:
         o.parent = old

@@ -211,14 +211,15 @@ class Mouth:
     """Cuts a closed head in two along a sheet, and turns the lower part about the hinge until it is open.
     sheet(points) is the height above the line of the lips, corner how far forward it starts, hollow the space inside."""
 
-    def __init__(self, full, hinge, sheet, corner, hollow, lips, soft=0.007):
-        self.full, self.hinge, self.sheet, self.corner, self.hollow, self.lips = full, v(*hinge), sheet, corner, hollow, lips
+    def __init__(self, full, hinge, sheet, corner, hollow, lips, soft=0.007, thin=False):
+        self.full, self.hinge, self.sheet, self.corner, self.hollow, self.lips, self.thin = full, v(*hinge), sheet, corner, hollow, lips, thin
         turn = rot(0, JAW_OPEN, 0)
         self.open = lambda p: swing(p, self.hinge)
         self.shut = lambda p: (p - self.hinge) @ turn + self.hinge
         region = lambda p: smax(sheet(p), corner - p[:, 0], 0.012)
-        self.upper = cut(cut(full, region, soft), hollow, 0.005)
-        jaw = cut(both(full, lambda p: smax(sheet(p), corner - 0.030 - p[:, 0], 0.012), soft), hollow, 0.005)
+        inner = 0.011 if thin else 0.005
+        self.upper = cut(cut(full, region, soft), hollow, inner)
+        jaw = cut(both(full, lambda p: smax(sheet(p), corner - 0.030 - p[:, 0], 0.012), soft), hollow, inner)
         self.jaw = lambda p: jaw(self.shut(p))
 
     def head(self, p):
@@ -250,6 +251,12 @@ class Mouth:
     def color(self, q, c, gum=hexc("#6e2429")):
         """Dark lips along the line, and the inside of the mouth."""
         a = np.abs(self.sheet(q)) + 0.4 * np.maximum(self.corner - 0.004 - q[:, 0], 0) + 0.09 * np.maximum(self.corner + 0.05 - q[:, 0], 0)
+        if self.thin:
+            # Lips that are only a soft line. Right behind it the mouth begins, so the ragged edge of the hollow lies dark in the dark.
+            deep, front = -self.full(q), ramp(q[:, 0], self.corner - 0.036, self.corner - 0.014)
+            c = mix(c, self.lips, ramp(-a, -0.0100, -0.0040) * front * 0.85)
+            within = np.maximum(ramp(-self.hollow(q), -0.0120, -0.0050) * ramp(deep, 0.006, 0.014), ramp(deep, 0.0035, 0.0095) * ramp(-a, -0.06, -0.04) * ramp(q[:, 0], self.corner - 0.045, self.corner - 0.020))
+            return mix(c, mix(np.tile(gum, (len(q), 1)), gum * 0.18, ramp(deep, 0.010, 0.026)), within)
         c = mix(c, self.lips, ramp(-a, -0.0105, -0.0055) * ramp(q[:, 0], self.corner - 0.012, self.corner))
         inside = np.maximum(ramp(-self.hollow(q), -0.0040, 0.0005), ramp(-self.full(q), 0.013, 0.018)) * ramp(-self.full(q), 0.003, 0.006) * ramp(q[:, 0], self.corner - 0.03, self.corner - 0.01)
         return mix(c, gum, inside)
@@ -331,6 +338,8 @@ def face_bones(r, warp, jaw, eyes, brow, lip=None, snarl=None, gaze=None, tall=F
         g = v(*(gaze or (1, 0, 0))) * f
         if tall:
             b("socket." + s, v(*eyes) * f, g * 0.06)
+            # The game draws the eyes out along the Z axis of this bone, so it has to be upright.
+            r.stand("socket." + s, (0, 0, 1))
         for n, at, d in (("lid_up.", eyes, g * 0.06), ("lid_low.", eyes, g * 0.06), ("brow.", brow, v(0.05, 0, 0)), ("lip.", lip, v(0.04, 0, 0)), ("snarl.", snarl, v(0.04, 0, 0))):
             if at is not None:
                 b(n + s, v(*at) * f, d, "socket." + s if tall and n[:3] == "lid" else "head")
@@ -374,9 +383,9 @@ def eye(r, mats, side, c, rad, gaze, lid_color, lash=0.0):
         r.attach(painted(name[:-1].title().replace("_", "") + side, verts, faces, color), name + side, mats["fur"])
 
 
-def teeth(r, mats, mouth, name, places, size, up, bone="head", long=()):
+def teeth(r, mats, mouth, name, places, size, up, bone="head", long=(), flat=False):
     """A row of teeth at these places on the edge of the hollow. up is the height of the gums on the line of the lips.
-    long names the ones that are fangs, as {number: length}."""
+    long names the ones that are fangs, as {number: length}. flat ones are wide, with a straight edge."""
     fs = []
     side = 1 if bone == "jaw" else -1
     at = np.array([(x, y, up(x, y)) for x, y in places])
@@ -387,6 +396,8 @@ def teeth(r, mats, mouth, name, places, size, up, bone="head", long=()):
         turn = rot(0, 0, math.degrees(math.atan2(way[1], way[0])))
         if i in dict(long):
             fs.append(cap(a - v(0, 0, side * size * 0.6), a + v(0, 0, side * dict(long)[i]), size * 0.62, size * 0.10))
+        elif flat:
+            fs.append(box(a, (wide * 1.0, size * 0.40, size * 0.90), turn, size * 0.27))
         else:
             fs.append(egg(a, (wide * 1.12, size * 0.46, size * 0.95), turn))
     ob = mesh(name, add(0.0006, *fs), at.min(axis=0) - 0.05, at.max(axis=0) + 0.05, size * 0.19, hexc("#faf5e6"))

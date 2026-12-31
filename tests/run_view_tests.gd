@@ -133,6 +133,10 @@ func test_swinging_parts_exist() -> void:
 		if id == "bruno":
 			for bone in ["palm.L", "palm.R", "fist.L", "fist.R", "grip.L", "grip.R", "bat.R", "chair.R", "hammer.R"]:
 				check("Bruno has %s" % bone, skeleton.find_bone(bone) >= 0)
+		if id == "trotter":
+			for part in [["curl1", "hips"], ["tuft1", "head"], ["mirror", "head"]]:
+				var on := skeleton.get_bone_parent(skeleton.find_bone(part[0]))
+				check("Dr. Trotter's %s hangs on his %s" % part, on >= 0 and skeleton.get_bone_name(on) == part[1], on)
 		model.free()
 	for i in FighterView.CLOTH.size():
 		check("somebody has %s to swing" % FighterView.CLOTH[i][0], found.has(i))

@@ -1,4 +1,4 @@
-"""Dr. Trotter: pig, family doctor. White coat, scrubs, stethoscope and very big shoes. The all-rounder who hits hard."""
+"""Dr. Trotter: pig, family doctor. White coat, scrubs, stethoscope, a mirror on his forehead and very big shoes. The all-rounder who hits hard."""
 from parts import *
 from rig import Rig
 
@@ -8,8 +8,10 @@ SCRUB, SCRUB_D, TUBE, TUBE_L = hexc("#5a9ae6"), hexc("#2f62ac"), hexc("#1c2746")
 SHOE, SHOE_D, SOLE, STEEL = hexc("#7a3f1f"), hexc("#43200f"), hexc("#dfae6c"), hexc("#aeb4bd")
 # Smaller things. A set of other colours (data/colors.json, painted by colors.py) can change any of these names.
 THREAD, SCRUB_T, SHOE_RUB, SPOT, HOLES = hexc("#cfcbd8"), hexc("#a9cbf5"), hexc("#b06a3a"), hexc("#f59aa6"), hexc("#8a8496")
+# The tuft on his head and his brows, and the strap of the mirror.
+HAIR, STRAP = hexc("#8a4526"), hexc("#1c2746")
 # The same as another colour, unless a set says otherwise.
-SAME = {"LAPEL": "COAT_L", "TROUSERS": "SCRUB", "TROUSERS_D": "SCRUB_D", "SPOT": "PINK"}
+SAME = {"STRAP": "TUBE", "LAPEL": "COAT_L", "TROUSERS": "SCRUB", "TROUSERS_D": "SCRUB_D", "SPOT": "PINK"}
 LAPEL, TROUSERS, TROUSERS_D = COAT_L, SCRUB, SCRUB_D
 
 M = dict(hip=0.515, waist=0.60, chest=0.71, neck=0.885, head=0.945, top=1.50, sh_w=0.200, sh_z=0.822,
@@ -20,6 +22,7 @@ BIG_HEAD = enlarge((0.0, 0, 1.42), 1.09, 0.83, 0.94)
 SIZE = 0.70
 C = v(0.0, 0, 1.215)            # the middle of his head
 EYE, GAZE, EYE_R, TALL = v(0.196, 0.100, 1.318), v(1, 0.40, 0.26), 0.045, 1.55
+HINGE = (0.150, 0, 1.470)       # what the mirror on his forehead turns on
 
 
 def equip(r):
@@ -60,11 +63,15 @@ def make():
         for n in ("palm.", "fist."):
             r.bone(n + s, r.head["hand." + s], r.tail["hand." + s], "hand." + s)
     r.chain(["coat1", "coat2"], [(-0.165, 0, 0.53), (-0.205, 0, 0.42), (-0.235, 0, 0.30)], "hips")
+    # His tail comes out where the slit in the coat ends. It hangs on him and not on the coat, which may fly up on both sides of it.
+    r.chain(["curl1", "curl2"], [(-0.150, 0, 0.452), (-0.262, 0, 0.452), (-0.345, 0, 0.500)], "hips")
+    r.chain(["tuft1", "tuft2"], [BIG_HEAD(v(*q)) for q in ((-0.030, 0, 1.480), (-0.040, 0, 1.535), (0.005, 0, 1.590))], "head")
+    r.bone("mirror", BIG_HEAD(v(*HINGE)), BIG_HEAD(v(*HINGE) + v(0.05, 0, 0.03)), "head")
     r.build()
     equip(r)
     white = cloth(0.0130, 0.30, 0.7, 0.03)
     mats = {
-        "fur": stuff("Skin", hide(135.0)), "coat": stuff("Coat", white), "scrub": stuff("Scrubs", cloth(0.0110, 0.6, 0.9, 0.06)), "tube": stuff("Tube", plain(0.5)),
+        "fur": stuff("Skin", fur((-0.75, 0, -0.55), (0, 0, -1), 105.0, 40.0, 0.30, 0.26)), "coat": stuff("Coat", white), "scrub": stuff("Scrubs", cloth(0.0110, 0.6, 0.9, 0.06)), "tube": stuff("Tube", plain(0.5)),
         "leather": stuff("Leather", leather(58.0, 0.7, SHOE_RUB, 0.35, 0.5)), "sole": stuff("Sole", plain(1.0)), "steel": stuff("Steel", metal(1.25, 0.8, 0.30), 0.5, 0.45),
         "button": stuff("Button", plain(0.5)), "eye": stuff("Eye"), "tooth": stuff("Tooth", plain(0.6)),
     }
@@ -86,8 +93,10 @@ def make():
                 out.append(0.5 * ((2 * a[i]) + (a[i + 1] - a[i - 1]) * t + (2 * a[i - 1] - 5 * a[i] + 4 * a[i + 1] - a[i + 2]) * t ** 2 + (3 * a[i] - a[i - 1] - 3 * a[i + 1] + a[i + 2]) * t ** 3))
         return np.array(out + [pts[-1]])
 
-    # --- Head: one big round ball, a snout like a plug, and a smile from ear to ear ---
+    # --- Head: one big round ball, a snout like a plug, and a smile from ear to ear, with round cheeks that it pushes up ---
     skull = add(0.07, egg(C, (0.262, 0.282, 0.283)), mirror(egg((0.035, 0.105, 1.115), (0.185, 0.165, 0.150))))
+    APPLE = v(0.150, 0.186, 1.207)
+    skull = add(0.030, skull, mirror(egg(APPLE, (0.068, 0.066, 0.056))))
     s0 = v(0.262, 0, 1.172)
     snoutf = squash(disc(s0, 0.121, 0.112, rot(0, 90 - 3, 0), 0.036), s0, (1, 1, 0.74))
     bare = add(0.036, skull, snoutf)
@@ -101,7 +110,7 @@ def make():
     # The line of the lips lies close under the snout, and climbs high up into the cheeks.
     lips = lambda p: p[:, 2] - (1.066 + 0.098 * (np.clip(0.222 - p[:, 0], 0, 0.2) / 0.100) ** 1.55)
     hollow = egg((0.098, 0, 1.082), (0.112, 0.205, 0.080))
-    mouth = Mouth(head, (0.020, 0, 1.105), lips, 0.118, hollow, hexc("#b8465a"))
+    mouth = Mouth(head, (0.020, 0, 1.105), lips, 0.126, hollow, PINK_D * 0.80, 0.011, thin=True)
     neck = cap((-0.012, 0, 0.78), (0.0, 0, 1.02), 0.108, 0.125)
     flap_z = (T - B) / np.linalg.norm(T - B)
     out_ = v(0.70, 0.66, 0.28)
@@ -112,36 +121,50 @@ def make():
     o2 = out_ - root_z * (out_ @ root_z)
     o2 /= np.linalg.norm(o2)
     root = np.stack([o2, np.cross(root_z, o2), root_z], axis=1)
-    hang = squash_local(path([(0, 0, -0.005), (0, 0.006, 0.09), (0, 0.006, 0.195), (0, 0.0, 0.262)], [0.088, 0.112, 0.096, 0.056]), B, flap, (0.23, 1, 1))
+    hang = squash_local(path([(0, 0, -0.005), (0, 0.006, 0.09), (0, 0.006, 0.185), (0.050, 0.004, 0.245), (0.110, 0.0, 0.284)], [0.088, 0.112, 0.090, 0.054, 0.020]), B, flap, (0.23, 1, 1))
     stand = squash_local(path([(0, 0, -0.03), (0, 0, 0.115)], [0.076, 0.086]), A, root, (0.34, 1, 1))
     ears = mirror(add(0.030, hang, stand))
     whole = lambda p: smin(smin(mouth.head(p), neck(p), 0.03), ears(p), 0.022)
+    # A few freckles on each cheek, no two sides alike.
+    rng = np.random.default_rng(5)
+    freckles = on_skin(bare, [(0.176 + a + rng.uniform(-0.005, 0.005), k * (0.186 + b + rng.uniform(-0.005, 0.005)), 1.226 + c) for k in (-1, 1) for a, b, c in
+                              ((0.004, -0.030, 0.012), (0.0, -0.004, 0.022), (-0.012, 0.022, 0.012), (0.008, -0.014, -0.010), (-0.006, 0.014, -0.014))])
+    big_ = rng.uniform(0.0050, 0.0078, len(freckles))
+    PALE = PINK * 0.68 + v(1.0, 0.90, 0.85) * 0.32
     patches = [((0.02, 0.20, 1.40), 0.085), ((-0.20, -0.05, 1.33), 0.10), ((0.13, -0.24, 1.13), 0.055), ((-0.16, 0.17, 1.12), 0.08), ((0.20, -0.02, 1.43), 0.045)]
 
     def skin_color(p, n):
-        p = mouth.closed(p)
+        # The ears hang next to the jaw, but have nothing to do with it.
+        e = ramp(-ears(p), -0.010, 0.004) * (np.abs(p[:, 1]) > 0.13)
+        p = np.where(e[:, None] > 0, p, mouth.closed(p))
         x, a, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
         c = shade(PINK, p, n, 0.86)
         # Spots, for pigs who have some.
         rag = 0.014 * noise(p * 26, 91) + 0.006 * noise(p * 70, 92)
         for o, big in patches:
             c = mix(c, SPOT, ramp(big - np.linalg.norm(p - v(*o), axis=1) + rag, -0.004, 0.004))
-        c = mix(c, SNOUT, ramp(-snoutf(p), -0.020, 0.004))
-        cheek = np.linalg.norm((p - v(0.150, 0, 1.165)) * v(1, 0, 1) + np.stack([0 * a, a - 0.205, 0 * a], axis=1), axis=1)
-        c = mix(c, BLUSH, ramp(-cheek, -0.085, -0.020) * 0.42)
+        # Lighter round the chin and the throat, and on the plate of the snout, which has a darker rim.
+        c = mix(c, PALE, ramp(1.095 - z, 0.0, 0.07) * ramp(x, -0.02, 0.10) * (1 - e) * 0.45)
+        c = mix(c, SNOUT, ramp(-snoutf(p), -0.020, 0.004) * 0.8)
+        plate = np.hypot(p[:, 1] / 0.106, (z - 1.170) / 0.078)
+        c = mix(c, PALE, ramp(-plate, -1.0, -0.78) * ramp(x, 0.335, 0.350) * 0.85)
+        cheek = np.linalg.norm((np.stack([x, a, z], axis=1) - APPLE - v(0.02, 0.02, 0.004)) * v(1, 1, 1.15), axis=1)
+        c = mix(c, BLUSH, ramp(-cheek, -0.088, -0.022) * 0.85)
+        for o, big in zip(freckles, big_):
+            c = mix(c, PINK_D * 0.82, ramp(-np.linalg.norm(p - v(*o), axis=1), -big, -big * 0.45) * 0.62)
         c = mix(c, PINK_D * 0.55, ramp(-nostrils(p), -0.0070, 0.004))
         # The side of the ears that faces him is darker.
         q = np.stack([x, a, z], axis=1)
-        e = ramp(-ears(p), -0.010, 0.004) * (a > 0.13)
         m = n * np.stack([np.ones(len(p)), np.where(p[:, 1] < 0, -1, 1), np.ones(len(p))], axis=1)
         inner = np.maximum(ramp(-(m @ out_), 0.15, 0.7) * ramp((q - B) @ flap_z, -0.03, 0.03), ramp(m @ o2, 0.2, 0.7) * ramp(0.02 - (q - B) @ flap_z, -0.02, 0.03))
         c = mix(c, BLUSH * 0.94, inner * e * 0.85)
+        c = mix(c, PINK_D * 0.90, ramp((q - B) @ flap_z, 0.13, 0.29) * e * 0.60)
         # Two soft folds over the bridge of the snout, and a dimple at each corner of the smile.
         fold = np.minimum(np.abs(x - 0.232 + 0.9 * (z - 1.262)), np.abs(x - 0.262 + 0.9 * (z - 1.262))) + ramp(a - 0.055, 0, 0.03) * 0.02
         line = ramp(-fold, -0.0050, -0.0012) * (z > 1.235) * (z < 1.30) * ramp(-snoutf(p), -0.05, -0.02)
         c = mix(c, PINK_D, line * 0.35)
         c = mouth.color(p, c, GUM)
-        return mix(c, GUM * 0.8, ramp(-hollow(p), -0.0040, 0.0005) * ramp(-bare(p), 0.012, 0.022)), -0.0018 * line
+        return c, -0.0018 * line
     neck_w = r.along(["chest", "neck", "head"], (0.04, 0.04))
 
     def head_w(p):
@@ -155,7 +178,7 @@ def make():
                 base[q] = base[q] * (1 - t)
             base["ear." + s], base["ear1." + s], base["ear2." + s] = t * (1 - one), t * one * (1 - two), t * one * two
         return base
-    face = mouth.zones(mesh("Head", whole, (-0.32, -0.52, 0.70), (0.42, 0.52, 1.64), 0.0102, skin_color))
+    face = mouth.zones(mesh("Head", whole, (-0.32, -0.52, 0.70), (0.42, 0.52, 1.64), 0.0072, skin_color))
     # Ears are thin: their two sides are painted apart, or one would show through on the other.
     p = np.zeros(len(face.data.vertices) * 3, dtype=np.float32)
     face.data.vertices.foreach_get("co", p)
@@ -169,14 +192,85 @@ def make():
     of = np.where(on_ear, of.max() + 1 + 4 * (p[:, 1] > 0) + 2 * side + (down > 0.02), of).astype(np.int32)
     face.data.attributes["zone"].data.foreach_set("value", of)
     r.attach(face, head_w, mats["fur"])
+    LID = PINK * 0.45 + BLUSH * 0.50
+    side_ = np.cross(up, g)
     for s, k in SIDES:
-        eye(r, mats, s, EYE, EYE_R, GAZE, lambda p, n: np.tile(PINK * 0.97, (len(p), 1)))
+        eye(r, mats, s, EYE, EYE_R, GAZE, lambda p, n: np.tile(LID, (len(p), 1)))
+        # A soft fold of skin all round the eye, heavier above it. The ends of the lids hide in it.
+        turn_e, fold_, thick_ = np.linspace(0, 2 * np.pi, 37), [], []
+        for t in turn_e:
+            o = onto(bare, EYE + side_ * math.cos(t) * EYE_R * 1.13 + up * math.sin(t) * EYE_R * TALL * 1.045, g, 0.12)
+            fold_.append(o - g * 0.0015)
+            thick_.append(0.0074 + 0.0034 * max(math.sin(t), 0) ** 0.7)
+        fold_ = [q * v(1, k, 1) for q in fold_]
+
+        def rim_color(p, n, k=k):
+            q = p * v(1, k, 1) - EYE
+            far = np.hypot(q @ side_ / (EYE_R * 1.13), q @ up / (EYE_R * TALL * 1.045))
+            c = shade(LID, p, n, 0.80)
+            # The line of the lashes, along the inner edge.
+            return mix(c, INK * 1.4, ramp(-far, -0.985, -0.925) * (0.35 + 0.65 * ramp(q @ up, -0.02, 0.03)))
+        r.attach(mesh("EyeRim" + s, path(fold_, thick_), *span(*fold_, pad=0.02), 0.0034, rim_color), "head", mats["fur"])
         line = []
         for q in np.linspace(0, 1, 7):
             t = math.radians(12 + 30 * q)
             line.append(onto(bare, (0, 0, 1.408 + 0.026 * q - 0.030 * q * q), (math.cos(t), math.sin(t), 0)) + v(-0.002, 0, 0))
-        brow(r, mats, s, line, [0.0085, 0.0115, 0.0130, 0.0130, 0.0115, 0.0085, 0.0050], PINK * 0.55 + PINK_D * 0.45)
+        brow(r, mats, s, line, [0.0085, 0.0115, 0.0130, 0.0130, 0.0115, 0.0085, 0.0050], HAIR * 0.80 + PINK_D * 0.20)
+    # One neat row of wide teeth, right behind the upper lip.
+    row, high = [], {}
+    for y in np.linspace(-0.174, 0.174, 10):
+        z = 1.08
+        for _ in range(6):
+            x = onto(bare, (0, y, z), (1, 0, 0), 0.4)[0]
+            z = 1.066 + 0.098 * (min(max(0.222 - x, 0), 0.2) / 0.100) ** 1.55
+        x = min(x - 0.026, 0.098 + 0.112 * math.sqrt(1 - (y / 0.205) ** 2) - 0.010)
+        row.append((x, y))
+        high[round(y, 6)] = z + 0.004
+    teeth(r, mats, mouth, "TeethUp", row, 0.0225, lambda x, y: high[round(y, 6)], "head", flat=True)
     tongue(r, mats, mouth, (0.030, 0, 1.054), (0.112, 0, 1.056), 0.098, 0.42)
+
+    # --- On his head: a tuft of hair, and the round mirror of a doctor on its strap ---
+    TOP = v(-0.030, 0, 1.480)
+    locks_ = []
+    for y, back, long, thick in ((0.002, 0.010, 1.0, 0.0165), (0.026, 0.002, 0.84, 0.0150), (-0.024, 0.000, 0.90, 0.0150), (0.014, -0.026, 0.92, 0.0150), (-0.012, -0.030, 0.80, 0.0150), (0.044, -0.022, 0.58, 0.0125), (-0.042, -0.024, 0.62, 0.0125)):
+        pts_ = [TOP + v(back, y * 0.6, -0.010), TOP + v(back - 0.022 * long, y * 1.1, 0.045 * long), TOP + v(back - 0.010, y * 1.6, 0.090 * long), TOP + v(back + 0.030 * long, y * 1.8, 0.122 * long), TOP + v(back + 0.082 * long, y * 1.8, 0.130 * long)]
+        bow = curved(pts_, 5)
+        locks_.append(path(bow, list(np.interp(np.linspace(0, 1, len(bow)), (0, 0.35, 0.75, 1), (thick * 0.9, thick, thick * 0.62, 0.0022)))))
+
+    def hair_color(p, n):
+        strands = 0.5 + 0.5 * np.sin(p[:, 1] * 420 + 9 * noise(p * 22, 95))
+        return mix(shade(HAIR, p, n, 0.70), np.minimum(HAIR * 1.35 + 0.05, 1), strands * 0.35 * ramp(p[:, 2], 1.49, 1.56)), 0.0016 * strands
+    r.attach(mesh("HeadTuft", add(0.0025, *locks_), TOP - v(0.10, 0.12, 0.05), TOP + v(0.12, 0.12, 0.15), 0.0042, hair_color), lambda p: {"head": ramp(1.505 - p[:, 2], 0.0, 0.03), "tuft1": (1 - ramp(1.505 - p[:, 2], 0.0, 0.03)) * (1 - ramp(p[:, 2], 1.525, 1.560)), "tuft2": ramp(p[:, 2], 1.525, 1.560)}, mats["fur"])
+    belt = v(-math.sin(math.radians(21)), 0, math.cos(math.radians(21)))
+    high_ = lambda p: (p - v(0.150, 0, 1.450)) @ belt
+    strap = both(both(grow(bare, 0.0085), lambda p: -bare(p) - 0.006, 0.003), lambda p: np.abs(high_(p)) - 0.0165, 0.004)
+
+    def strap_color(p, n):
+        c, h = shade(STRAP, p, n, 0.6), np.zeros(len(p))
+        for o in (-0.0110, 0.0110):
+            kk, up_ = stitches(high_(p) - o, np.arctan2(p[:, 1], p[:, 0]) * 0.22, 0.0125, 0.0015)
+            c, h = mix(c, STRAP * 0.4 + 0.45, kk * 0.8), h + up_
+        return c, h
+    r.attach(mesh("HeadBand", strap, (-0.31, -0.33, 1.20), (0.24, 0.33, 1.52), 0.0066, strap_color), "head", mats["tube"])
+    face_way = v(math.cos(math.radians(30)), 0, math.sin(math.radians(30)))
+    look_ = between_z(face_way)
+    mid = v(*HINGE) + v(0.022, 0, 0.034)
+    plate_ = add(0.002, cut(disc(mid, 0.062, 0.0095, look_, 0.004), ball(mid + face_way * 0.215, 0.213), 0.002), ring(mid + face_way * 0.0050, 0.0590, 0.0062, look_))
+    plate_ = cut(plate_, disc(mid, 0.0100, 0.05, look_), 0.002)
+    joint = add(0.004, ball(v(*HINGE) + v(0.004, 0, 0.0), 0.0150), cap(v(*HINGE), mid - face_way * 0.008, 0.0085))
+
+    def mirror_color(p, n):
+        q = (p - mid) @ look_
+        far, ang = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0])
+        c = shade(STEEL, p, n, 0.55)
+        glass = ramp(-far, -0.0535, -0.0515) * ramp(q[:, 2], -0.006, -0.002)
+        # A painted reflection: sky above, dark below, and two bright streaks across.
+        streak = q[:, 0] * 0.55 + q[:, 1] * 0.83
+        sky = mix(np.tile(STEEL * 0.62, (len(p), 1)), v(0.80, 0.92, 1.0), ramp(p[:, 2] - mid[2] + 0.012 * np.sin(ang * 2), -0.035, 0.030))
+        sky = mix(sky, v(1, 1, 1), np.maximum(ramp(-np.abs(streak - 0.012), -0.0095, -0.0070), ramp(-np.abs(streak + 0.010), -0.0045, -0.0025)) * 0.9)
+        c = mix(c, sky, glass)
+        return mix(c, STEEL * 0.30, ramp(-far, -0.0135, -0.0110))
+    r.attach(mesh("HeadMirror", add(0.003, plate_, joint), mid - 0.085, mid + 0.085, 0.0044, mirror_color), "mirror", mats["steel"])
 
     # --- The coat: trunk, sleeves and skirts are one piece ---
     torso = add(0.07, egg((-0.004, 0, 0.760), (0.162, 0.212, 0.140)), egg((0.012, 0, 0.605), (0.194, 0.228, 0.165)))
@@ -219,6 +313,9 @@ def make():
     coat = lambda p: add(0.002, lambda q: bare_(q) + elbow(q) + pull(q), both(both(pocket_, lambda q: 0.02 - q[:, 0], 0.003), grow(bare_, 0.0085), 0.004))(p)
     coat = add(0.004, coat, cuffs)
     coat = cut(coat, opening, 0.003)
+    # A round hole for the tail, where the slit ends.
+    tail_hole = cap((-0.14, 0, 0.452), (-0.40, 0, 0.452), 0.036)
+    coat = cut(coat, tail_hole, 0.004)
 
     def coat_color(p, n):
         c, h = mix(np.tile(COAT, (len(p), 1)), COAT_D, ramp(-n[:, 2], 0.0, 0.95) * 0.70), np.zeros(len(p))
@@ -240,6 +337,8 @@ def make():
         for d, on in ((e + 0.0075, 1.0), (z - 0.521, 1.0 * (e < -0.008))):
             k, up_ = stitches(d, turn_(p) + z, 0.012, 0.0015)
             c, h = mix(c, dark, k * near * on), h + up_ * near * on
+        k, up_ = stitches(tail_hole(p) - 0.0085, np.arctan2(z - 0.452, y) * 0.045, 0.012, 0.0015)
+        c, h = mix(c, dark, k * (x < -0.12) * (z > 0.425)), h + up_ * (x < -0.12) * (z > 0.425)
         # The turned cuffs have a dark edge where they lie on the sleeve.
         edge = np.minimum(np.abs(cuffs(p)), 0.02)
         for s in "LR":
@@ -363,6 +462,20 @@ def make():
             return mix(c, BLUSH, ramp(n @ gn, 0.2, 0.7) * 0.45)
         for shape, how in (("palm.", "spread"), ("fist.", "fist")):
             r.attach(mesh("Hand" + shape[:-1] + s, add(0.025, mitt(r, s, HAND, how), wrist), w + v(-0.20, -0.14 if k > 0 else -0.32, -0.32), w + v(0.26, 0.32 if k > 0 else 0.14, 0.14), 0.0074, hand_color), shape + s, mats["fur"])
+
+    # --- The tail: one loop, and a tip that points away ---
+    loop = curved([(-0.095, 0, 0.452), (-0.180, 0, 0.452), (-0.250, 0, 0.448), (-0.305, 0.004, 0.440), (-0.356, 0.010, 0.462), (-0.372, 0.018, 0.510), (-0.340, 0.028, 0.548), (-0.296, 0.036, 0.532),
+                   (-0.286, 0.042, 0.486), (-0.318, 0.046, 0.452), (-0.366, 0.044, 0.446), (-0.408, 0.036, 0.470)], 5)
+    slim = list(np.interp(np.linspace(0, 1, len(loop)), (0, 0.25, 0.7, 1), (0.0270, 0.0235, 0.0165, 0.0070)))
+
+    def tail_color(p, n):
+        return mix(shade(PINK, p, n, 0.80), PINK_D * 0.95, ramp(p[:, 1], 0.026, 0.046) * 0.55)
+    curly = mesh("CurlyTail", path(loop, slim), *span(*loop, pad=0.04), 0.0058, tail_color)
+    # Painted in short pieces: flattened as a whole, the loop would lie across itself.
+    q = np.zeros(len(curly.data.vertices) * 3)
+    curly.data.vertices.foreach_get("co", q)
+    skin.zone(curly, np.linalg.norm(q.reshape(-1, 1, 3) - loop[None], axis=2).argmin(axis=1) // 8)
+    r.attach(curly, lambda p: {"curl1": 1 - ramp(-p[:, 0], 0.245, 0.285), "curl2": ramp(-p[:, 0], 0.245, 0.285)}, mats["fur"])
 
     # --- Trousers, short and wide, and the shoes ---
     legs = []
