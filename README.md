@@ -134,8 +134,10 @@ that to work, the simulation may only depend on its own state and the pads: no `
 - `look` holds sky, lights, haze, clouds, steam, leaves and beacons. Whatever is left out is as on the airstrip (`LOOK` in `view/stage_view.gd`).
 - A floor that reaches past both side lines closes the stage below: there is no line down there, and `bottom` only says how far the camera may look.
   Such a floor has `"walls": false`, because it has no end to bump into.
-- `ropes` in `look` are drawn by `view/ropes.gd` and give way to whoever goes through. `audience` fills the seats (`view/audience.gd`). Both are
-  only there to look at.
+- `ropes` in `look` are drawn by `view/ropes.gd` and give way to whoever goes through. `audience` fills the seats (`view/audience.gd`), and
+  `announcers` are the desks and who sits at them (`view/announcers.gd`). They are only there to look at.
+- `spots` in `look` are lamps that light one place. `"only_fighters": true` makes `rim` or `fill` a light that falls on nobody and nothing but the
+  fighters, so that a stage can be dark without hiding them.
 - The model is `models/<id>.glb`. A platform that moves is a node named `Platform0`, `Platform1` and so on, built around the middle of its top.
 
 ## Music
@@ -1080,6 +1082,10 @@ Your table gives six values for each of the first three characters. Everything e
   is out there is much closer to one. The computer's KOs come at about 125% over the side there, against 150% on the airstrip.
 - The ring is 8 high, so that everybody's lowest hop from beside it is enough to get back in. Its side stops you on the ground. There is nothing to hang from.
 - The ropes do not hold or bounce anybody, and there are none on the side of the camera. No platforms in the ring either.
+- It is dark in there, as you asked: the ring has a lamp of its own, the hall is lit only dimly, and a light that falls on nothing but the fighters
+  keeps them easy to see beside the ring too.
+- Two announcers sit on either side of the ring: a ram and a rooster at the Ringside desk, a cow and a goat for Moo TV. They follow the fight with their
+  eyes, talk by turns, flinch at heavy blows and lose their composure over a knockout. Who they are is my choice, and nobody hears them.
 - The crowd rises for knockouts, gasps at blows that may be the end, and the bell rings at the start and the end. Names, signs and songs are mine.
 - The computer comes back into the ring, and almost never walks out past the lines by itself. On every stage it also stops repeating an attack
   that has missed for over three seconds. Two of them could stand and swing at each other from two platforms for 40 seconds.
@@ -1092,7 +1098,7 @@ Your table gives six values for each of the first three characters. Everything e
   All KO percents in this file are for the airstrip.
 - The title picks a stage by chance. Random in the menu never takes the same one twice in a row. Rematch stays where you are, unless you chose Random.
 - The first look at a stage takes about an eighth of a second. After that switching is instant.
-- Frames a second here, in a match: airstrip 450, springs 370, rooftop 430. With four fighters in 1920 x 1080: hospital 540, arena 360.
+- Frames a second here, in a match: airstrip 450, springs 370, rooftop 430. With four fighters in 1920 x 1080: hospital 540, arena 310.
 
 **Rumble** (`data/rumble.json`)
 - I cannot feel it. All strengths and lengths are my first guess, and the usual setting is 7 of 10.
@@ -1278,7 +1284,8 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Spike somebody hard in the arena: he must never go out below.
 - [ ] Walk, jump and get thrown through the ropes. Do they give way nicely?
 - [ ] Listen: both songs, the crowd at a knockout, the gasps and the bell. Too loud, too often, or right?
-- [ ] Can you always see the fighters well in front of the crowd?
+- [ ] Is the arena dark enough now, or too dark? Can you always see the fighters well, also Halvard in his black suit beside the ring?
+- [ ] Watch the announcers during a fight and right after a knockout. Do they add to it, or do they get in the way?
 
 **Knockouts**
 - [ ] Knock somebody out over the side, over the top and below. Is it as big a moment as you wanted?

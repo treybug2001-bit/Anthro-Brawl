@@ -27,7 +27,7 @@ float patch(vec2 middle, float wide) {
 void fragment() {
 	vec3 c = COLOR.rgb * mix(vec3(1.0), shirt, step(0.93, min(COLOR.r, min(COLOR.g, COLOR.b))));
 	float lit = 0.35 + 0.65 * smoothstep(-0.4, 1.0, dot(up, normalize(vec3(0.0, 0.8, 0.6))));
-	vec3 light = vec3(0.085, 0.070, 0.095) + cheer * vec3(0.09, 0.08, 0.06);
+	vec3 light = vec3(0.036, 0.034, 0.052) + cheer * vec3(0.060, 0.052, 0.042);
 	light += vec3(1.0, 0.78, 0.46) * 0.26 * patch(vec2(17.0 * sin(TIME * 0.31), 1.8 + sin(TIME * 0.47)), 6.0);
 	light += vec3(0.35, 0.86, 0.92) * 0.22 * patch(vec2(19.0 * sin(TIME * 0.23 + 2.4), 2.2 + sin(TIME * 0.39 + 1.0)), 6.5);
 	light += vec3(1.0, 0.45, 0.40) * 0.20 * patch(vec2(21.0 * sin(TIME * 0.27 + 4.4), 2.0), 5.5);

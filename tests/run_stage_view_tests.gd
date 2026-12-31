@@ -187,7 +187,83 @@ func _ring_side() -> void:
 	for node in people.get_children():
 		seats += node.multimesh.instance_count
 	check("the hall is full", seats > 600, seats)
+	await _announcers(lively[2])
+	_hall_light()
 	main.set_physics_process(true)
+
+
+## They watch the fight, talk by turns, are beside themselves over a knockout, and keep their hands out of the desk.
+func _announcers(calls) -> void:
+	check("two announcers at a desk on either side of the ring", calls._all.size() == 4 and calls._all.map(func(p): return signf(p.home.x)) == [-1.0, -1.0, 1.0, 1.0])
+	check("...clear of the ring and within the lines", calls._all.all(func(p): return absf(p.home.x) > main.world.surfaces[0].right * 0.1 + 0.8 and absf(p.home.x) < main.world.blast.right * 0.1 - 2.0), calls._all.map(func(p): return p.home.x))
+	calls.set_process(false)
+	var looks := []
+	for x in [-80.0, 80.0]:
+		for f in main.world.fighters:
+			f.x = x
+			f.y = 0.0
+		for n in 240:
+			calls._process(1.0 / 60.0)
+		looks.append(calls._all.map(func(p): return p.look.x))
+	check("they follow the fight with their eyes", range(4).all(func(i): return looks[1][i] - looks[0][i] > 10.0), looks)
+	var both := 0
+	var spoke := {}
+	var deepest := INF
+	var turned := 0.0
+	for n in 3000:
+		calls._process(1.0 / 60.0)
+		for d in 2:
+			var talking: Array = calls._all.filter(func(p): return p.desk == d and p.speaks)
+			both += int(talking.size() != 1)
+			for p in talking:
+				spoke[calls._all.find(p)] = true
+		for p in calls._all:
+			turned = maxf(turned, absf(p.head.rotation_degrees.y) + absf(p.body.rotation_degrees.y))
+			for arm in p.arms:
+				var fist: Vector3 = arm.fore.global_transform * Vector3(0, -0.33, 0)
+				var desk: Dictionary = main.world.data.stage.look.announcers.desks[p.desk]
+				if fist.z > -desk.behind - 0.50:
+					deepest = minf(deepest, fist.y - 0.045 * p.root.scale.y - (main.world.surfaces[1].y * 0.1 + 0.84))
+	check("one at each desk talks at a time, and everybody gets a word in", both == 0 and spoke.size() == 4, [both, spoke])
+	check("nobody turns his head farther than a neck can", turned < 75.0, turned)
+	check("no hand goes into a desk", deepest > -0.02, deepest)
+	var calm: Array = calls._all.map(func(p): return p.arms[0].fore.global_position.y)
+	main.world.events.append({"type": "ko", "x": 190.0, "y": 20.0, "victim": 1, "by": 0, "speed": 4.0})
+	calls.tick()
+	main.world.events.clear()
+	for n in 30:
+		calls._process(1.0 / 60.0)
+	check("a knockout gets them out of their chairs", calls._all[0].root.position.y > calls._all[0].home.y + 0.1 and calls._all[1].arms[0].fore.global_position.y > calm[1] + 0.4)
+	check("...with their mouths open", calls._all.all(func(p): return p.jaw.rotation_degrees.x > 15.0), calls._all.map(func(p): return p.jaw.rotation_degrees.x))
+	for n in 300:
+		calls._process(1.0 / 60.0)
+	check("...and then they sit down again", calls._all.all(func(p): return absf(p.root.position.y - p.home.y) < 0.02 and p.wild == 0.0))
+	calls.set_process(true)
+	await frames(1)
+
+
+## Dark, but for the ring, and the fighters have a light of their own wherever they are.
+func _hall_light() -> void:
+	var b: Dictionary = main.stage_view._built.arena
+	check("the ring has its lamp, and the hall far less light than any stage outside", b.spots.size() == 3 and b.key.light_energy < 0.8 and b.spots[0].light_energy > b.key.light_energy * 2.0)
+	var own: Array = b.root.find_children("*", "DirectionalLight3D", true, false).filter(func(l): return l.light_cull_mask == main.StageView.FIGHTERS)
+	check("the fighters have lights of their own", own.size() == 2, own.size())
+	check("...and all of them are in it", main.fighter_views.all(func(v): return v._meshes.all(func(m): return m.layers == 1 | main.StageView.FIGHTERS)))
+	main.picture.change("shadows", "off")
+	check("no shadows at all when they are switched off", not b.key.shadow_enabled and b.spots.all(func(s): return not s.shadow_enabled))
+	main.picture.choose("auto")
+	check("one lamp casts them otherwise", b.key.shadow_enabled and b.spots.map(func(s): return s.shadow_enabled) == [true, false, false])
+	# The mats go on as far as the fence and past the lines, to both sides.
+	var mats: Array = b.root.find_children("StageHallFloor*", "MeshInstance3D", true, false)
+	var ends := [INF, -INF]
+	for m in mats:
+		for i in m.mesh.get_surface_count():
+			var at: PackedVector3Array = m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			# The bare floor under them is a hair lower.
+			for p in at:
+				if absf(p.y - main.world.surfaces[1].y * 0.1) < 0.001:
+					ends = [minf(ends[0], p.x), maxf(ends[1], p.x)]
+	check("the floor is tiled well past both side lines", ends[0] < main.world.blast.left * 0.1 - 10.0 and ends[1] > main.world.blast.right * 0.1 + 10.0, ends)
 
 
 # --- Choosing one ---

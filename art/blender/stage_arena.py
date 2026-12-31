@@ -1,11 +1,12 @@
 """Bruno's Ring: a wrestling ring in a full hall. The floor goes on past the sides of the picture. The ropes at the
 sides are not in here: view/ropes.gd draws them, because they give way. The people are built once each, as Fan0 and so
-on, and view/audience.gd seats them by the numbers in data/stages/arena.json."""
+on, and view/audience.gd seats them by the numbers in data/stages/arena.json. The announcers are Caster0Body, Caster0Head
+and so on, every piece round its own joint, and view/announcers.gd puts them together and moves them."""
 from scenery import *
 
 TEAL, TEAL_D, GOLD, GOLD_D, CREAM = hexc("#128a93"), hexc("#0b4650"), hexc("#f2b52e"), hexc("#a8741a"), hexc("#efe6d2")
 CANVAS, CANVAS_D, RED = hexc("#8c8376"), hexc("#6d6455"), hexc("#a3262e")
-FLOOR, MAT, STEEL_, STEEL_D, BLACK = hexc("#2a262b"), hexc("#1d1b21"), hexc("#8b929c"), hexc("#3a3d47"), hexc("#121116")
+FLOOR, MAT, STEEL_, STEEL_D, BLACK = hexc("#2a262b"), hexc("#37343d"), hexc("#8b929c"), hexc("#3a3d47"), hexc("#121116")
 WALL, STEP_, STEP_L = hexc("#231820"), hexc("#241d26"), hexc("#3a2c36")
 WOOD, PAPER = hexc("#7d5433"), hexc("#efe9dc")
 
@@ -119,6 +120,174 @@ def placard(x, y, z, text, tone, ink, number, mat):
             d.uv = (number, 0.0)
 
 
+# --- The announcers ---
+
+def skull(kind, look):
+    """Head and jaw of an announcer, round the joint of his neck and the hinge of his jaw: shapes, where the hinge is, and how to paint them."""
+    c = v(0, -0.01, 0.25)
+    if kind == "rooster":
+        shapes = [egg(c, (0.175, 0.18, 0.205)), cap((0, 0, 0.02), (0, 0, 0.16), 0.15, 0.13), cap((0, -0.15, 0.265), (0, -0.37, 0.215), 0.070, 0.014),
+                  ball((0, -0.12, 0.47), 0.060), ball((0, -0.03, 0.51), 0.075), ball((0, 0.07, 0.49), 0.070), ball((0, 0.15, 0.43), 0.055)]
+        hinge = v(0, -0.14, 0.205)
+        jaw = [cap((0, 0, 0), (0, -0.165, 0.0), 0.048, 0.012), egg((0.030, -0.045, -0.085), (0.035, 0.028, 0.065)), egg((-0.030, -0.045, -0.085), (0.035, 0.028, 0.065))]
+
+        def col(p, n):
+            out = np.tile(look["fur"], (len(p), 1))
+            out = mix(out, look["mark"], ramp(p[:, 2], 0.395, 0.425))
+            return mix(out, look["snout"], ramp(-p[:, 1], 0.165, 0.185) * (np.abs(p[:, 2] - 0.24) < 0.085))
+
+        def jcol(p, n):
+            return mix(np.tile(look["snout"], (len(p), 1)), look["mark"], ramp(-p[:, 2], 0.035, 0.05))
+        eyes = (0.090, 0.315)
+    elif kind == "ram":
+        horns = []
+        for k in (-1, 1):
+            pts, wide = [], []
+            for i in range(15):
+                t = i / 14
+                a = math.radians(70 + 400 * t)
+                r = 0.150 * (1 - 0.52 * t)
+                pts.append((k * (0.135 + 0.120 * t), 0.045 - r * math.cos(a) * 1.0, 0.300 + r * math.sin(a)))
+                wide.append(0.056 * (1 - 0.75 * t))
+            horns.append(path(pts, wide))
+        shapes = [egg(c, (0.180, 0.185, 0.200)), egg((0, -0.185, 0.200), (0.105, 0.125, 0.085)), cap((0, 0, 0.0), (0, 0, 0.15), 0.12)] + horns
+        shapes += [ball((x, y, z), r) for x, y, z, r in ((0, -0.09, 0.435, 0.075), (0.085, -0.05, 0.43, 0.07), (-0.085, -0.05, 0.43, 0.07), (0, 0.05, 0.46, 0.09), (0.07, 0.14, 0.40, 0.08), (-0.07, 0.14, 0.40, 0.08))]
+        hinge = v(0, -0.11, 0.150)
+        jaw = [egg((0, -0.075, -0.012), (0.082, 0.105, 0.045))]
+
+        def col(p, n):
+            out = np.tile(look["fur"], (len(p), 1))
+            wool = np.maximum(ramp(p[:, 2], 0.375, 0.395), ramp(p[:, 1], 0.05, 0.09))
+            out = mix(out, look["mark"], wool)
+            out = mix(out, look["snout"], ramp(-p[:, 1], 0.17, 0.24) * ramp(-p[:, 2], -0.29, -0.24))
+            ring = 0.80 + 0.20 * np.sin(np.arctan2(p[:, 2] - 0.30, p[:, 1] - 0.045) * 16)
+            return np.where((np.abs(p[:, 0]) > 0.180)[:, None], look["horn"] * ring[:, None], out)
+        jcol = lambda p, n: np.tile(look["snout"], (len(p), 1))
+        eyes = (0.080, 0.300)
+    elif kind == "cow":
+        shapes = [egg(c, (0.185, 0.185, 0.205)), egg((0, -0.185, 0.175), (0.150, 0.105, 0.088)), cap((0, 0, 0.0), (0, 0, 0.15), 0.12)]
+        for k in (-1, 1):
+            shapes += [path([(0.15 * k, 0.01, 0.40), (0.20 * k, 0.0, 0.47), (0.17 * k, -0.01, 0.55)], [0.042, 0.036, 0.014]),
+                       egg((0.275 * k, 0.03, 0.325), (0.115, 0.032, 0.058), rot(0, 14 * k, 0))]
+        shapes += [ball((x, -0.10, z), r) for x, z, r in ((0, 0.44, 0.06), (0.06, 0.42, 0.05), (-0.055, 0.425, 0.05))]
+        hinge = v(0, -0.12, 0.125)
+        jaw = [egg((0, -0.070, -0.010), (0.112, 0.092, 0.045))]
+
+        def col(p, n):
+            out = np.tile(look["fur"], (len(p), 1))
+            spot = np.minimum(np.linalg.norm((p - v(0.12, -0.12, 0.33)) / v(1, 1, 1.25), axis=1), np.linalg.norm(p - v(-0.12, 0.10, 0.30), axis=1))
+            out = mix(out, look["mark"], 1 - ramp(spot, 0.115, 0.130))
+            out = np.where((np.abs(p[:, 0]) > 0.195)[:, None] & (p[:, 2] < 0.41)[:, None], look["mark"], out)
+            out = mix(out, look["snout"], ramp(-p[:, 1], 0.155, 0.185) * ramp(-p[:, 2], -0.265, -0.235))
+            out = mix(out, look["mark"], ramp(p[:, 2], 0.415, 0.43) * (np.abs(p[:, 0]) < 0.13))
+            out = np.where(((p[:, 2] > 0.415) & (np.abs(p[:, 0]) > 0.13))[:, None], look["horn"], out)
+            for k in (-1, 1):
+                out = mix(out, look["snout"] * 0.35, 1 - ramp(np.linalg.norm(p - v(0.060 * k, -0.285, 0.195), axis=1), 0.016, 0.026))
+            return out
+        jcol = lambda p, n: np.tile(look["snout"] * 0.92, (len(p), 1))
+        eyes = (0.090, 0.315)
+    else:
+        shapes = [egg(c, (0.155, 0.175, 0.205)), egg((0, -0.190, 0.195), (0.085, 0.135, 0.080)), cap((0, 0, 0.0), (0, 0, 0.15), 0.11)]
+        for k in (-1, 1):
+            shapes += [path([(0.07 * k, 0.0, 0.42), (0.10 * k, 0.05, 0.55), (0.14 * k, 0.17, 0.63), (0.17 * k, 0.28, 0.62)], [0.042, 0.038, 0.028, 0.010]),
+                       egg((0.235 * k, 0.03, 0.275), (0.105, 0.028, 0.048), rot(0, 32 * k, 0))]
+        hinge = v(0, -0.12, 0.150)
+        jaw = [egg((0, -0.080, -0.010), (0.066, 0.110, 0.040)), cap((0, -0.150, -0.04), (0, -0.165, -0.21), 0.042, 0.008)]
+
+        def col(p, n):
+            out = np.tile(look["fur"], (len(p), 1))
+            out = mix(out, look["snout"], ramp(-p[:, 1], 0.19, 0.27))
+            # A stripe down each side of the nose.
+            out = mix(out, look["mark"], (1 - ramp(np.abs(np.abs(p[:, 0]) - 0.055), 0.014, 0.024)) * ramp(-p[:, 1], 0.10, 0.13) * (p[:, 2] > 0.20))
+            return np.where(((p[:, 2] > 0.44) & (np.abs(p[:, 0]) > 0.055))[:, None], look["horn"], out)
+
+        def jcol(p, n):
+            return mix(np.tile(look["snout"], (len(p), 1)), look["mark"], ramp(-p[:, 2], 0.045, 0.07))
+        eyes = (0.078, 0.305)
+    return shapes, hinge, jaw, col, jcol, eyes
+
+
+def caster(i, who, mat):
+    """Somebody who calls the match. Body, head, jaw, and two arms of two pieces each. The arms hang straight down."""
+    kind, look = who["kind"], {k: hexc(c) for k, c in who["colors"].items()}
+    name = "Caster%d" % i
+    # The body begins at the seat. What is below the table nobody sees.
+    chest = add(0.05, box((0, 0, 0.27), (0.200, 0.125, 0.27), None, 0.12), cap((-0.165, 0, 0.475), (0.165, 0, 0.475), 0.092), egg((0, -0.035, 0.20), (0.185, 0.135, 0.17)))
+
+    def cloth(p, n):
+        out = np.tile(look["jacket"], (len(p), 1))
+        ahead = p[:, 1] < -0.045
+        x = np.abs(p[:, 0])
+        open_ = 0.012 + np.clip((p[:, 2] - 0.17) / 0.38, 0, 1) * 0.095
+        out = mix(out, look["jacket"] * 0.55, ahead * (p[:, 2] > 0.17) * (1 - ramp(np.abs(x - open_ - 0.040), 0.004, 0.018)))
+        out = mix(out, look["shirt"], ahead * (p[:, 2] > 0.17) * (1 - ramp(x - open_, -0.004, 0.011)))
+        if not who.get("bow"):
+            out = mix(out, look["tie"], ahead * (p[:, 2] > 0.17) * (1 - ramp(x - 0.020 - 0.014 * np.clip((0.5 - p[:, 2]) / 0.3, 0, 1), -0.004, 0.011)))
+        for z in (0.06, 0.13):
+            out = mix(out, look["button"], ahead * (1 - ramp(np.linalg.norm(np.stack([p[:, 0] - 0.028, p[:, 2] - z], 1), axis=1), 0.012, 0.020)))
+        return out
+    with part(name + "Body"):
+        solid(chest, (-0.34, -0.26, -0.02), (0.34, 0.22, 0.62), 0.0135, cloth, mat)
+        if who.get("bow"):
+            for k in (-1, 1):
+                solid(cap((0.012 * k, -0.140, 0.520), (0.070 * k, -0.135, 0.525), 0.014, 0.034), (-0.12, -0.20, 0.46), (0.12, -0.08, 0.58), 0.012, look["tie"], mat)
+    shapes, hinge, jaw, col, jcol, (ex, ez) = skull(kind, look)
+    f = add(0.022, *shapes)
+
+    def face(p, n):
+        out = col(p, n)
+        for k in (-1, 1):
+            # Where the eye sits on the skin at this height.
+            d = np.linalg.norm((p[:, [0, 2]] - v(ex * k, ez)) / v(1.0, 1.15), axis=1)
+            near = p[:, 1] < -0.08
+            out = mix(out, CREAM, near * (1 - ramp(d, 0.040, 0.047)))
+            q = np.linalg.norm(p[:, [0, 2]] - v((ex - 0.006) * k, ez - 0.002), axis=1)
+            out = mix(out, BLACK * 0.6, near * (1 - ramp(q, 0.021, 0.027)))
+            brow = 1 - ramp(np.abs(p[:, 2] - (ez + 0.066 - 0.12 * np.abs(np.abs(p[:, 0]) - ex))), 0.007, 0.017)
+            out = mix(out, look["brow"], near * brow * (np.abs(p[:, 0] - ex * k) < 0.052))
+        return out
+    with part(name + "Head"):
+        solid(f, (-0.44, -0.42, -0.08), (0.44, 0.34, 0.70), 0.0120, face, mat)
+        # The headset: over the head, two cups, and a microphone in front of the mouth.
+        side = 0.200 if kind != "goat" else 0.172
+        crown = 0.485 if kind != "rooster" else 0.462
+        arc = [(side * 1.04 * math.cos(math.pi * j / 12), 0.03, 0.27 + (crown - 0.27) * math.sin(math.pi * j / 12)) for j in range(13)]
+        solid(path(arc, [0.017] * 13), (-0.27, -0.02, 0.22), (0.27, 0.08, 0.54), 0.013, BLACK * 1.9, mat)
+        for k in (-1, 1):
+            solid(disc((side * k, 0.02, 0.265), 0.068, 0.034, rot(0, 90, 0), 0.02), (side * k - 0.07, -0.08, 0.17), (side * k + 0.07, 0.12, 0.36), 0.014, look["set"], mat)
+        mouth = -0.335 if kind != "rooster" else -0.36
+        boom = [(side, 0.0, 0.235), (side * 0.95, -0.15, 0.150), (0.085, mouth, 0.115)]
+        solid(path(boom, [0.011] * 3), (0.03, mouth - 0.05, 0.06), (side + 0.05, 0.05, 0.28), 0.010, BLACK * 1.9, mat)
+        solid(ball(boom[-1], 0.030), v(*boom[-1]) - 0.05, v(*boom[-1]) + 0.05, 0.012, BLACK, mat)
+        if who.get("glasses"):
+            for k in (-1, 1):
+                ring = [(ex * k + 0.056 * math.cos(a), -0.205 + 0.05 * abs(math.cos(a)) * (1 if math.cos(a) * k > 0 else 0), ez + 0.056 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+                solid(path(ring, [0.008] * 17), (ex * k - 0.09, -0.26, ez - 0.09), (ex * k + 0.09, -0.10, ez + 0.09), 0.009, GOLD, mat)
+            solid(cap((-0.030, -0.208, ez + 0.01), (0.030, -0.208, ez + 0.01), 0.008), (-0.06, -0.24, ez - 0.03), (0.06, -0.17, ez + 0.05), 0.009, GOLD, mat)
+    with part(name + "Jaw"):
+        solid(add(0.012, *jaw), (-0.15, -0.24, -0.26), (0.15, 0.06, 0.07), 0.013, jcol, mat)
+    # The sleeves, a cuff, and a hand that is half closed.
+    sleeve = shaded(look["jacket"])
+    for s, k in (("L", -1), ("R", 1)):
+        with part(name + "Up" + s):
+            solid(cap((0, 0, 0), (0, 0, -0.25), 0.086, 0.066), (-0.11, -0.11, -0.34), (0.11, 0.11, 0.11), 0.019, sleeve, mat)
+        with part(name + "Fore" + s):
+            hand = [egg((0, -0.005, -0.300), (0.050, 0.036, 0.056))]
+            for j in range(4):
+                x = (j - 1.5) * 0.024
+                hand.append(path([(x, -0.008, -0.335), (x, -0.024, -0.376), (x * 0.9, -0.054, -0.384), (x * 0.9, -0.070, -0.362)], [0.0155, 0.015, 0.014, 0.012]))
+            hand.append(path([(-0.040 * k, -0.015, -0.285), (-0.066 * k, -0.045, -0.318), (-0.052 * k, -0.072, -0.340)], [0.018, 0.016, 0.013]))
+            arm = cap((0, 0, 0), (0, 0, -0.205), 0.066, 0.056)
+            skin = look["hand"]
+
+            def half(p, n, skin=skin):
+                out = np.tile(look["jacket"], (len(p), 1))
+                out = mix(out, look["shirt"], ramp(-p[:, 2], 0.226, 0.232))
+                return mix(out, skin, ramp(-p[:, 2], 0.250, 0.256))
+            solid(add(0.008, arm, cap((0, 0, -0.20), (0, 0, -0.245), 0.050), *hand), (-0.10, -0.10, -0.42), (0.10, 0.09, 0.09), 0.0115, half, mat)
+    return hinge
+
+
 # --- Steel ---
 
 def truss(a, b, w, mat, tone=STEEL_D):
@@ -189,18 +358,35 @@ def folding_chair(x, y, z, turn, steel, paintm):
     solid(squash_local(box((0, -0.125, 0.82), (0.23, 0.022, 0.12), rot(-20, 0, 0), 0.02), o, q), o - v(0.4, 0.4, -0.5), o + v(0.4, 0.4, 1.1), 0.03, TEAL, paintm)
 
 
-def table(x, y, z, wide, text, steel, paintm, glow):
-    """Where the commentators sit: two screens, two microphones, and a cloth with a name on it."""
+def table(x, y, z, wide, text, who, steel, paintm):
+    """Where the announcers sit: their chairs, a screen between them, papers and something to drink, and a cloth with a name on it."""
     block((x - wide / 2, y - 0.45, z), (x + wide / 2, y + 0.45, z + 0.78), TEAL_D, paintm, 0.02)
     block((x - wide / 2 - 0.05, y - 0.50, z + 0.76), (x + wide / 2 + 0.05, y + 0.50, z + 0.84), BLACK * 1.8, paintm, 0.015)
     block((x - wide / 2 - 0.01, y - 0.462, z + 0.62), (x + wide / 2 + 0.01, y - 0.44, z + 0.68), GOLD, paintm, 0)
     words(text, (x, y - 0.47, z + 0.34), 0.25, GOLD, paintm, 0.02, 0.006)
-    for k in (-1, 1):
-        q = x + k * wide * 0.26
-        block((q - 0.26, y + 0.02, z + 0.92), (q + 0.26, y + 0.07, z + 1.24), BLACK, paintm, 0.01, None, rot(-12, 0, 0))
-        block((q - 0.04, y + 0.03, z + 0.84), (q + 0.04, y + 0.07, z + 0.95), STEEL_D, steel, 0)
-        beam((q + 0.36, y - 0.2, z + 0.84), (q + 0.33, y - 0.28, z + 1.08), 0.018, STEEL_, steel)
-        solid(ball((q + 0.33, y - 0.29, z + 1.10), 0.035), v(q + 0.33, y - 0.29, z + 1.10) - 0.06, v(q + 0.33, y - 0.29, z + 1.10) + 0.06, 0.014, BLACK, paintm)
+    block((x - 0.27, y - 0.10, z + 0.87), (x + 0.27, y - 0.05, z + 1.17), BLACK, paintm, 0.01, None, rot(-14, 0, 0))
+    block((x - 0.05, y - 0.08, z + 0.84), (x + 0.05, y + 0.02, z + 0.92), STEEL_D, steel, 0)
+    for q in who:
+        c = x + q["x"]
+        k = 1 if q["x"] > 0 else -1
+        block((c - 0.17, y - 0.02, z + 0.84), (c + 0.13, y + 0.36, z + 0.855), PAPER * 0.8, paintm, 0, None, rot(0, 0, 9 * k))
+        solid(disc((c + 0.44 * k, y - 0.10, z + 0.92), 0.052, 0.08), (c + 0.44 * k - 0.08, y - 0.18, z + 0.82), (c + 0.44 * k + 0.08, y - 0.02, z + 1.02), 0.018, hexc(q["colors"]["set"]), paintm)
+        # A chair on a foot, with a high back.
+        size = q["size"]
+        block((c - 0.24 * size, y + 1.10, z + 0.45), (c + 0.24 * size, y + 1.18, z + 0.50 + 0.52 * size), BLACK * 1.9, paintm, 0.05)
+        block((c - 0.25 * size, y + 0.62, z + 0.40), (c + 0.25 * size, y + 1.16, z + 0.48), BLACK * 1.9, paintm, 0.03)
+        beam((c, y + 0.88, z), (c, y + 0.88, z + 0.42), 0.08, STEEL_D, steel)
+
+
+def mat_tile(a, b, y0, y1, z, tone, mat):
+    """One mat of the floor. Its rim is darker, so that every joint shows."""
+    gap, rim = 0.012, 0.055
+    out = [(a + gap, y0 + gap), (b - gap, y0 + gap), (b - gap, y1 - gap), (a + gap, y1 - gap)]
+    inn = [(a + rim, y0 + rim), (b - rim, y0 + rim), (b - rim, y1 - rim), (a + rim, y1 - rim)]
+    ob = poly("Mat", [v(x, y, z - 0.002) for x, y in out] + [v(x, y, z) for x, y in inn], [(4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)])
+    ob.data.polygons.foreach_set("use_smooth", [False] * 5)
+    paint(ob, np.array([tone * 0.35] * 4 + [tone] * 4))
+    return put(ob, mat)
 
 
 def build(DATA):
@@ -219,9 +405,10 @@ def build(DATA):
     signm = material("Placard", 0.95)
     beamm = material("Ray", 0.95)
     screen = material("Screen", 0.6)
+    shown = material("Shown", 0.6)
 
     ring_, hall = DATA["solids"]
-    how, ropes = DATA["look"]["audience"], DATA["look"]["ropes"]
+    how, ropes, desks = DATA["look"]["audience"], DATA["look"]["ropes"], DATA["look"]["announcers"]["desks"]
     L, R, H = ring_["left"] * S, ring_["right"] * S, hall["top"] * S
     FAR = -ropes["back"] + 0.30
     r = np.random.default_rng(5)
@@ -289,22 +476,21 @@ def build(DATA):
         beam((x, back, 0.42), (x, back, ropes["high"][2] * S), 0.05, CREAM, paintm)
     # Steps, behind the way of the fighters.
     for k in (-1, 1):
-        for i, (deep, high) in enumerate(((0.62, 0.33), (1.24, 0.66))):
-            a, b = sorted((R * k + 0.02 * k, (R + 1.86 - i * 0.62) * k))
-            block((a, 3.3, H + i * 0.33), (b, 4.6, H + (i + 1) * 0.33), STEEL_ * (0.62 + 0.1 * i), paintm, 0.02)
+        for i in range(2):
+            a, b = sorted((R * k + 0.02 * k, (R + 1.00 - i * 0.50) * k))
+            block((a, 4.95, H + i * 0.27), (b, FAR, H + (i + 1) * 0.27), STEEL_ * (0.62 + 0.1 * i), paintm, 0.02)
 
     # --- The floor of the hall ---
-    block((-44, -30, H - 0.6), (44, 30, H - 0.004), FLOOR, floorm, 0)
-    for k in (-1, 1):
-        for i in range(3):
-            for j in range(6):
-                # Thick mats round the ring, for those who leave it the hard way.
-                a, b = sorted((R * k + (0.03 + i * 1.30) * k, R * k + (1.30 + i * 1.30) * k))
-                y0 = -2.7 + j * 1.75
-                block((a, y0, H - 0.05), (b, y0 + 1.72, H), MAT * r.uniform(1.0, 1.35), paintm, 0.02)
-    for i in range(14):
-        a = -9.1 + i * 1.30
-        block((a, -2.7, H - 0.05), (a + 1.27, NEAR - 0.05, H), MAT * r.uniform(1.0, 1.35), paintm, 0.02)
+    block((-44, -30, H - 0.6), (44, 30, H - 0.004), FLOOR * 0.35, floorm, 0)
+    # Thick mats all round the ring, as far to every side as anybody can see. Their joints meet the corners of the ring.
+    inner, wide, deep = (R - L) / 13, 1.32, 1.75
+    lines = [L - wide * i for i in range(19, 0, -1)] + [L + inner * i for i in range(14)] + [R + wide * i for i in range(1, 20)]
+    for a, b in zip(lines, lines[1:]):
+        for j in range(-15, 6):
+            y0 = NEAR + j * deep
+            if a > L - 0.01 and b < R + 0.01 and y0 > NEAR - 0.01 and y0 < FAR:
+                continue
+            mat_tile(a, b, y0, min(y0 + deep, 8.05), H, MAT * r.uniform(0.95, 1.40), floorm)
     # The way in.
     ramp_ = [(-2.1, 7.2, H + 0.02), (2.1, 7.2, H + 0.02), (2.1, 15.0, 0.55), (-2.1, 15.0, 0.55)]
     sheet(ramp_, hexc("#2d2a33"), paintm)
@@ -320,12 +506,15 @@ def build(DATA):
             block((x + 0.03, 8.05, H), (x + 1.47, 8.15, H + 0.92), TEAL_D if int(round(x / 1.5)) % 2 else hexc("#57161c"), paintm, 0.02)
             block((x + 0.03, 8.02, H + 0.88), (x + 1.47, 8.18, H + 0.98), BLACK * 2, paintm, 0.01)
     # At the ringside: the commentators, and the one with the bell.
-    table(-12.4, 4.2, H, 3.0, "RINGSIDE", steel, paintm, goldglow)
-    table(12.6, 4.6, H, 2.2, "MOO TV", steel, paintm, goldglow)
-    folding_chair(-13.3, 5.35, H, 180, steel, paintm)
-    folding_chair(-11.6, 5.35, H, 174, steel, paintm)
-    folding_chair(15.0, 3.7, H, 24, steel, paintm)
-    x, y, z = 11.0, 4.0, H
+    n = 0
+    for desk in desks:
+        table(desk["x"], desk["behind"], H, desk["wide"], desk["name"], desk["who"], steel, paintm)
+        for who in desk["who"]:
+            hinge = caster(n, who, paintm)
+            assert np.allclose(hinge, who["hinge"]), (who["kind"], hinge)
+            n += 1
+    folding_chair(15.6, 3.7, H, 24, steel, paintm)
+    x, y, z = 14.0, 4.0, H
     block((x - 0.3, y - 0.25, z), (x + 0.3, y + 0.25, z + 0.62), WOOD, paintm, 0.02)
     solid(both(squash(ball((x, y, z + 0.66), 0.24), (x, y, z + 0.66), (1, 1, 0.8)), plane((x, y, z + 0.66), (0, 0, -1))), (x - 0.3, y - 0.3, z + 0.6), (x + 0.3, y + 0.3, z + 0.95), 0.025, GOLD, steel)
 
@@ -366,7 +555,7 @@ def build(DATA):
     y = 18.6
     block((-5.2, y, 1.1), (5.2, y + 0.5, 6.9), BLACK, far, 0.03)
     sheet([(-4.95, y - 0.02, 1.35), (4.95, y - 0.02, 1.35), (4.95, y - 0.02, 6.65), (-4.95, y - 0.02, 6.65)], TEAL, screen)
-    bull(upright(0, y - 0.05, 4.25, 1.55), CREAM * 0.9, GOLD, TEAL_D, GOLD, paintm)
+    bull(upright(0, y - 0.05, 4.25, 1.55), CREAM * 0.9, GOLD, TEAL_D, GOLD, shown)
     words("MAIN EVENT", (0, y - 0.08, 2.05), 0.72, GOLD, goldglow, 0.05, 0.03, 1.04)
     for k in (-1, 1):
         truss((5.7 * k, y + 0.1, 0.5), (5.7 * k, y + 0.1, 8.0), 0.55, girder, STEEL_D * 1.5)

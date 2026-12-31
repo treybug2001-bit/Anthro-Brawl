@@ -85,6 +85,9 @@ func apply() -> void:
 	if not shadows.is_empty():
 		RenderingServer.directional_shadow_atlas_set_size(int(shadows.size), true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(int(shadows.softness) as RenderingServer.ShadowQuality)
+		# The lamp over a ring. It is the only one that casts any, so it gets a quarter of the room.
+		view.positional_shadow_atlas_size = int(shadows.size)
+		view.set_positional_shadow_atlas_quadrant_subdiv(0, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
 	Engine.max_fps = int(s.frame_limit)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if s.vsync else DisplayServer.VSYNC_DISABLED)
 	main.portraits.set_quality(int(edges.msaa), int(p.heads_every))

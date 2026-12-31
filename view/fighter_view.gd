@@ -11,6 +11,7 @@ extends Node3D
 ## A second skeleton does that, as the cloth must swing once a frame and no more.
 
 const ShieldShader := preload("res://view/shield.gdshader")
+const StageView := preload("res://view/stage_view.gd")
 const SwingTrail := preload("res://view/swing_trail.gd")
 const BladeLight := preload("res://view/blade_light.gd")
 const Steam := preload("res://view/steam.gd")
@@ -292,6 +293,8 @@ func _dress_materials() -> void:
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_overlay.albedo_color = Color(0.75, 0.9, 1.0, 0.0)
 	_meshes = _model.find_children("*", "MeshInstance3D")
+	for m in _meshes:
+		m.layers |= StageView.FIGHTERS
 	var id: String = fighter.character.id
 	face = Face.new(_skeleton, id, Wear.dress(_model, id, color), fighter.index)
 

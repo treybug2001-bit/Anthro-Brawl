@@ -101,6 +101,7 @@ func _add_pill(id: int) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = _meshes[posmod(id, _meshes.size())]
 	node.scale = Vector3.ONE * THICK * main.world_scale()
+	node.layers |= main.StageView.FIGHTERS
 	add_child(node)
 	return node
 
@@ -130,6 +131,7 @@ func tick() -> void:
 			node.mesh = ArrayMesh.new()
 			node.material_override = _linen
 			node.extra_cull_margin = 30.0
+			node.layers |= main.StageView.FIGHTERS
 			add_child(node)
 			_sheets[f.index] = node
 		elif f.move.get("effect", "") != "sheet" and _sheets.has(f.index):

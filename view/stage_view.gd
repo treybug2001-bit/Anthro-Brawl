@@ -3,6 +3,7 @@ extends Node3D
 ## the stage data, and platforms that move are put where the simulation has them.
 ## What a stage does not say in its "look" is as it is on the airstrip.
 
+const Announcers := preload("res://view/announcers.gd")
 const Audience := preload("res://view/audience.gd")
 const Ropes := preload("res://view/ropes.gd")
 const SkyShader := preload("res://view/sky.gdshader")
@@ -16,8 +17,11 @@ const SHADERS := {
 	"Pulse": preload("res://view/pulse.gdshader"),
 	"Ray": preload("res://view/ray.gdshader"),
 	"Screen": preload("res://view/big_screen.gdshader"),
+	"Shown": preload("res://view/shown.gdshader"),
 	"Placard": preload("res://view/audience.gdshader"),
 }
+## The layer that everything belonging to a fighter is on besides the usual one, so that a light can be for them alone.
+const FIGHTERS := 2
 ## How far the cloud banks go on downward, so the camera never sees under them.
 const CLOUD_DEPTH := 4.0
 const LOOK := {
@@ -38,8 +42,12 @@ const LOOK := {
 	"beacons": [],
 	# How bright the windows of the city are.
 	"windows": 1.0,
-	# Ropes that give way (view/ropes.gd), and rows of people (view/audience.gd).
-	"ropes": {}, "audience": {},
+	# Lamps that light a patch of it: [{at, to, color, energy, wide (degrees), soft, shadow}]
+	"spots": [],
+	# One more light for the fighters alone, where the stage itself is too dark to see them by.
+	"fill": {},
+	# Ropes that give way (view/ropes.gd), rows of people (view/audience.gd), and those who call the match (view/announcers.gd).
+	"ropes": {}, "audience": {}, "announcers": {},
 }
 
 var main
@@ -55,6 +63,7 @@ var _key: DirectionalLight3D
 var _env: Environment
 var _look: Dictionary
 var _beacons: Array = []
+var _spots: Array = []
 
 
 func _init() -> void:
@@ -112,6 +121,7 @@ func show_stage(stage: Dictionary) -> void:
 	_env = b.env
 	_look = b.look
 	_beacons = b.beacons
+	_spots = b.spots
 	light_up()
 	add_child(b.root)
 
@@ -120,6 +130,8 @@ func show_stage(stage: Dictionary) -> void:
 func light_up() -> void:
 	if _env:
 		main.picture.dress(_env, _key)
+		for i in _spots.size():
+			_spots[i].shadow_enabled = _look.spots[i].get("shadow", false) and _key.shadow_enabled
 
 
 func _build(stage: Dictionary) -> Dictionary:
@@ -151,6 +163,11 @@ func _build(stage: Dictionary) -> Dictionary:
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	# Light from behind, to lift outlines off the background.
 	_add_light(root, look.rim)
+	if not look.fill.is_empty():
+		_add_light(root, look.fill)
+	var spots := []
+	for s in look.spots:
+		spots.append(_add_spot(root, s))
 	# Cloud banks at several depths, so they slide past each other as the camera moves.
 	for c in look.clouds:
 		_add_clouds(root, look, c)
@@ -168,6 +185,9 @@ func _build(stage: Dictionary) -> Dictionary:
 	if not look.audience.is_empty():
 		lively.append(Audience.new())
 		lively[-1].set_up(model, look.audience, moved)
+	if not look.announcers.is_empty():
+		lively.append(Announcers.new())
+		lively[-1].set_up(model, look.announcers, stage.solids[-1].top * 0.1)
 	for node in lively:
 		node.main = main
 		root.add_child(node)
@@ -176,7 +196,7 @@ func _build(stage: Dictionary) -> Dictionary:
 		var node := model.find_child("Platform%d" % i, true, false)
 		if node:
 			movers[i] = node
-	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "movers": movers, "lively": lively}
+	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "spots": spots, "movers": movers, "lively": lively}
 
 
 ## One simulation frame has passed.
@@ -269,7 +289,26 @@ func _add_light(root: Node3D, how: Dictionary) -> DirectionalLight3D:
 	light.rotation_degrees = Vector3(how.angle[0], how.angle[1], 0)
 	light.light_color = _color(how.color)
 	light.light_energy = how.energy
+	if how.get("only_fighters", false):
+		light.light_cull_mask = FIGHTERS
 	root.add_child(light)
+	return light
+
+
+func _add_spot(root: Node3D, how: Dictionary) -> SpotLight3D:
+	var light := SpotLight3D.new()
+	var at := Vector3(how.at[0], how.at[1], how.at[2])
+	var to := Vector3(how.to[0], how.to[1], how.to[2])
+	light.light_color = _color(how.color)
+	light.light_energy = how.energy
+	light.spot_range = at.distance_to(to) * 1.6
+	# Hardly any weaker farther down: it stands for a whole row of lamps.
+	light.spot_attenuation = 0.15
+	light.spot_angle = how.wide
+	light.spot_angle_attenuation = how.get("soft", 1.0)
+	light.shadow_blur = 1.2
+	root.add_child(light)
+	light.look_at_from_position(at, to, Vector3.FORWARD)
 	return light
 
 
