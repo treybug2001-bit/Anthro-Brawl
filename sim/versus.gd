@@ -11,12 +11,16 @@ extends RefCounted
 ##   launch_rate    all knockback times this
 ##   teams          teams fight each other. A team is out with the last stock of its last fighter, and wins or loses together
 ##   team_damage    attacks reach teammates too. Only means something with teams
-## and two that only uneven matches have, like those of the Arcade:
+## and some that only uneven matches have, like those of the solo modes:
 ##   each           for every fighter his own {stocks, percent, launch, health}: lives, damage to start with, and how far he
 ##                  flies, times this. health is all a boss can take (see sim/fighter.gd), and only bosses have it
+##                  line, for a place that several fill one after the other: [{id, color, level, percent, launch, health}].
+##                  There are as many stocks as there are names in it. When one is knocked out, the next one comes
 ##   against_clock  the team that has lost when time runs out, whoever is ahead. Only for two sides
+##   against_tie    the team that has lost if the last ones on both sides fall together. Without it there is a sudden death
 
 const Pad := preload("res://sim/pad.gd")
+const GameData := preload("res://sim/game_data.gd")
 const FPS := 60
 
 var world
@@ -45,6 +49,13 @@ var tally: Array = []
 ## Where everyone has come in: 1 for the winner, or 0 while it is still open. A team comes in together.
 var places: Array = []
 
+## For each place the number of the one in his line who fights right now, from 0.
+var turn: Array = []
+## Who knocked this one out the last time, or -1.
+var felled_by: Array = []
+## Everybody who is in a line: {id: character}
+var cast := {}
+
 ## The players have had enough: whoever is ahead wins on the next frame.
 var called := false
 ## Who has gone home in the middle of it, for each fighter.
@@ -63,19 +74,61 @@ func _init(w, how: Dictionary, sides: Array = []) -> void:
 	world.launch_rate = rules.launch_rate
 	clock = int(rules.minutes * 60 * FPS) if rules.minutes > 0 else -1
 	for f in world.fighters:
-		stocks.append(int(own(f.index, "stocks", rules.stocks)))
+		turn.append(0)
+		felled_by.append(-1)
+		stocks.append(line_of(f.index).size() if line_of(f.index) else int(own(f.index, "stocks", rules.stocks)))
+		cast[f.character.id] = f.character
 		tally.append({"kos": 0, "selfs": 0, "falls": 0, "dealt": 0.0, "best_combo": 0})
 		if in_teams():
 			tally[-1].own = 0.0
 		places.append(0)
 		quit.append(false)
+	for i in world.fighters.size():
+		for who in line_of(i):
+			if not cast.has(who.id):
+				cast[who.id] = GameData.load_character(who.id)
 	_line_up(-1.0, still_in())
 
 
 ## A number that this fighter has for himself in an uneven match, or else the one for all.
 func own(i: int, key: String, usual: float) -> float:
 	var each: Array = rules.get("each", [])
-	return each[i].get(key, usual) if i < each.size() else usual
+	if i >= each.size():
+		return usual
+	if each[i].has("line") and each[i].line[turn[i]].has(key):
+		return each[i].line[turn[i]][key]
+	return each[i].get(key, usual)
+
+
+## Those who fill this place one after the other, or [] if it is always the same one.
+func line_of(i: int) -> Array:
+	var each: Array = rules.get("each", [])
+	return each[i].get("line", []) if i < each.size() else []
+
+
+## How many of the others are out, counting everybody in their lines.
+func outlasted(i: int) -> int:
+	return range(team.size()).filter(func(k): return team[k] != team[i]).reduce(func(sum, k): return sum + (line_of(k).size() if line_of(k) else int(own(k, "stocks", rules.stocks))) - maxi(stocks[k], 0), 0)
+
+
+## The next one in the line takes this place.
+func _bring_next(i: int) -> void:
+	turn[i] += 1
+	recast(i)
+	world.projectiles.list = world.projectiles.list.filter(func(p): return p.owner != i)
+	var f = world.fighters[i]
+	f.respawn()
+	f.leave_play(_way_back(i))
+	f.health = own(i, "health", 0.0) if f.character.has("boss") else 0.0
+
+
+## Whoever has this place now gets his own body, moves and numbers.
+func recast(i: int) -> void:
+	var line := line_of(i)
+	if line:
+		var f = world.fighters[i]
+		f.character = cast[line[turn[i]].id]
+		f.a = f.character.flat
 
 
 func endless() -> bool:
@@ -237,6 +290,11 @@ func _go_home(i: int) -> void:
 
 func _way_back(i: int) -> Vector2:
 	var spots := _spots("revives", world.fighters.size())
+	if line_of(i) and world.fighters.size() == 2:
+		# Somebody new does not come in right above the one who waits for him.
+		var away := func(s): return absf(s[0] - world.fighters[1 - i].x)
+		var far: Array = spots.reduce(func(a, b): return b if away.call(b) > away.call(a) else a)
+		return Vector2(far[0], far[1])
 	return Vector2(spots[i % spots.size()][0], spots[i % spots.size()][1])
 
 
@@ -253,6 +311,8 @@ func end_frame() -> void:
 		return
 	for f in world.fighters:
 		if f.state == "gone" and f.state_frame >= int(c.match_gone_frames) and not is_beaten(f.index):
+			if line_of(f.index):
+				_bring_next(f.index)
 			f.change_state("revive", 0)
 			f.percent = own(f.index, "percent", rules.start_percent)
 			_tell("revive", {"fighter": f.index})
@@ -281,6 +341,7 @@ func _lose_stock(i: int, by: int) -> void:
 	if not endless():
 		stocks[i] -= 1
 	tally[i].falls += 1
+	felled_by[i] = by
 	if by < 0:
 		tally[i].selfs += 1
 	elif not are_mates(by, i):
@@ -335,6 +396,9 @@ func _drop_out() -> bool:
 			stayed = [beaten[0]]
 		for t in beaten:
 			_place(t, 1 if t in stayed else 1 + stayed.size())
+	if left == 0 and rules.has("against_tie"):
+		for t in beaten:
+			_place(t, 2 if t == int(rules.against_tie) else 1)
 	if left > 1:
 		for i in range(team.size()).filter(func(k): return team[k] in beaten):
 			_tell("beaten", {"fighter": i, "place": places[i]})
@@ -436,4 +500,4 @@ func _tell(type: String, more: Dictionary) -> void:
 
 
 func snapshot() -> Array:
-	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, quit, rules] + (team if in_teams() else [])
+	return [phase, age, clock, played, sudden, stocks, winner, ended_by, tally, places, called, quit, rules] + (team if in_teams() else []) + (turn if turn.max() > 0 else [])

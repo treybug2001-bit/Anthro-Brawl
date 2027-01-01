@@ -1,0 +1,21 @@
+{
+	"about": "Survival: one stock, and one opponent after the other until he falls. sim/survival.gd explains how this is read.",
+	"launch": 0.9,
+	"heal": 50,
+	"boss": "magnus",
+	"boss_stage": "arena",
+	"rounds": [
+		{"title": "Warming up", "about": "Five of them, one after the other. Most are still half asleep", "places": 1, "each": 5, "levels": [1, 2], "percent": 30, "launch": 2.0},
+		{"title": "Word gets around", "about": "The next five have seen you fight", "places": 1, "each": 5, "levels": [3, 4], "percent": 25, "launch": 1.9},
+		{"title": "Two at a time", "about": "Nobody wants to wait any longer, so they come in pairs", "places": 2, "each": 3, "levels": [2, 4], "percent": 30, "launch": 2.0},
+		{"title": "No more beginners", "about": "From here on everybody knows what he is doing", "places": 1, "each": 5, "levels": [5, 7], "percent": 20, "launch": 1.7},
+		{"title": "The ringmaster", "about": "Magnus wants to see for himself who is stealing his show", "places": 1, "each": 1, "levels": [4, 4], "launch": 1.0, "health": 150, "heal": 80},
+		{"title": "Three at a time", "about": "It gets crowded. Let them get in each other's way", "places": 3, "each": 2, "levels": [3, 5], "percent": 30, "launch": 2.0},
+		{"title": "The good ones", "about": "Five who do not make many mistakes", "places": 1, "each": 5, "levels": [7, 8], "percent": 10, "launch": 1.6},
+		{"title": "Double trouble", "about": "Pairs again, and this time they have practiced", "places": 2, "each": 4, "levels": [5, 7], "percent": 15, "launch": 1.7},
+		{"title": "The best of the best", "about": "Nobody plays better than these five", "places": 1, "each": 5, "levels": [9, 9], "launch": 1.5},
+		{"title": "The ringmaster is back", "about": "He has slept badly since last time", "places": 1, "each": 1, "levels": [7, 7], "launch": 1.0, "health": 240, "heal": 80}
+	],
+	"again_from": 6,
+	"harder": {"levels": 2, "launch": -0.2, "least_launch": 0.8, "each": 1, "health": 90}
+}

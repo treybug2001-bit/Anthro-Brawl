@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters and a boss, five stages, real matches
-for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run to fight
-through alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
+for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run and
+Survival for whoever plays alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -48,13 +48,28 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - Every fight lasts five minutes at most. If time runs out, you have lost, however far ahead you were.
 - Points come from winning, knockouts, damage, your longest combo, stocks left and time left. Whoever never needs a continue gets a bonus at the end.
 - A lost fight can be tried again as often as you like, but every continue takes half of your points. Leaving in the middle of a fight counts as losing it.
-- On the map between the fights you can leave at any time. Go on with your run, in the solo menu, brings you back to the same place, also after closing the game.
+- On the map between the fights you can leave at any time. Go on with the Arcade, in the solo menu, brings you back to the same place, also after closing the game.
   There is one run at a time: a new one ends the old one, which still counts for the best scores.
 - Best scores are kept for every fighter on every difficulty. One star: all the way through. Two stars: without a continue.
 - Each fight is saved as a replay like any other match. Tab, or Y, on the points screen shows it.
 - The fights, difficulties, rivals and points are in `data/arcade.json`. `sim/arcade.gd` explains how to read it. How the boss fights is in
   `data/bosses.json` and `sim/boss_brain.gd`, what makes him a boss in `data/characters/magnus.json`, and his moves are in `data/moves/magnus.json`.
 - All scenes are in `data/scenes.json`, and `view/scenes.gd` plays them. After changing a sentence have it said again, see Voices.
+
+**Survival**, also under Solo: one stock, no clock, and one opponent after the other until you fall. What counts is how many you have beaten.
+
+- They come in rounds, each on another stage. When somebody is knocked out, the next one of the round flies in and the fight goes on. Some rounds bring two or
+  three at the same time, and every fifth round is Ringmaster Magnus.
+- Your damage stays with you from one opponent to the next. Every round you survive takes up to 50% off it, and Magnus 80%.
+- The first ones play badly, arrive with damage and fly far. Later they play better, arrive fresh and hold out longer. After round 10 it goes on with harder
+  versions of rounds 6 to 10, and never ends by itself.
+- The screen before each round shows your damage, and the faces and levels of everybody who comes. In the fight the small faces below the damage of an opponent
+  are those who come after him, and the number at the top is how many you have beaten in the whole run.
+- Between two rounds you can leave, and go on later, also after closing the game. Ending the run in the middle of a round is the end of it, but everybody you
+  have beaten counts.
+- The best result of every fighter is in the table of best scores: the most opponents, and if they are level, the shorter time.
+- Every round is saved as a replay of its own. Tab, or Y, at the end of a run shows the last one.
+- The rounds are in `data/survival.json`. `sim/survival.gd` explains how to read it.
 
 ## Matches
 
@@ -260,7 +275,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
 | `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py` and `make_beast.py` |
 | `tests/` | Headless mechanic tests |
-| `tools/` | Making a release, matches between computers to judge the balance, and a shortcut to any fight of the Arcade |
+| `tools/` | Making a release, matches between computers to judge the balance, and shortcuts to any fight of the Arcade and any round of Survival |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
 
 Opening the project in the Godot editor once imports the models. From the command line:
@@ -305,6 +320,8 @@ replays, online play, random play):
     Godot_console.exe --headless --path . --script res://tests/run_boss_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_scene_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_solo_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_survival_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_survival_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_feel_tests.gd
@@ -337,6 +354,10 @@ After changing a move, let the computer play itself (level, seconds, and any num
 Try one fight of the Arcade without winning all those before it (fighter, difficulty, number of the fight). Your own run and best scores stay as they are:
 
     Godot.exe --path . --script res://tools/arcade_fight.gd -- flak normal 7
+
+The same for a round of Survival (fighter, number of the round, damage you already have):
+
+    Godot.exe --path . --script res://tools/survival_round.gd -- flak 6 40
 
 Make a release. It needs Godot's export templates (Editor, Manage Export Templates). First raise `config/version` in `project.godot` and both versions
 in `export_presets.cfg`, or old and new copies would meet online:
@@ -1004,11 +1025,23 @@ Your table gives six values for each of the first three characters. Everything e
 - The three at once start every stock at 40%, have one stock each and fly 1.25 times as far. On Easy they all fly a little further, and you a little less far.
 - Computers of the same level as the opponents of Normal win about three of four early fights, and one of three against the rival and the reflection.
 - A match can now be uneven: `each` in its rules gives a fighter his own stocks, starting damage and launch power, or a boss his health, and `against_clock` names the side that loses
-  when time runs out. Only the Arcade uses them. All other matches are exactly as before.
+  when time runs out. Only the solo modes use them. All other matches are exactly as before.
 - You chose short voiced scenes. What they say is mine, and so is the story: the tournament belonged to Magnus all along, he lost his hat with it, and the winner
   may keep it. Flak, Bruno and Dr. Trotter do. Halvard, Talon and Yuzu have no use for it.
 - A scene has four sentences and takes about 15 seconds, an ending has two pictures and takes about 20. The songs step back while they speak.
 - Your run and best scores are in `solo.json` in the game's user folder, next to your other choices.
+
+**Solo: Survival** (`data/survival.json`)
+- You chose it with one stock, an endless line of opponents, damage that stays, and a little healing now and then. The rounds, their order and texts, and all numbers are mine.
+- There is no difficulty to choose: it starts easy and gets harder by itself. So everybody's results can be compared.
+- The opponents come at 30% in the first round and with less and less later, and fly up to twice as far as in a match, so that each one takes about 10 to 15 seconds.
+  You fly a tenth less far than in a match.
+- The computer at level 9, playing for you, beats about 18 on average, which is round 4, in three to four minutes. At level 5 it beats about 8, in two.
+- The newcomer comes down on a platform on the side away from you, safe for a moment like after any lost stock. What the one before him has thrown is gone.
+- If you and the last one fall at the same moment, he counts and your run is over.
+- Nobody wears what you wear, nobody comes twice in a row, and no two rounds in a row are on the same stage, except for Magnus in the arena.
+- Closing the game in the middle of a round leaves the run where that round began.
+- In the rules of a match, `line` in `each` names those who fill one place one after the other, and `against_tie` the side that loses if the last ones fall together.
 
 **Team battles** (`teams` and `team_damage` in `data/rules.json`)
 - You asked for teams and a setting for team damage. The rest is my choice: two teams, red and blue, of any size, and everybody has his own stocks.
@@ -1351,6 +1384,16 @@ These need your eyes, ears and hands. What can be measured is in the automated t
 - [ ] Does the second half, when he loses his temper, feel different enough?
 - [ ] Is the fight too long or too short on Normal? Is he too easy or too hard for the last fight?
 - [ ] Listen to his voice, the whip and the roar.
+
+**Survival**
+- [ ] Play a few runs. How many do you beat, and does it get harder at the right pace?
+- [ ] Are the first two rounds over quickly enough, or too easy for you?
+- [ ] Is 50% of healing after a round right, or would you like more, less, or some in the middle of a round?
+- [ ] Is it always clear when the next one comes in, and who he is?
+- [ ] Two and three at the same time: fun, or only chaos?
+- [ ] Is Magnus in round 5 a good break, or does he come too early?
+- [ ] Leave between two rounds, close the game, and go on. Is everything as you left it?
+- [ ] Does the end screen make you want to try once more?
 
 **The Arcade**
 - [ ] Play a run on Normal. Does it get harder at the right pace, or is a fight out of line?

@@ -127,7 +127,7 @@ func _run() -> void:
 func _choosing() -> void:
 	check("the title offers it", "SOLO" in names(), names())
 	choose("SOLO")
-	check("nothing to go on with yet", m.screen == "solo" and names() == ["ARCADE", "BEST SCORES", "BACK"], names())
+	check("nothing to go on with yet", m.screen == "solo" and names() == ["ARCADE", "SURVIVAL", "BEST SCORES", "BACK"], names())
 	await key(KEY_ESCAPE)
 	check("back leads to the title", m.screen == "title", m.screen)
 	choose("SOLO")
@@ -273,8 +273,8 @@ func _leaving() -> void:
 	var was: Dictionary = main.solo.run.state.duplicate(true)
 	await key(KEY_ESCAPE)
 	check("he can leave there", m.screen == "solo" and not main.solo.is_on() and main.mode == "title", [m.screen, main.mode])
-	check("and the run waits", names()[0] == "GO ON WITH YOUR RUN" and "fight 5 of 7" in m.rows()[0].hint, m.rows()[0])
-	choose("GO ON WITH YOUR RUN")
+	check("and the run waits", names()[0] == "GO ON WITH THE ARCADE" and "fight 5 of 7" in m.rows()[0].hint, m.rows()[0])
+	choose("GO ON WITH THE ARCADE")
 	check("just as he left it", m.screen == "run" and main.solo.run.state == was, main.solo.run.state)
 
 
@@ -286,7 +286,7 @@ func _walking_out() -> void:
 	await key(KEY_ESCAPE)
 	choose("LEAVE THE RUN")
 	check("leaving in the middle of a fight", m.screen == "solo" and main.mode == "title" and not main.solo.is_on(), m.screen)
-	choose("GO ON WITH YOUR RUN")
+	choose("GO ON WITH THE ARCADE")
 	check("counts as losing it", m.screen == "run" and main.solo.run.state.lost and names()[0] == "CONTINUE", names())
 	await frames(50)
 	choose("CONTINUE")

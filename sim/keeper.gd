@@ -9,7 +9,7 @@ const Pad := preload("res://sim/pad.gd")
 
 const WORLD_OUT := ["data", "report", "fighters", "projectiles", "surfaces", "lift", "solids", "ledges", "blast", "closed", "events", "versus", "training"]
 const FIGHTER_OUT := ["world", "index", "character", "a", "c", "pad", "special", "pose", "history", "errors", "habits"]
-const OTHER_OUT := ["world", "f", "fighter", "c", "raw", "list"]
+const OTHER_OUT := ["world", "f", "fighter", "c", "raw", "list", "cast"]
 ## Straight out of the data files, and never changed.
 const DATA := ["move"]
 ## Lists of records that are made new every time and hold a link to the data. One level of copying is enough.
@@ -60,6 +60,8 @@ func restore(kept: Array) -> void:
 		f.pad.raw = raw
 	if world.versus:
 		_write(world.versus, OTHER_OUT, kept[4 + world.fighters.size()])
+		for i in world.fighters.size():
+			world.versus.recast(i)
 	world.place_platforms()
 
 

@@ -46,7 +46,7 @@ func begin(me := -1) -> void:
 	_was_called = false
 	var ids: Array = w.fighters.map(func(f): return f.character.id)
 	tape.begin(ids.size())
-	tape.head = {"version": main.online.game_version(), "print": GameData.print_of(main.data.stage.id, ids), "when": int(Time.get_unix_time_from_system()), "stage": main.data.stage.id,
+	tape.head = {"version": main.online.game_version(), "print": GameData.print_of(main.data.stage.id, Recording.everybody(ids, w.versus.rules)), "when": int(Time.get_unix_time_from_system()), "stage": main.data.stage.id,
 		"rules": w.versus.rules.duplicate(), "fighters": ids, "colors": main.colors.duplicate(), "names": main.player_names.duplicate(), "teams": w.versus.team.duplicate() if w.versus.in_teams() else [],
 		"habits": w.fighters.map(func(f): return _habits.merged(f.habits, true)), "numbers": _tried_out(), "me": me,
 		"check_every": int(main.online.how.hash_every_frames if me >= 0 else how.check_every_frames), "frames": 0, "kos": [], "played": 0, "winner": -1, "kept": false}
@@ -192,9 +192,10 @@ func _trouble_with(head: Dictionary, known := {}) -> String:
 	if head.is_empty():
 		return "This file cannot be read"
 	var newer := "Made with version %s, which has other fighters or stages" % head.version
-	if not head.stage in main.data.settings.stages or not head.fighters.all(func(id): return id in main.data.settings.roster + main.data.settings.bosses):
+	var all := Recording.everybody(head.fighters, head.rules)
+	if not head.stage in main.data.settings.stages or not all.all(func(id): return id in main.data.settings.roster + main.data.settings.bosses):
 		return newer
-	return "" if head.print == GameData.print_of(head.stage, head.fighters, known) else newer
+	return "" if head.print == GameData.print_of(head.stage, all, known) else newer
 
 
 ## Ready to be shown, or null.
@@ -240,12 +241,19 @@ static func when_text(when: int) -> String:
 	return "%s %d, %02d:%02d" % [["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][t.month - 1], t.day, t.hour, t.minute]
 
 
+## One against a line of opponents?
+static func is_survival(head: Dictionary) -> bool:
+	return head.rules.get("each", []).any(func(o): return o.has("line"))
+
+
 ## "3:41", from frames.
 static func length_text(frames: int) -> String:
 	return "%d:%02d" % [frames / 3600, frames / 60 % 60]
 
 
 static func result_text(head: Dictionary) -> String:
+	if is_survival(head):
+		return "Survival, %d beaten" % head.kos.filter(func(k): return k[1] != 0).size()
 	if head.winner < 0:
 		return "Broken off"
 	if head.rules.get("teams", false):

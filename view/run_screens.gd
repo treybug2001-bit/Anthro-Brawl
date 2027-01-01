@@ -1,7 +1,7 @@
 extends RefCounted
 ## The screens of the solo modes: difficulty and best score in the fighter select, the map of the run between the fights,
 ## the points after one, the end of the run, and the table of best scores. view/menus.gd opens them, hands on what is
-## pressed, and draws the rows. The run itself is in view/solo.gd.
+## pressed, and draws the rows. The run itself is in view/solo.gd. Those of Survival alone are in view/survival_screens.gd.
 
 const Style := preload("res://view/style.gd")
 const Colors := preload("res://view/colors.gd")
@@ -40,14 +40,21 @@ func rows(screen: String) -> Array:
 	var main = menus.main
 	var solo = main.solo
 	match screen:
+		"pause" when solo.is_survival():
+			return menus.survival_screens.rows(screen)
 		"solo":
 			var out := []
 			if solo.has_kept():
-				out.append({"text": "GO ON WITH YOUR RUN", "go": func():
+				out.append({"text": "GO ON WITH THE ARCADE", "go": func():
 					solo.go_on()
 					to_map(), "hint": _kept_text()})
+			if solo.survival_kept:
+				out.append({"text": "GO ON WITH SURVIVAL", "go": func():
+					solo.go_on_surviving()
+					menus.survival_screens.to_round(), "hint": menus.survival_screens.kept_text()})
 			out.append({"text": "ARCADE", "go": menus.pick_fighters.bind("solo"), "hint": "%d fights in a row, each a little harder" % solo.how.fights.size() + (". The run you have left ends with it" if solo.has_kept() else "")})
-			out.append({"text": "BEST SCORES", "go": menus.go_to.bind("scores"), "hint": "For every fighter, on every difficulty"})
+			out.append({"text": "SURVIVAL", "go": menus.pick_fighters.bind("survival"), "hint": "One stock, and one opponent after the other. How many can you beat?" + (" The run you have left ends with it" if solo.survival_kept else "")})
+			out.append({"text": "BEST SCORES", "go": menus.go_to.bind("scores"), "hint": "For every fighter, in the Arcade and in Survival"})
 			out.append({"text": "BACK", "go": menus._back})
 			return out
 		"pause":
@@ -208,7 +215,7 @@ func draw(screen: String, seconds: float) -> void:
 			_draw_scores()
 
 
-func _picture(slot: int, who: Dictionary, middle: float, bottom: float, tall: float, way: float, won := false, tint := Color.WHITE) -> void:
+func picture(slot: int, who: Dictionary, middle: float, bottom: float, tall: float, way: float, won := false, tint := Color.WHITE) -> void:
 	var wide := tall * 560.0 / 620.0
 	menus.draw_texture_rect(menus.main.portraits.live(slot, who.id, who.color, won), Rect2(middle - wide * 0.5, bottom - tall, wide * -way, tall), false, tint)
 
@@ -255,14 +262,10 @@ func _how_far(b: Dictionary) -> String:
 	return out + (", no continues" if b.continues == 0 and b.all else "" if b.continues == 0 else ", %d continue%s" % [b.continues, "" if b.continues == 1 else "s"])
 
 
-func _draw_map() -> void:
+## The stage behind goes dark above, below, and behind the words in the middle.
+func dim_edges(strength: float) -> void:
 	var size: Vector2 = menus.size
-	var main = menus.main
-	var run = _solo().run
-	var s: Dictionary = run.state
-	var f: Dictionary = run.fight()
-	var lost: bool = s.lost
-	menus._shade(0.62 if lost else 0.34)
+	menus._shade(strength)
 	var dark := Color(0.02, 0.02, 0.06, 0.90)
 	var none := Color(dark, 0.0)
 	menus.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 150), Vector2(0, 150)]), PackedColorArray([dark, dark, none, none]))
@@ -275,6 +278,16 @@ func _draw_map() -> void:
 		var out: float = x + side * 330.0
 		for band in [[60.0, 150.0, clear, soft], [150.0, 440.0, soft, soft], [440.0, 540.0, soft, clear]]:
 			menus.draw_polygon(PackedVector2Array([Vector2(x, band[0]), Vector2(out, band[0]), Vector2(out, band[1]), Vector2(x, band[1])]), PackedColorArray([band[2], clear, clear, band[3]]))
+
+
+func _draw_map() -> void:
+	var size: Vector2 = menus.size
+	var main = menus.main
+	var run = _solo().run
+	var s: Dictionary = run.state
+	var f: Dictionary = run.fight()
+	var lost: bool = s.lost
+	dim_edges(0.62 if lost else 0.34)
 	var middle := size.x * 0.5
 	Style.write(menus, Vector2(middle, 46), "ARCADE", 34, Style.GOLD, 0.5, 6)
 	Style.write(menus, Vector2(middle, 72), "%s     %s points%s" % [run.difficulty().name, Style.thousands(s.score), "" if s.continues == 0 else "     %d continue%s" % [s.continues, "" if s.continues == 1 else "s"]], 16, Style.DIM.lightened(0.3), 0.5, 4, Style.plain())
@@ -291,7 +304,7 @@ func _draw_map() -> void:
 			var x: float = size.x * stands[n][0]
 			var beaten := lost and team == 0
 			var tall: float = full * stands[n][1] * (BOSS_TALL if team == 1 and f.kind == "boss" else 1.0)
-			_picture(side[n], who[side[n]], x if team == 0 else size.x - x, bottom, tall, -1.0 if team == 0 else 1.0, false, Color(0.45, 0.45, 0.55) if beaten else Color.WHITE if n == 0 else Color(0.80, 0.80, 0.86))
+			picture(side[n], who[side[n]], x if team == 0 else size.x - x, bottom, tall, -1.0 if team == 0 else 1.0, false, Color(0.45, 0.45, 0.55) if beaten else Color.WHITE if n == 0 else Color(0.80, 0.80, 0.86))
 		var letters := 32 if side.size() == 1 else 25 if side.size() == 2 else 21
 		Style.write(menus, Vector2(size.x * 0.165 if team == 0 else size.x * 0.835, bottom - 4), " & ".join(names), letters, Style.TEAM[team].lightened(0.25), 0.5, 8)
 
@@ -357,7 +370,7 @@ func _draw_way(run, top: float) -> void:
 
 
 ## His picture on the left, as after any match. Returns where the words begin.
-func _draw_hero(all: Array, col: Color, won: bool) -> float:
+func draw_hero(all: Array, col: Color, won: bool) -> float:
 	var size: Vector2 = menus.size
 	menus._shade(0.86)
 	menus.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.46, 0), Vector2(size.x * 0.34, size.y), Vector2(0, size.y)]), Color(col.darkened(0.62), 0.85))
@@ -368,7 +381,7 @@ func _draw_hero(all: Array, col: Color, won: bool) -> float:
 	return size.x * 0.47
 
 
-func _draw_line(left: float, y: float, n: int, what: String, how_much: String, points: String) -> void:
+func draw_line(left: float, y: float, n: int, what: String, how_much: String, points: String) -> void:
 	menus.draw_rect(Rect2(left, y - 24, 590, 34), Color(0.10, 0.11, 0.19, 0.75 if n % 2 == 0 else 0.4))
 	Style.write(menus, Vector2(left + 14, y), what, 19, Style.DIM.lightened(0.2), 0.0, 0, Style.plain())
 	Style.write(menus, Vector2(left + 380, y + 1), how_much, 21, Color.WHITE, 1.0)
@@ -378,12 +391,12 @@ func _draw_line(left: float, y: float, n: int, what: String, how_much: String, p
 func _draw_tally(seconds: float) -> void:
 	var run = _solo().run
 	var o: Dictionary = _solo().outcome
-	var left := _draw_hero(_winners(), menus.main.color_of(0), true)
+	var left := draw_hero(_winners(), menus.main.color_of(0), true)
 	Style.write(menus, Vector2(left, 92), run.fight(run.state.fight - 1).title.to_upper(), 24, Style.DIM.lightened(0.2), 0.0, 5)
 	Style.write(menus, Vector2(left, 146), "FIGHT WON", 58, Color.WHITE, 0.0, 10)
 	var y := 206.0
 	for n in mini(_shown, o.lines.size()):
-		_draw_line(left, y + n * 38.0, n, o.lines[n][0], o.lines[n][1], Style.thousands(o.lines[n][2]))
+		draw_line(left, y + n * 38.0, n, o.lines[n][0], o.lines[n][1], Style.thousands(o.lines[n][2]))
 	y += o.lines.size() * 38.0 + 10.0
 	if _shown >= _steps():
 		var d: Dictionary = run.difficulty()
@@ -407,12 +420,12 @@ func _end_lines() -> Array:
 
 func _draw_finale(seconds: float) -> void:
 	var e: Dictionary = _solo().ending
-	var left := _draw_hero([{"id": e.fighter, "color": e.color}], Style.GOLD if e.all else Style.PLAYER[0], e.all)
+	var left := draw_hero([{"id": e.fighter, "color": e.color}], Style.GOLD if e.all else Style.PLAYER[0], e.all)
 	Style.write(menus, Vector2(left, 92), menus.main.fighter_name(e.fighter).to_upper(), 26, Style.DIM.lightened(0.2), 0.0, 5)
 	Style.write(menus, Vector2(left, 146), "ARCADE CLEARED" if e.all else "THE RUN IS OVER", 58, Style.GOLD if e.all else Color.WHITE, 0.0, 10)
 	var lines := _end_lines()
 	for n in mini(_shown, lines.size()):
-		_draw_line(left, 206.0 + n * 38.0, n, lines[n][0], lines[n][1], lines[n][2])
+		draw_line(left, 206.0 + n * 38.0, n, lines[n][0], lines[n][1], lines[n][2])
 	var y := 206.0 + lines.size() * 38.0 + 34.0
 	if _shown >= _steps():
 		Style.write(menus, Vector2(left + 14, y + 10), "YOUR POINTS", 26, Color.WHITE, 0.0, 5)
@@ -437,13 +450,19 @@ func _draw_help() -> void:
 func _draw_scores() -> void:
 	var size: Vector2 = menus.size
 	menus._shade(0.88)
-	Style.write(menus, Vector2(size.x * 0.5, 74), "BEST SCORES", 46, Style.GOLD, 0.5, 8)
+	Style.write(menus, Vector2(size.x * 0.5, 62), "BEST SCORES", 42, Style.GOLD, 0.5, 8)
 	var roster: Array = menus.main.data.settings.roster
 	var levels: Array = _solo().how.difficulties
 	var left := size.x * 0.5 - 540.0
-	var wide := 205.0
+	var first := 342.0
+	var wide := 158.0
 	for k in levels.size():
-		Style.write(menus, Vector2(left + 365.0 + k * wide, 122), levels[k].name.to_upper(), 24, Style.DIM.lightened(0.2), 0.5, 5)
+		Style.write(menus, Vector2(left + first + k * wide, 126), levels[k].name.to_upper(), 20, Style.DIM.lightened(0.2), 0.5, 5)
+	# Survival has a column of its own at the right end.
+	var last := left + 990.0
+	Style.write(menus, Vector2(left + first + (levels.size() - 1) * wide * 0.5, 102), "ARCADE", 22, Color.WHITE, 0.5, 5)
+	Style.write(menus, Vector2(last, 102), "SURVIVAL", 22, Color.WHITE, 0.5, 5)
+	Style.write(menus, Vector2(last, 126), "BEATEN", 20, Style.DIM.lightened(0.2), 0.5, 5)
 	for i in roster.size():
 		var y := 138.0 + i * 84.0
 		Style.bar(menus, Rect2(left, y, 1070, 76), Color(0.10, 0.11, 0.19, 0.85 if i % 2 == 0 else 0.6))
@@ -451,15 +470,22 @@ func _draw_scores() -> void:
 		Style.write(menus, Vector2(left + 100, y + 47), menus.main.fighter_name(roster[i]).to_upper(), 23, Color.WHITE, 0.0, 5)
 		for k in levels.size():
 			var b: Dictionary = _solo().best_of(roster[i], levels[k].id)
-			var x: float = left + 365.0 + k * wide
+			var x: float = left + first + k * wide
 			if b.is_empty():
 				Style.write(menus, Vector2(x, y + 46), "-", 24, Color(Style.DIM, 0.5), 0.5)
 				continue
-			Style.write(menus, Vector2(x, y + 41), Style.thousands(b.score), 28, Style.GOLD if b.all else Color.WHITE, 0.5, 5)
+			Style.write(menus, Vector2(x, y + 41), Style.thousands(b.score), 26, Style.GOLD if b.all else Color.WHITE, 0.5, 5)
 			if b.all:
 				# One star for all of it, a second one without a single continue.
 				for n in 2 if b.continues == 0 else 1:
 					menus._draw_star(Vector2(x + (n * 22.0 - 11.0 if b.continues == 0 else 0.0), y + 59.0), 9.0, Style.GOLD)
 			else:
 				Style.write(menus, Vector2(x, y + 63), "%d of %d" % [b.won, _solo().how.fights.size()], 15, Style.DIM, 0.5, 0, Style.plain())
+		menus.draw_rect(Rect2(left + 900, y + 10, 2, 56), Color(Style.DIM, 0.35))
+		var held: Dictionary = _solo().survival_best.get(roster[i], {})
+		if held.is_empty():
+			Style.write(menus, Vector2(last, y + 46), "-", 24, Color(Style.DIM, 0.5), 0.5)
+		else:
+			Style.write(menus, Vector2(last, y + 41), str(held.beaten), 30, Style.GOLD if roster[i] == _solo().best_survivor() else Color.WHITE, 0.5, 5)
+			Style.write(menus, Vector2(last, y + 63), "%d round%s" % [held.rounds, "" if held.rounds == 1 else "s"], 15, Style.DIM, 0.5, 0, Style.plain())
 	menus._foot("One star: all the way through     Two stars: without a continue          {back}  Back")

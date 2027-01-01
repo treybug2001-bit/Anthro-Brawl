@@ -83,6 +83,10 @@ var character: Dictionary
 var pads: Array = []
 ## For each player the computer that plays him, or null.
 var cpus: Array = []
+## The bodies of those who wait in a line for a place: {[place, number in the line]: view}. And who of his line has each
+## place in the picture.
+var _bench := {}
+var _in_picture: Array = []
 ## "title", "training", "versus", "lesson" or "replay".
 var mode := "title"
 ## The lesson being taught, or null. book has all of them, from data/lessons.json.
@@ -228,9 +232,11 @@ func _new_field(stage: String) -> void:
 	if not _own_numbers.is_empty():
 		data.common = _own_numbers
 		_own_numbers = {}
-	for old in fighter_views:
+	for old in fighter_views + _bench.values():
 		old.queue_free()
 	fighter_views.clear()
+	_bench.clear()
+	_in_picture.clear()
 	colors.clear()
 	pads.clear()
 	cpus.clear()
@@ -274,6 +280,7 @@ func _clear_effects() -> void:
 ## The match has jumped to another moment.
 func clear_views() -> void:
 	_clear_effects()
+	_keep_up()
 	for v in fighter_views:
 		v.jump()
 	camera_rig.forget()
@@ -466,23 +473,73 @@ func leave_replay() -> void:
 	# Everything as it was when the match had just ended.
 	_set_up(back_to.stage)
 	Keeper.new(world).restore(back_to.picture)
+	_keep_up()
 	menus.open(back_to.screen)
 
 
 func _start_match(picks: Array, how: Dictionary) -> void:
 	for i in picks.size():
 		_add_player(GameData.load_character(picks[i].id), picks[i].get("color", 0))
-		if picks[i].get("source", Menus.CPU) == Menus.CPU and bosses.has(picks[i].id):
-			cpus[i] = BossBrain.new(i, picks[i].level, bosses[picks[i].id], randi())
-		elif picks[i].get("source", Menus.CPU) == Menus.CPU:
-			Cpu.learn(data, world.fighters[i].character)
-			cpus[i] = Cpu.new(i, picks[i].level, randi())
+		if picks[i].get("source", Menus.CPU) == Menus.CPU:
+			cpus[i] = _mind(i, world.fighters[i].character, picks[i].level)
 	character = world.fighters[0].character
 	var sides := range(picks.size()).map(func(i): return picks[i].get("team", i % 2)) if how.get("teams", false) else []
 	if sides and sides.min() == sides.max():
 		# Somebody has to be on the other one.
 		sides = range(picks.size()).map(func(i): return i % 2)
 	world.versus = Versus.new(world, how, sides)
+	_fill_bench()
+
+
+## Somebody to play this one.
+func _mind(i: int, who: Dictionary, level: int):
+	if bosses.has(who.id):
+		return BossBrain.new(i, level, bosses[who.id], randi())
+	Cpu.learn(data, who)
+	return Cpu.new(i, level, randi())
+
+
+## Everybody who joins later has his body ready from the start, so that nothing stops when he does.
+func _fill_bench() -> void:
+	_in_picture = world.fighters.map(func(_f): return 0)
+	for f in world.fighters:
+		var line: Array = world.versus.line_of(f.index)
+		var now: Dictionary = f.character
+		for n in range(1, line.size()):
+			f.character = world.versus.cast[line[n].id]
+			f.a = f.character.flat
+			if cpus[f.index] and not bosses.has(line[n].id):
+				Cpu.learn(data, f.character)
+			_bench[[f.index, n]] = _make_view(f, Colors.clean(line[n].id, line[n].color))
+			_show_view(_bench[[f.index, n]], false)
+		f.character = now
+		f.a = now.flat
+
+
+func _show_view(v, on: bool) -> void:
+	v.visible = on
+	v.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+## Somebody new has taken the place of one who is out, or in a replay the other way round: he gets his own body, his
+## clothes, his name, and a mind of his own.
+func _keep_up() -> void:
+	for i in _in_picture.size():
+		var n: int = world.versus.turn[i]
+		if n == _in_picture[i]:
+			continue
+		var who: Dictionary = world.versus.line_of(i)[n]
+		_bench[[i, _in_picture[i]]] = fighter_views[i]
+		_show_view(fighter_views[i], false)
+		fighter_views[i] = _bench[[i, n]]
+		_bench.erase([i, n])
+		_show_view(fighter_views[i], true)
+		fighter_views[i].jump()
+		_in_picture[i] = n
+		colors[i] = fighter_views[i].color
+		player_names[i] = "CPU %d" % who.level
+		if cpus[i]:
+			cpus[i] = _mind(i, world.fighters[i].character, who.level)
 
 
 ## The colour a player is known by: his own, or the one of his team.
@@ -529,6 +586,9 @@ func finish_match() -> void:
 		wins[i] += int(world.versus.has_won(i))
 	replays.end(true)
 	if solo.is_on():
+		if solo.is_survival():
+			menus.survival_screens.after_round()
+			return
 		solo.finish(world.versus)
 		menus.open("tally" if solo.outcome.won else "run")
 		return
@@ -647,7 +707,7 @@ func _add_player(char_data: Dictionary, color := 0) -> void:
 	pads.append(devices.Pad.new())
 	cpus.append(null)
 	_dress(f, color)
-	fighter_views.append(_make_view(f))
+	fighter_views.append(_make_view(f, colors[f.index]))
 
 
 ## He wears this set, or the next one if somebody of his kind has it on already.
@@ -662,11 +722,11 @@ func _dress(f, color: int) -> void:
 	colors[f.index] = color
 
 
-func _make_view(f):
+func _make_view(f, color: int):
 	var v = FighterView.new()
 	v.main = self
 	v.fighter = f
-	v.color = colors[f.index]
+	v.color = color
 	add_child(v)
 	return v
 
@@ -708,7 +768,7 @@ func _recast(i: int, char_data: Dictionary, color := 0) -> void:
 	f.update_shapes()
 	fighter_views[i].queue_free()
 	_dress(f, color)
-	fighter_views[i] = _make_view(f)
+	fighter_views[i] = _make_view(f, colors[i])
 
 
 ## A second fighter starts on the right ledge and hangs there, to test edgehogging.
@@ -804,6 +864,7 @@ func _physics_process(_delta: float) -> void:
 
 ## All that is seen follows the world by one frame.
 func show_frame() -> void:
+	_keep_up()
 	for v in fighter_views:
 		v.tick()
 	effects.tick()

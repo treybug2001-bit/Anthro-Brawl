@@ -56,7 +56,7 @@ func _ready() -> void:
 		_keep_head(id)
 	for id in main.data.settings.bosses:
 		_bosses[id] = null
-		ResourceLoader.load_threaded_request(_model_of(id))
+		ResourceLoader.load_threaded_request(model_of(id))
 	for i in MOST:
 		var other := _studio(HEAD_SIZE)
 		other.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -71,7 +71,7 @@ func _ready() -> void:
 		_live.append(set_)
 
 
-func _model_of(id: String) -> String:
+func model_of(id: String) -> String:
 	return "res://models/%s.glb" % id
 
 
@@ -84,7 +84,7 @@ func _keep_head(id: String) -> void:
 ## The still head of anybody, in his own colours. Waits for a boss who is not there yet.
 func still(id: String) -> Texture2D:
 	if _bosses.has(id) and _bosses[id] == null:
-		_bosses[id] = ResourceLoader.load_threaded_get(_model_of(id))
+		_bosses[id] = ResourceLoader.load_threaded_get(model_of(id))
 	if not heads.has(id):
 		_keep_head(id)
 	return heads[id]
@@ -152,7 +152,7 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 	for child in set_.holder.get_children():
 		set_.holder.remove_child(child)
 		child.queue_free()
-	var model: Node3D = load(_model_of(id)).instantiate()
+	var model: Node3D = load(model_of(id)).instantiate()
 	model.rotation_degrees.y = -62.0
 	set_.holder.add_child(model)
 	set_.player = model.find_children("*", "AnimationPlayer")[0]
@@ -175,7 +175,12 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 	set_.face = Face.new(model.find_children("*", "Skeleton3D")[0], id, set_.eye)
 
 
-## Fetches these skins without holding up the game, and lets go of the others.
+## What was fetched like that, as {path: resource}. It stays as long as somebody holds on to it.
+func fetched(slot: int) -> Dictionary:
+	return _near[slot]
+
+
+## Fetches these skins, or models, without holding up the game, and lets go of the others.
 func keep_near(slot: int, paths: Array) -> void:
 	var had: Dictionary = _near[slot]
 	_near[slot] = {}
@@ -195,7 +200,7 @@ func _collect() -> void:
 			if all.has(path):
 				all[path] = skin
 	for id in _bosses:
-		if _bosses[id] == null and ResourceLoader.load_threaded_get_status(_model_of(id)) == ResourceLoader.THREAD_LOAD_LOADED:
+		if _bosses[id] == null and ResourceLoader.load_threaded_get_status(model_of(id)) == ResourceLoader.THREAD_LOAD_LOADED:
 			still(id)
 
 

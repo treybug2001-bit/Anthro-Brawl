@@ -105,7 +105,7 @@ func wanted() -> String:
 	var screen: String = main.menus.screen
 	if screen in ON_TOP and current != "":
 		return current
-	if screen in ["select", "stage", "results", "run", "scene", "tally", "finale"]:
+	if screen in ["select", "stage", "results", "run", "scene", "tally", "finale", "round", "held"]:
 		return how.select
 	if main.mode == "title":
 		return how.title

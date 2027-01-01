@@ -45,6 +45,8 @@ var _cards: Array = []
 ## What a boss has left, across the top: [whose, the share that is drawn, the share that was just lost behind it, frames since a blow].
 var _boss := [-1, 1.0, 1.0, 99]
 var _bar := Control.new()
+## In Survival the number of the beaten on show, and the frame on which it last went up.
+var _beaten := [0, -99]
 
 
 func _ready() -> void:
@@ -72,6 +74,7 @@ func clear() -> void:
 	_held = range(_cards.size()).map(_stocks_of)
 	_missing = _cards.map(func(_n): return 0)
 	_boss = [-1, 1.0, 1.0, 99]
+	_beaten = [main.solo.run.state.beaten if main.solo and main.solo.is_survival() else 0, -99]
 
 
 ## Somebody with health has no card. He has a bar.
@@ -120,7 +123,8 @@ func tick() -> void:
 			"go":
 				_say("SUDDEN DEATH" if e.sudden else "FIGHT!", 46, Style.HOT if e.sudden else Style.GOLD, 150)
 			"game":
-				_say("GAME!", 999, Style.GOLD, 190)
+				var held: bool = main.solo.is_survival() and main.world.versus.has_won(0)
+				_say("SURVIVED!" if held else "GAME!", 999, Style.GOLD, 150 if held else 190)
 			"sudden":
 				_say("TIE", 40, Style.HOT, 150)
 				_held = range(_cards.size()).map(_stocks_of)
@@ -137,7 +141,7 @@ func _say(text: String, life: int, color: Color, letters: int) -> void:
 
 
 func _process(delta: float) -> void:
-	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "scene", "tally", "finale"]
+	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "scene", "tally", "finale", "round", "held"]
 	if not visible:
 		return
 	queue_redraw()
@@ -161,7 +165,7 @@ func _boss_area() -> Rect2:
 
 ## His name, what he has left, how close he is to losing his balance, and a mark where he will lose his temper.
 func _draw_boss() -> void:
-	if _boss[0] >= _count() or not _is_boss(_boss[0]):
+	if _boss[0] < 0 or _boss[0] >= _count() or not _is_boss(_boss[0]):
 		return
 	var f = main.world.fighters[_boss[0]]
 	var how: Dictionary = f.character.boss
@@ -209,7 +213,9 @@ func _draw() -> void:
 	if main.world.versus == null:
 		return
 	_draw_clock()
-	if main.solo.is_on() and main.mode == "versus" and not main.solo.run.is_done():
+	if main.solo.is_survival() and main.mode == "versus":
+		_draw_survival()
+	elif main.solo.is_on() and main.mode == "versus" and not main.solo.run.is_done():
 		_draw_run()
 	_draw_tags()
 	_draw_line_state()
@@ -239,10 +245,38 @@ func _draw_run() -> void:
 	var run = main.solo.run
 	Style.write(self, Vector2(24, 34), main.solo.step_text().to_upper(), 22, Color.WHITE, 0.0, 5)
 	Style.write(self, Vector2(24, 58), Style.thousands(run.state.score) + " points", 16, Style.GOLD, 0.0, 4, Style.plain())
+	_draw_title(run.fight().title)
+
+
+## What the fight is about, while it counts down.
+func _draw_title(title: String) -> void:
+	var v = main.world.versus
 	if v.phase == "count" and not v.sudden:
 		var out := minf(v.age / 10.0, 1.0)
 		Style.bar(self, Rect2(size.x * 0.5 - 320.0 * out, 74, 640.0 * out, 62), Color(Style.DARK, 0.8 * out), 20.0)
-		Style.write(self, Vector2(size.x * 0.5, 119), run.fight().title.to_upper(), 40, Color(Style.GOLD, out), 0.5, 6)
+		Style.write(self, Vector2(size.x * 0.5, 119), title.to_upper(), 40, Color(Style.GOLD, out), 0.5, 6)
+
+
+## In Survival: how many he has beaten in the whole run, in place of the clock, and how many are still to come in this round.
+func _draw_survival() -> void:
+	var v = main.world.versus
+	var run = main.solo.run
+	var out: int = v.outlasted(0)
+	var beaten: int = run.state.beaten + out
+	if beaten > _beaten[0]:
+		_beaten = [beaten, main.world.frame]
+	var fresh: float = clampf(1.0 - (main.world.frame - _beaten[1]) / 24.0, 0.0, 1.0)
+	var middle := size.x * 0.5
+	Style.bar(self, Rect2(middle - 86, 10, 158, 50), Color(Style.DARK, 0.72).lerp(Color(Style.GOLD, 0.9), fresh))
+	var number := str(beaten)
+	var letters := 38 + int(12.0 * fresh)
+	var wide := Style.width(number, 38) + 8.0 + Style.width("BEATEN", 18)
+	Style.write(self, Vector2(middle - wide * 0.5 + Style.width(number, 38) * 0.5 - 7, 48 + 4.0 * fresh), number, letters, Color.WHITE, 0.5, 4)
+	Style.write(self, Vector2(middle + wide * 0.5 - 7, 46), "BEATEN", 18, Style.GOLD.lerp(Color.WHITE, fresh), 1.0, 4)
+	Style.write(self, Vector2(24, 34), main.solo.step_text().to_upper(), 22, Color.WHITE, 0.0, 5)
+	var left: int = run.fight().many - out
+	Style.write(self, Vector2(24, 58), "The last one" if left == 1 else "%d to go" % left if left > 0 else "Round survived", 16, Style.GOLD, 0.0, 4, Style.plain())
+	_draw_title(run.fight().title)
 
 
 ## Online: how long news take to the other side and back, and a word when none come.
@@ -281,6 +315,12 @@ func _draw_word() -> void:
 	Style.write(self, Vector2(size.x * 0.5, size.y * 0.42 + letters * 0.36), _word.text, letters, Color(_word.color, fade), 0.5, 18)
 
 
+## The more damage, the redder.
+static func heat(percent: float) -> Color:
+	var hot := clampf(percent / 150.0, 0.0, 1.0)
+	return Color(1.0, 1.0 - hot * 0.78, 1.0 - hot * 0.88)
+
+
 func _draw_card(on: Control, i: int) -> void:
 	var v = main.world.versus
 	if v == null or i >= main.world.fighters.size():
@@ -306,13 +346,12 @@ func _draw_card(on: Control, i: int) -> void:
 			Style.write(on, Vector2(left + Style.width(word, 36) + 12, r.position.y + 57), Style.place(v.places[i]), 24, col, 0.0, 5)
 	elif f.state != "gone":
 		var p: float = f.percent
-		var hot := clampf(p / 150.0, 0.0, 1.0)
 		var shake := Vector2.ZERO
 		if _hurt[i] < 9:
 			shake = Vector2(sin(_hurt[i] * 2.4), cos(_hurt[i] * 3.1)) * (9 - _hurt[i]) * 0.7
 		var whole := "%d" % int(p)
 		var at := Vector2(left, r.position.y + 57) + shake
-		var tint := Color(1.0, 1.0 - hot * 0.78, 1.0 - hot * 0.88)
+		var tint := heat(p)
 		Style.write(on, at, whole, 42, tint, 0.0, 6)
 		Style.write(on, at + Vector2(Style.width(whole, 42) + 3, 0), ".%d%%" % (int(p * 10.0) % 10), 20, tint, 0.0, 5)
 	_draw_stocks(on, Vector2(left, r.position.y + 62), i, f.character.id)
@@ -333,14 +372,19 @@ func _draw_stocks(on: Control, at: Vector2, i: int, id: String) -> void:
 		return
 	var count: int = maxi(v.stocks[i], _held[i])
 	var head: Texture2D = main.portraits.head(i, id, main.colors[i])
-	if count > MOST_ICONS:
+	var line: Array = v.line_of(i)
+	if count > MOST_ICONS and not line:
 		on.draw_texture_rect(head, Rect2(at, Vector2(19, 19)), false)
 		Style.write(on, at + Vector2(23, 15), "x %d" % count, 16)
 	else:
-		for n in count:
+		if count > MOST_ICONS:
+			Style.write(on, at + Vector2(MOST_ICONS * 23.0 + 2, 15), "+%d" % (count - MOST_ICONS), 16)
+		for n in mini(count, MOST_ICONS):
 			var spot := Rect2(at + Vector2(n * 23.0, 0), Vector2(19, 19))
 			on.draw_circle(spot.get_center(), 10.5, Color(main.color_of(i), 0.85))
-			on.draw_texture_rect(head, spot, false)
+			# Behind him in the line are the faces of those who come next.
+			var at_line: int = line.size() - count + n
+			on.draw_texture_rect(main.portraits.still(line[at_line].id) if line and at_line != v.turn[i] else head, spot, false)
 	if not _lost[i].is_empty():
 		_draw_broken(on, at + Vector2((count if count <= MOST_ICONS else 0) * 23.0 + 9.5, 9.5), head, main.color_of(i), _lost[i].age)
 

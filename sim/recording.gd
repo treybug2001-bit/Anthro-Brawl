@@ -25,6 +25,7 @@ const Pad := preload("res://sim/pad.gd")
 
 const MARK := "ABR1"
 const MOST_HEAD := 1 << 20
+const MOST_IN_LINE := 200
 ## An hour. Whatever comes after it is not written down.
 const MOST_FRAMES := 60 * 60 * 60
 const MOST_REST := MOST_FRAMES * 4 * 5 + (1 << 22)
@@ -208,7 +209,23 @@ static func is_number(v: Variant) -> bool:
 
 ## What one fighter has for himself in an uneven match.
 static func _is_own(o: Variant) -> bool:
-	return o is Dictionary and o.keys().all(func(key): return key in ["stocks", "percent", "launch", "health"]) and o.values().all(func(v): return is_number(v) and v >= 0 and v < 1000)
+	return o is Dictionary and o.keys().all(func(key): return key in ["stocks", "percent", "launch", "health", "line"] and (_is_line(o[key]) if key == "line" else is_number(o[key]) and o[key] >= 0 and o[key] < 1000))
+
+
+## Those who fill one place after the other.
+static func _is_line(l: Variant) -> bool:
+	return l is Array and l.size() >= 1 and l.size() <= MOST_IN_LINE and l.all(func(who): return who is Dictionary and who.get("id") is String and who.get("color") is int and who.get("level") is int \
+		and who.keys().all(func(key): return key == "id" or key in ["color", "level", "percent", "launch", "health"] and is_number(who[key]) and who[key] >= 0 and who[key] < 1000))
+
+
+## Everybody who fights in this match, each once: those who begin it, and those who come later.
+static func everybody(fighters: Array, rules: Dictionary) -> Array:
+	var out := fighters.duplicate()
+	for o in rules.get("each", []):
+		for who in o.get("line", []):
+			if not who.id in out:
+				out.append(who.id)
+	return out
 
 
 ## Does everything in here have the shape it should have? Whether there is such a stage or fighter is up to others.
@@ -235,7 +252,7 @@ static func _is_fair(h: Dictionary) -> bool:
 	for key in ["teams", "team_damage"]:
 		if not r.get(key, false) is bool:
 			return false
-	if r.has("each") and not (r.each is Array and r.each.size() == many and r.each.all(_is_own)) or not r.get("against_clock", 0) is int:
+	if r.has("each") and not (r.each is Array and r.each.size() == many and r.each.all(_is_own)) or not r.get("against_clock", 0) is int or not r.get("against_tie", 0) is int:
 		return false
 	var teams: Variant = h.get("teams", [])
 	if not teams is Array or not teams.all(func(t): return t is int and t >= 0 and t < many) or teams.size() != (many if r.get("teams", false) else 0) or teams and teams.min() == teams.max():

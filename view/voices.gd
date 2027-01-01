@@ -114,7 +114,8 @@ func converse(frames: float) -> void:
 	for i in _gone.keys():
 		if main.world.fighters[i].state == "revive":
 			_gone.erase(i)
-			_remarks.append([i, "back", _clock + how.rules.back_after])
+			# Somebody new has not been here before.
+			_remarks.append([i, "gesture" if main.world.versus and main.world.versus.line_of(i) else "back", _clock + how.rules.back_after])
 	for r in _remarks.duplicate():
 		if _clock >= r[2]:
 			_remarks.erase(r)
