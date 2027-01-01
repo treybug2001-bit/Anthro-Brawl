@@ -15,8 +15,9 @@ import json, os, re, sys, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("FIGHTER_OUT") or os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 import anims
 import skin
 import tidy
@@ -27,6 +28,33 @@ def write(name):
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "models", name + ".glb"), export_format="GLB", export_yup=True,
                               export_animations=bool(bpy.data.actions), export_animation_mode="ACTIONS", export_force_sampling=True,
                               export_frame_step=1, export_vertex_color="MATERIAL", export_skins=True, export_apply=False)
+
+
+def write_loose(name, file, bone, at, axes):
+    """A file of its own for what hangs on this bone, standing upright on the spot, without bones."""
+    bpy.ops.object.select_all(action="DESELECT")
+    body = next(o for o in bpy.data.objects if o.type == "MESH" and bone in o.vertex_groups)
+    ob = body.copy()
+    ob.data = body.data.copy()
+    bpy.context.scene.collection.objects.link(ob)
+    ob.modifiers.clear()
+    ob.parent = None
+    which = ob.vertex_groups[bone].index
+    b = bmesh.new()
+    b.from_mesh(ob.data)
+    held = b.verts.layers.deform.verify()
+    bmesh.ops.delete(b, geom=[x for x in b.verts if x[held].get(which, 0.0) < 0.5], context="VERTS")
+    b.transform(Matrix([list(r) for r in axes.T]).to_4x4() @ Matrix.Translation(-Vector(at)))
+    b.to_mesh(ob.data)
+    b.free()
+    ob.vertex_groups.clear()
+    ob.name = ob.data.name = file
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "models", file + ".glb"), export_format="GLB", export_yup=True, use_selection=True,
+                              export_animations=False, export_vertex_color="MATERIAL", export_skins=False, export_apply=False)
+    print("LOOSE", file, len(ob.data.vertices), "points")
+    bpy.data.objects.remove(ob)
 
 
 def shrink(name, size):
@@ -157,6 +185,8 @@ if __name__ == "__main__":
         tidy.forget_folders()
         bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
         write(name)
+        for bone, (file, at, axes) in getattr(module, "LOOSE", {}).items():
+            write_loose(name, file, bone, at(), axes)
         print("EXPORTED", name, len(bpy.data.actions), "clips")
         sys.exit(0)
     if "clips" in args:
@@ -188,4 +218,6 @@ if __name__ == "__main__":
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     write(name)
     shrink(name, size)
+    for bone, (file, at, axes) in getattr(module, "LOOSE", {}).items():
+        write_loose(name, file, bone, at(), axes)
     print("EXPORTED", name, len(bpy.data.actions), "clips")

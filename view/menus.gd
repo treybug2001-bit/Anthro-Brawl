@@ -134,7 +134,7 @@ func open(which: String) -> void:
 	if which == "title" and main.is_first_time:
 		main.is_first_time = false
 		stand_on("LESSONS")
-	if not which in ["select", "results", "rules", "run", "tally", "finale"]:
+	if not which in ["select", "results", "rules", "run", "scene", "tally", "finale"]:
 		main.portraits.rest()
 
 
@@ -212,6 +212,8 @@ func _process(delta: float) -> void:
 		main.playback.age(delta)
 	if screen in ["tally", "finale"]:
 		run_screens.age(_screen_age)
+	if screen == "scene":
+		run_screens.scenes.age(delta)
 	if screen == "stage" and _stages()[_stage_at] == "":
 		# It could be any of them.
 		_glance -= delta
@@ -277,7 +279,7 @@ func act(who: int, what: String) -> void:
 	match screen:
 		"title", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned", "solo":
 			_act_in_list(who, what)
-		"run", "tally", "finale":
+		"run", "scene", "tally", "finale":
 			if not run_screens.act(what):
 				_act_in_list(who, what)
 		"scores":
@@ -1618,7 +1620,7 @@ func _draw() -> void:
 			_shade(0.80)
 			_draw_list("SOLO", Vector2(size.x * 0.5 - 330, 230), 660.0)
 			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
-		"run", "tally", "finale", "scores":
+		"run", "scene", "tally", "finale", "scores":
 			run_screens.draw(screen, _screen_age)
 
 

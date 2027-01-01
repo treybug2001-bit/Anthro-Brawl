@@ -105,7 +105,7 @@ func wanted() -> String:
 	var screen: String = main.menus.screen
 	if screen in ON_TOP and current != "":
 		return current
-	if screen in ["select", "stage", "results", "run", "tally", "finale"]:
+	if screen in ["select", "stage", "results", "run", "scene", "tally", "finale"]:
 		return how.select
 	if main.mode == "title":
 		return how.title
@@ -129,7 +129,8 @@ func _process(delta: float) -> void:
 			_voices[i].volume_db = _levels[i] + linear_to_db(maxf(_fades[i], 0.0001))
 			if _fades[i] <= 0.0:
 				_voices[i].stop()
-	var goal := 1.0 if main.paused and main.menus.is_open() and main.mode != "title" else 0.0
+	# It steps back while somebody has something to say.
+	var goal := 1.0 if main.paused and main.menus.is_open() and main.mode != "title" or main.menus.screen == "scene" else 0.0
 	if soft != goal:
 		soft = move_toward(soft, goal, delta / how.pause.seconds)
 		_set_level()

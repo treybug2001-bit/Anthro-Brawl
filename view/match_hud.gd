@@ -137,7 +137,7 @@ func _say(text: String, life: int, color: Color, letters: int) -> void:
 
 
 func _process(delta: float) -> void:
-	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "tally", "finale"]
+	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "scene", "tally", "finale"]
 	if not visible:
 		return
 	queue_redraw()

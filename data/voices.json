@@ -15,6 +15,7 @@
 		"protest": {"rank": 6, "loud": 0.0, "chance": 0.3, "rest": 30, "every": 1500},
 		"rage": {"rank": 7, "loud": 1.0},
 		"win": {"rank": 7, "loud": 1.0, "waits": 90},
+		"scene": {"rank": 9, "loud": 1.0, "waits": 0},
 		"out": {"rank": 8, "loud": 1.0, "rest": 60}
 	},
 	"_rules": "level_db: how loud all of them are against the sounds. heavy_damage: blows of at least this much, and all smashes, are shouted, the same number as roar_damage in faces.json. light_damage: below it he saves his breath. hurt_damage: below it he does not mind. ahead: so many frames before the blow. fallen_db: how much quieter somebody who drops out without a blow is. ko_after, back_after: so many frames after a knockout, and after he is back, somebody has a remark. twins: the pitch of the first, second, third and fourth of the same fighter.",

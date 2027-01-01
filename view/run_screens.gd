@@ -5,6 +5,7 @@ extends RefCounted
 
 const Style := preload("res://view/style.gd")
 const Colors := preload("res://view/colors.gd")
+const Scenes := preload("res://view/scenes.gd")
 
 ## The points come up one line after the other: after so many seconds, and so many apart.
 const FIRST_LINE := 0.55
@@ -17,6 +18,7 @@ const BOSS_TALL := 1.16
 const STANDS := {1: [[0.165, 1.0]], 2: [[0.21, 1.0], [0.085, 0.84]], 3: [[0.195, 1.0], [0.075, 0.86], [0.295, 0.80]]}
 
 var menus
+var scenes
 var _from_kept := false
 ## Lines on show, and whether he does not want to wait for the rest.
 var _shown := 0
@@ -25,6 +27,7 @@ var _all_at_once := false
 
 func _init(owner_) -> void:
 	menus = owner_
+	scenes = Scenes.new(owner_)
 
 
 func _solo():
@@ -61,7 +64,7 @@ func rows(screen: String) -> Array:
 			return out
 		"run":
 			if not solo.run.state.lost:
-				return [{"text": "FIGHT", "go": _fight}]
+				return [{"text": "FIGHT", "go": _talk}]
 			return [
 				{"text": "CONTINUE", "go": func():
 					solo.continue_()
@@ -86,6 +89,16 @@ func to_map() -> void:
 	menus.open("run")
 
 
+## Some have a word to say first. Whoever tries again has heard it.
+func _talk() -> void:
+	var f: Dictionary = _solo().run.fight()
+	var who: Array = _solo().picks()
+	if scenes.has_talk(f.kind, who[0].id):
+		scenes.talk(f.kind, who[0], who[1], _fight)
+	else:
+		_fight()
+
+
 func _fight() -> void:
 	menus.close()
 	menus.main.begin_fight()
@@ -93,7 +106,11 @@ func _fight() -> void:
 
 func _to_the_end() -> void:
 	_solo().end()
-	menus.open("finale")
+	var e: Dictionary = _solo().ending
+	if e.all:
+		scenes.ending({"id": e.fighter, "color": e.color}, menus.open.bind("finale"))
+	else:
+		menus.open("finale")
 
 
 ## Back to the solo menu. The run waits there.
@@ -121,12 +138,15 @@ func open(which: String) -> void:
 		main.portraits.live(i, big[i].id, big[i].color)
 		if which == "tally" or which == "finale" and _solo().ending.all:
 			main.portraits.show_off(i, main.portraits.WON)
-	if which == "finale" and _solo().ending.all:
+	if which == "finale" and _solo().ending.all and scenes.was_skipped:
+		# Or else he has just said something.
 		main.sounds.voices.show_off(big[0].id, "win")
 
 
 ## What the lists do not understand. Returns true if that was all.
 func act(what: String) -> bool:
+	if menus.screen == "scene":
+		return scenes.act(what)
 	if menus.screen in ["tally", "finale"] and what in ["ok", "back"] and _shown < _steps():
 		# He knows how to count. The first press shows all of it, the next one goes on.
 		_all_at_once = true
@@ -178,6 +198,8 @@ func draw(screen: String, seconds: float) -> void:
 	match screen:
 		"run":
 			_draw_map()
+		"scene":
+			scenes.draw()
 		"tally":
 			_draw_tally(seconds)
 		"finale":

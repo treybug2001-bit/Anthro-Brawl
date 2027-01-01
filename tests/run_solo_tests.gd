@@ -70,6 +70,20 @@ func to_play() -> void:
 		await physics_frame
 
 
+## Lets them have their say, with one press for each sentence. Returns what was on: [[picture, sentence, how many of them, stage]]
+func hear_out() -> Array:
+	var s = m.run_screens.scenes
+	var said := []
+	for i in 2000:
+		if m.screen != "scene":
+			break
+		await frames(1)
+		if m.screen == "scene" and s.line >= 0 and not s._closing and s._since >= s.TOO_SOON:
+			said.append([s.shot, s.line, s.cast.size(), main.data.stage.id])
+			m.act(KEYS, "ok")
+	return said
+
+
 ## Knocks the others, or himself and his partner, out until it is over, and waits for what comes then.
 func finish(won: bool) -> void:
 	await to_play()
@@ -214,6 +228,7 @@ func _losing() -> void:
 	run.state.score = 9000
 	await frames(20)
 	m.act(KEYS, "ok")
+	await _rivals_talk()
 	await finish(false)
 	check("a lost fight asks whether to go on", m.screen == "run" and run.state.lost and names() == ["CONTINUE", "END THE RUN"], [m.screen, names()])
 	m.act(KEYS, "ok")
@@ -222,6 +237,32 @@ func _losing() -> void:
 	check("it says what it costs", "9,000" in m.rows()[0].hint and "4,500" in m.rows()[0].hint, m.rows()[0].hint)
 	choose("CONTINUE")
 	check("the same fight again, for half of the points", not m.is_open() and run.state.score == 4500 and run.state.continues == 1 and run.state.fight == 3 and main.world.fighters[1].character.id == "talon", run.state)
+
+
+## Before the rival: four sentences, which come by themselves, and the game waits for them.
+func _rivals_talk() -> void:
+	var s = m.run_screens.scenes
+	check("first the two have something to say", m.screen == "scene" and m.is_open() and s.cast.map(func(c): return c.id) == ["flak", "talon"] and s.lines().size() == 4, [m.screen, s.cast])
+	check("seen from close by", main.portraits._live[0].view.size == main.portraits.SCENE_SIZE and main.portraits._live[1].id == "talon", main.portraits._live[0].view.size)
+	check("whoever pressed twice misses nothing", s.line == -1 and m.run_screens.act("ok") and s.line == -1, s.line)
+	await frames(60)
+	check("the rival begins", s.line == 0 and s.lines()[0].who == "talon" and main.sounds.voices.mouth_of("talon") >= 0.0 and s._word[1] > 0.9 and s._word[0] < 0.1, [s.line, s._word])
+	check("it lasts as long as he speaks", s._spoken > 1.0 and s._until > s._spoken, [s._spoken, s._until])
+	check("the music steps back", main.music.soft > 0.5, main.music.soft)
+	for i in 600:
+		if s.line == 1:
+			break
+		await frames(1)
+	check("then comes the answer, without a key", s.line == 1 and s.lines()[1].who == "flak", s.line)
+	await frames(20)
+	check("he who speaks stands in the light", s._word[0] > 0.9 and s._word[1] < 0.1, s._word)
+	check("and the other one has closed his mouth", s.lines()[0].face in s.LOUD and main.portraits._live[1].mood == "focus", main.portraits._live[1].mood)
+	m.act(KEYS, "ok")
+	check("a key leads to the next one at once", s.line == 2, s.line)
+	m.act(KEYS, "back")
+	check("and another skips the rest", s._closing and m.screen == "scene", m.screen)
+	await frames(40)
+	check("into the fight", not m.is_open() and main.mode == "versus" and main.world.fighters[1].character.id == "talon", [m.screen, main.mode])
 
 
 func _leaving() -> void:
@@ -271,11 +312,17 @@ func _the_end() -> void:
 	var score: int = run.state.score
 	m.act(KEYS, "ok")
 	m.act(KEYS, "ok")
+	check("then how it ends for him", m.screen == "scene" and not main.solo.is_on() and main.mode == "title", [m.screen, main.mode])
+	var set_: Array = main.portraits._live
+	check("with the hat on his head, and the lion without", set_[0].hat != null and set_[0].bare < 0 and set_[1].id == "magnus" and set_[1].bare >= 0 and set_[1].rest == "dizzy", [set_[0].hat, set_[1].bare, set_[1].rest])
+	var said := await hear_out()
+	check("first in the ring with the lion, then at home", said == [[0, 0, 2, "arena"], [0, 1, 2, "arena"], [1, 0, 1, "airstrip"], [1, 1, 1, "airstrip"], [1, 2, 1, "airstrip"]], said)
 	check("but the end", m.screen == "finale" and main.solo.ending.all and main.solo.ending.score == score and main.solo.ending.bonus == 0, main.solo.ending)
 	check("it is a new best score", main.solo.ending.record and main.solo.best_of("flak", "normal").score == score and main.solo.best_of("flak", "normal").all, main.solo.best)
 	check("no run waits any more", not main.solo.has_kept() and not main.solo.is_on())
 	await frames(150)
 	check("everything is on show", m.run_screens._shown == m.run_screens._steps(), m.run_screens._shown)
+	check("nobody wears the hat there", set_[0].hat == null and set_[0].view.size == main.portraits.BODY_SIZE, set_[0].view.size)
 	choose("ONCE MORE")
 	check("once more leads to the select", m.screen == "select" and m.picking_for == "solo" and m.picks[0].id == "flak", m.screen)
 
@@ -286,6 +333,8 @@ func _the_boss(run) -> void:
 	check("he has a name and a face", main.fighter_name("magnus") == "Ringmaster Magnus" and main.portraits.still("magnus") != null)
 	await frames(20)
 	m.act(KEYS, "ok")
+	var talk := await hear_out()
+	check("he talks a good deal before it starts", talk.size() == 4 and not m.is_open(), talk)
 	check("somebody else plays him than the others", main.cpus[1] != null and main.cpus[1].get_script() == main.BossBrain and main.cpus[1].level == 5, main.cpus)
 	await to_play()
 	var boss = main.world.fighters[1]
@@ -386,6 +435,7 @@ func _replay() -> void:
 	check("where the run goes on", m.screen == "run" and main.solo.run.fight().kind == "boss", m.screen)
 	await frames(20)
 	m.act(KEYS, "ok")
+	await hear_out()
 	await finish(true)
 	check("his own replay is kept as well, health and all", main.replays.last != "" and m._can_watch(), main.replays.last)
 	m.act(KEYS, "ok")
@@ -397,6 +447,9 @@ func _replay() -> void:
 	await frames(5)
 	m.act(KEYS, "ok")
 	m.act(KEYS, "ok")
+	m.act(KEYS, "back")
+	await frames(40)
+	check("whoever skips his ending hears him cheer instead", m.run_screens.scenes.was_skipped and main.sounds.voices.mouth_of("halvard") >= 0.0)
 	check("and then it is over", m.screen == "finale" and main.solo.ending.all, m.screen)
 	check("without a continue there is a bonus", main.solo.ending.bonus == 5000 and main.solo.ending.score == state.score + 5000, main.solo.ending)
 	for file in DirAccess.get_files_at(TAPES):

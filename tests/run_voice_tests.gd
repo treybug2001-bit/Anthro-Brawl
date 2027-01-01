@@ -111,7 +111,7 @@ func test_all_are_there() -> void:
 			most = maxi(most, absi(bytes.decode_s16(i * 2)))
 		var ends := maxi(absi(bytes.decode_s16(0)), absi(bytes.decode_s16((n - 1) * 2)))
 		var long := float(n) / wav.mix_rate
-		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 5000 and most < 32000 and ends < 200 and long > 0.05 and long < 4.2, [most, ends, long])
+		check("%s is clean: not too loud, not too long, no click at either end" % cry, most > 5000 and most < 32000 and ends < 200 and long > 0.05 and long < (6.5 if "_scene_" in cry else 4.2), [most, ends, long])
 		var shape: String = v._mouths.get(cry, "")
 		check("...and his mouth knows how to move to it", absf(shape.length() - long * 60.0) < 2.0 and "9" in shape, [shape.length(), long * 60.0])
 
@@ -165,10 +165,18 @@ func test_the_script() -> void:
 		for name in book[id].lines:
 			written.append("%s_%s" % [id, name])
 			check("%s_%s says how it is meant" % [id, name], book[id].lines[name].say != "" and book[id].lines[name].how != "" and book[id].lines[name].mood in ["talk", "shout", "pain"])
+	# What they say in the scenes of the Arcade is in a file of its own, as the game shows it as well. tests/run_scene_tests.gd
+	var scenes: Dictionary = GameData.load_json("res://data/scenes.json")
+	for kind in ["rival", "boss", "ending"]:
+		for hero in scenes[kind]:
+			var lines: Array = scenes[kind][hero].reduce(func(all, s): return all + s.lines, []) if kind == "ending" else scenes[kind][hero]
+			lines = lines.filter(func(l): return l.has("say"))
+			for i in lines.size():
+				written.append("%s_scene_%s_%s_%d" % [lines[i].who, hero, kind, i + 1])
 	check("every line that is written is spoken", written.all(func(n): return v._cries.has(n)), written.filter(func(n): return not v._cries.has(n)))
 	check("...and nobody says anything else", v._cries.keys().all(func(n): return n in written), v._cries.keys().filter(func(n): return not n in written))
 	for id in CAST + BOSSES:
-		var used: Array = KINDS.keys() + (["rage"] if id in BOSSES else [])
+		var used: Array = KINDS.keys() + ["scene"] + (["rage"] if id in BOSSES else [])
 		for all in v.how.fighters[id].moves.values():
 			used += all.map(func(n): return n[1])
 		check("%s has a use for all of his" % id, v._kinds[id].keys().all(func(k): return k in used), v._kinds[id].keys().filter(func(k): return not k in used))

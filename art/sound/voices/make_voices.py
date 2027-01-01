@@ -7,6 +7,8 @@ It needs a graphics card with 6 GB to spare, "pip install torch qwen-tts", and t
 --models or in VOICE_MODELS: huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base as "base", huggingface.co/openai/whisper-small.en
 as "whisper". The voices belong to nobody: they were made up from the descriptions in lines.json.
 
+The scenes of the Arcade are in data/scenes.json. "scene" has all of them said, "magnus_scene" only what Magnus says there.
+
 Any file in voices/ can be replaced by a recording with the same name, and one more (flak_ko_4.wav) is picked up by itself.
 """
 import argparse
@@ -26,6 +28,19 @@ import sound
 
 BOOK = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8"))["fighters"]
 PEOPLE = json.load(open(os.path.join(HERE, "people", "people.json"), encoding="utf-8"))
+
+
+def add_scenes(path):
+    """What is said in the scenes of the Arcade, as more lines of those who say it: scene_<fighter>_<part>_<number>."""
+    book = json.load(open(path, encoding="utf-8"))
+    for part in ("rival", "boss", "ending"):
+        for who, scene in book[part].items():
+            lines = [l for shot in scene for l in shot["lines"]] if part == "ending" else scene
+            for n, line in enumerate([l for l in lines if "say" in l], 1):
+                BOOK[line["who"]]["lines"]["scene_%s_%s_%d" % (who, part, n)] = line
+
+
+add_scenes(os.path.join(HERE, "..", "..", "..", "data", "scenes.json"))
 # How long a cry may be, in seconds. The best ones are in the middle.
 LONG = {"light": (0.12, 0.5), "heavy": (0.2, 1.0), "hurt": (0.12, 0.55), "hard": (0.25, 1.1), "out": (0.6, 2.4)}
 # So many at a time, or a card with 12 GB runs full.
@@ -179,7 +194,7 @@ if __name__ == "__main__":
     os.makedirs(args.out, exist_ok=True)
     shapes_at = os.path.join(args.out, "mouths.json")
     for who in BOOK:
-        names = [n for n in BOOK[who]["lines"] if not args.what or who in args.what or n.split("_")[0] in args.what or "%s_%s" % (who, n) in args.what]
+        names = [n for n in BOOK[who]["lines"] if not args.what or who in args.what or n.split("_")[0] in args.what or "%s_%s" % (who, n.split("_")[0]) in args.what or "%s_%s" % (who, n) in args.what]
         for i in range(0, len(names), 6):
             part = names[i:i + 6]
             studio.torch.manual_seed(args.seed * 1000 + i)

@@ -374,6 +374,14 @@ func show_off(who: String, kind := "gesture", side := 0) -> void:
 		say([all[randi() % all.size()], float(_kind(who, kind).loud), 1.0, side], true)
 
 
+## A sentence of a scene, by its name. Returns how long it takes, in seconds, or 0 if nobody has recorded it.
+func recite(cry: String, side: int) -> float:
+	if not _cries.has(cry):
+		return 0.0
+	say([cry, float(_kind(_cries[cry].who, _cries[cry].kind).loud), 1.0, side], true)
+	return _cries[cry].frames / 60.0
+
+
 ## Everybody has only one voice, so what he was saying is cut off, unless it mattered more. Two do not talk at the same time:
 ## a sentence waits until the other one has finished his, but not for long. Something can be meant to be heard in any case.
 func say(note: Array, always := false) -> void:

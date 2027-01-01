@@ -39,10 +39,10 @@
 	"_rules": "roar_damage: moves that do at least this much are shouted. small_damage: below it, half as loud. weary_percent: from here on he is tired when nothing happens. sag_frames: a hit face lasts at least this long. glad_frames: how long he grins about a blow that sent somebody tumbling, and glad_ko_frames about one that nobody comes back from.",
 	"rules": {"roar_damage": 14, "small_damage": 6, "weary_percent": 100, "sag_frames": 12, "glad_frames": 48, "glad_ko_frames": 100},
 	"_clips": "The faces for a clip that is only for show, the same way: antic when he passes the time, win when he has won.",
-	"_fighters": "Eyes, the mood of his portrait and from how far away it is taken, how far his brows go in metres and his ears against the others, and moods in which he is not like the others.",
+	"_fighters": "Eyes, the mood of his portrait and from how far away it is taken, how far his brows go in metres and his ears against the others, and moods in which he is not like the others. hat: where the ringmaster's hat sits on him, in the scenes of the Arcade: forward, up and to his left from where his head begins, how it leans in degrees, and its size. ease: what he does when he stands at ease in a scene, the part of a clip between two frames, slowly back and forth. room: how much he needs above where his head begins, for horns or a hat, in metres.",
 	"fighters": {
 		"flak": {
-			"portrait": "grin", "iris": "#8a5320", "iris_size": 0.66, "brow_step": 0.022,
+			"portrait": "grin", "iris": "#8a5320", "iris_size": 0.66, "brow_step": 0.022, "hat": {"at": [-0.04, 0.34, 0.0], "tilt": [0, 0, 10], "size": 1.1}, "ease": {"clip": "win", "from": 50, "to": 86, "speed": 0.45},
 			"moves": {
 				"shine": [[1, "roar", 0.8], [8, "grin"], [24, "focus"]], "nspecial": [[1, "focus"], [5, "grin", 0.6], [22, "focus"]],
 				"sspecial": [[1, "windup"], [14, "strike"], [32, "guard"]], "uspecial": [[1, "windup"], [8, "strain"], [43, "roar"], [74, "worry"]]
@@ -53,7 +53,7 @@
 			"moods": {"_about": "His scarf is in the way of a wider mouth.", "grin": {"jaw": 12}, "roar": {"jaw": 23}, "pain": {"jaw": 23}, "dread": {"jaw": 20}}
 		},
 		"halvard": {
-			"iris": "#d9a521", "iris_size": 0.60, "brow_step": 0.016, "ear_step": 0.6,
+			"iris": "#d9a521", "iris_size": 0.60, "brow_step": 0.016, "ear_step": 0.6, "ease": {"clip": "win", "from": 58, "to": 100, "speed": 0.4},
 			"slips": {"shades": {"move": [0.055, -0.062, 0.0], "pitch": -14, "roll": 10}},
 			"moves": {
 				"nspecial": [[1, "focus"], [8, "strain", 0.6]], "nspecial_cut": [[1, "strike"], [4, "roar"], [16, "focus"]],
@@ -80,7 +80,7 @@
 			"moods": {"calm": {"slant": 13, "open": 27}, "focus": {"slant": 21, "open": 31, "brow": -0.5}, "strike": {"jaw": 22}, "roar": {"jaw": 34}, "weary": {"slant": 4}}
 		},
 		"yuzu": {
-			"iris": "#7a431a", "iris_size": 0.80, "brow_step": 0.007,
+			"iris": "#7a431a", "iris_size": 0.80, "brow_step": 0.007, "ease": {"clip": "antic", "from": 20, "to": 40, "speed": 0.3},
 			"moves": {
 				"nspecial": [[1, "focus"]], "nspecial_throw": [[1, "strike"], [14, "focus"]], "nspecial_air": [[1, "strike"], [14, "focus"]],
 				"sspecial_pull": [[1, "strain"], [14, "grin"]], "uspecial": [[1, "calm"], [8, "out"], [30, "focus"]],
@@ -95,7 +95,7 @@
 			}
 		},
 		"magnus": {
-			"portrait": "focus", "portrait_far": 1.55, "body_far": 1.24, "size": 1.24, "iris": "#e0a012", "iris_size": 0.74, "brow_step": 0.013,
+			"portrait": "focus", "portrait_far": 1.55, "room": 0.80, "body_far": 1.24, "size": 1.24, "iris": "#e0a012", "iris_size": 0.74, "brow_step": 0.013,
 			"clips": {"antic": [[0, "focus"], [22, "grin", 0.5], [62, "calm"], [70, "grin", 0.6], [96, "focus"]], "win": [[0, "grin"], [40, "calm"], [72, "windup"], [88, "roar"], [118, "focus"]]},
 			"moods": {
 				"_about": "He looks down on everybody, and smiles about it. What is under the manners comes out with a blow.",
@@ -107,7 +107,7 @@
 			}
 		},
 		"trotter": {
-			"portrait": "grin", "portrait_far": 0.95, "size": 0.7, "iris": "#4b2210", "white": "#fbf4ec", "iris_size": 0.90, "pupil_share": 0.68, "eye_tall": 1.5, "brow_step": 0.010, "slips": {"mirror": {"move": [0.0, 0.004, 0.0], "pitch": 30, "roll": 24}},
+			"portrait": "grin", "portrait_far": 0.95, "hat": {"at": [-0.04, 0.34, 0.0], "tilt": [0, 0, 8], "size": 0.9}, "ease": {"clip": "win", "from": 70, "to": 102, "speed": 0.4}, "size": 0.7, "iris": "#4b2210", "white": "#fbf4ec", "iris_size": 0.90, "pupil_share": 0.68, "eye_tall": 1.5, "brow_step": 0.010, "slips": {"mirror": {"move": [0.0, 0.004, 0.0], "pitch": 30, "roll": 24}},
 			"moods": {
 				"_about": "The friendliest face in the game: he smiles at them until it hurts, and his tall dark eyes are nearly all pupil.",
 				"calm": {"open": 58, "low": 56, "jaw": 5, "smile": 0.8, "wide": 0.4, "slant": 0}, "focus": {"open": 54, "low": 50, "jaw": 3, "smile": 0.55, "wide": 0.35, "slant": 6, "brow": -0.2}, "rush": {"open": 56, "low": 40, "jaw": 9, "smile": 0.5, "snarl": 0},
@@ -125,7 +125,7 @@
 			}
 		},
 		"bruno": {
-			"portrait": "grin", "iris": "#a5561c", "iris_size": 0.66, "brow_step": 0.013,
+			"portrait": "grin", "iris": "#a5561c", "iris_size": 0.66, "brow_step": 0.013, "hat": {"at": [-0.04, 0.34, 0.0], "tilt": [0, 0, 8], "size": 1.0}, "ease": {"clip": "antic", "from": 30, "to": 46, "speed": 0.3}, "room": 0.80,
 			"clips": {
 				"antic": [[0, "focus"], [16, "strain", 0.5], [27, "focus"], [37, "strain", 0.5], [50, "strike"], [78, "roar"], [92, "grin"]], "win": [[0, "windup"], [18, "roar"], [64, "grin"], [94, "roar", 0.7], [112, "focus"]]
 			},

@@ -50,6 +50,10 @@ def claws_of(r, side, how):
     return add(0.0, *out)
 
 
+# What others can have of him: {bone: (file, where it ends at the bottom, how it is turned)}. See write_loose() in export.py.
+LOOSE = {"hat": ("magnus_hat", lambda: BIG_HEAD(HAT_AT), BALANCE)}
+
+
 def make():
     r = Rig("Magnus", M)
     r.chain(["tail1", "tail2", "tail3"], [(-0.19, 0, 0.83), (-0.36, 0, 0.74), (-0.48, 0, 0.55), (-0.56, 0, 0.30)], "hips")
@@ -60,6 +64,8 @@ def make():
         r.bone("ear." + s, BIG_HEAD(v(-0.020, 0.150 * k, 1.745)), BIG_HEAD(v(-0.035, 0.225 * k, 1.840)), "head")
         for n in ("palm.", "fist."):
             r.bone(n + s, r.head["hand." + s], r.tail["hand." + s], "hand." + s)
+    # Somebody may take it from him.
+    r.bone("hat", BIG_HEAD(HAT_AT), BIG_HEAD(HAT_AT + BALANCE @ v(0, 0, 0.16)), "head")
     r.build()
     equip(r)
     COATF = fur((-0.35, 0, -1), (-1, 0, -0.25), 78.0, 26.0, 0.60, 0.70)
@@ -240,8 +246,8 @@ def make():
         k, up = stitches(patch + 0.006, ang * 0.145 + q[:, 2], 0.013, 0.0018)
         return mix(c, THREAD, k), h + up + 0.002 * ramp(-patch, -0.002, 0.001)
     lo, hi = HAT_AT - v(0.28, 0.27, 0.08), HAT_AT + v(0.28, 0.27, 0.34)
-    r.attach(mesh("HatTop", hatf, lo, hi, 0.0086, hat_color), "head", mats["felt"])
-    r.attach(mesh("HatRim", at_hat(roll_), lo, hi, 0.0070, lambda p, n: shade(LAPEL_E * 0.9, p, n, 0.6)), "head", mats["silk"])
+    r.attach(mesh("HatTop", hatf, lo, hi, 0.0086, hat_color), "hat", mats["felt"])
+    r.attach(mesh("HatRim", at_hat(roll_), lo, hi, 0.0070, lambda p, n: shade(LAPEL_E * 0.9, p, n, 0.6)), "hat", mats["silk"])
     band_ = at_hat(lambda p: smax(crown_(p * v(1, 1, 1)) - 0.0065, np.abs(p[:, 2] - 0.045) - 0.032, 0.004))
     band_ = cut(band_, at_hat(lambda p: crown_(p) + 0.01))
 
@@ -250,7 +256,7 @@ def make():
         c = shade(BAND, p, n, 0.55)
         e = np.abs(np.abs(q[:, 2] - 0.045) - 0.027)
         return mix(c, BRAID, ramp(-e, -0.0042, -0.0030)), 0.0012 * np.sin(q[:, 2] * 700)
-    r.attach(mesh("HatBand", band_, lo, hi, 0.0070, band_color), "head", mats["silk"])
+    r.attach(mesh("HatBand", band_, lo, hi, 0.0070, band_color), "hat", mats["silk"])
     bx = HAT_AT + BALANCE @ v(0.143, -0.012, 0.045)
     br = BALANCE @ rot(0, 90, 0)
     badge = lambda p: outline(star(8, 0.040, 0.024), lambda q: (q - bx) @ BALANCE[:, 1], lambda q: (q - bx) @ BALANCE[:, 2])(p)
@@ -260,7 +266,7 @@ def make():
         q = (p - bx) @ BALANCE
         d = np.hypot(q[:, 1], q[:, 2])
         return mix(mix(np.tile(GOLD, (len(p), 1)), GOLD * 0.45, ramp(-np.abs(d - 0.0205), -0.0035, -0.0012)), hexc("#c9202c"), ramp(-d, -0.0150, -0.0135))
-    r.attach(mesh("HatSun", sun, bx - 0.07, bx + 0.07, 0.0046, sun_color), "head", mats["gold"])
+    r.attach(mesh("HatSun", sun, bx - 0.07, bx + 0.07, 0.0046, sun_color), "hat", mats["gold"])
 
     # --- The tailcoat: trunk and sleeves in one piece, cut away in front ---
     chest = egg((0.004, 0, 1.205), (0.222, 0.335, 0.205))

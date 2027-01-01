@@ -14,6 +14,20 @@ const NEAR := Vector3(0.0, 0.92, 4.7)
 const WIDE := Vector3(0.0, 1.0, 5.3)
 ## What a fighter does when somebody picks him, and when he has won.
 const PICKED := "antic"
+## In a scene they are seen from close by, with room at the sides for their arms.
+const SCENE_SIZE := Vector2i(1400, 800)
+const SCENE_FAR := 3.1
+## How much of the way the camera goes up or down for somebody taller or smaller than this. So the big ones still look big.
+const SCENE_EYES := 1.42
+const SCENE_FOLLOWS := 0.65
+## Room above where a head begins, for ears and hats. Who needs more has a "room" of his own in data/faces.json.
+const SCENE_ROOM := 0.66
+## The camera goes along when he stands up or ducks, this much of the way on each tick.
+const SCENE_PACE := 0.07
+## What somebody does who stands at ease: a part of one of his clips, slowly back and forth. "ease" in data/faces.json.
+const EASE := "at_ease"
+## The one whose hat it is.
+const HATTER := "magnus"
 const WON := "win"
 
 var main
@@ -113,7 +127,7 @@ func _studio(size: Vector2i) -> Dictionary:
 	view.add_child(camera)
 	var holder := Node3D.new()
 	view.add_child(holder)
-	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "color": 0, "eye": null, "face": null, "last_face": null, "mood": "focus", "drawn": -1}
+	return {"view": view, "holder": holder, "camera": camera, "player": null, "id": "", "color": 0, "eye": null, "face": null, "last_face": null, "mood": "focus", "drawn": -1, "rest": "idle", "bare": -1, "hat": null}
 
 
 ## One still of a head, with the look he likes best.
@@ -152,6 +166,9 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 		set_.player.set_blend_time(clip, "idle", 0.2)
 	set_.player.play("idle")
 	set_.player.advance(0.0)
+	set_.rest = "idle"
+	set_.bare = -1
+	set_.hat = null
 	# The model before him is freed at the end of the frame, and needs his eyes until then.
 	set_.last_face = set_.face
 	set_.eye = Wear.dress(model, id, color)
@@ -188,6 +205,12 @@ func _physics_process(delta: float) -> void:
 	for set_ in _live:
 		if set_.face and set_.view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			set_.player.advance(delta)
+			if set_.bare >= 0:
+				set_.face._skeleton.set_bone_pose_scale(set_.bare, Vector3.ONE * 0.001)
+			if set_.view.size == SCENE_SIZE:
+				if set_.rest == EASE and not set_.player.is_playing():
+					_at_ease(set_, 0.35)
+				set_.camera.position = set_.camera.position.lerp(_place_for(set_), SCENE_PACE)
 			set_.face.talk = main.sounds.voices.mouth_of(set_.id)
 			var face: Array = set_.face.showing(set_.player.current_animation, set_.player.current_animation_position * 60.0)
 			if face.is_empty():
@@ -226,6 +249,11 @@ func _frame_head(set_: Dictionary, id: String) -> void:
 ## Puts a fighter in one of the big pictures, seen from the left or the right, and returns it.
 func live(slot: int, id: String, color := 0, wide := false) -> Texture2D:
 	var set_: Dictionary = _live[slot]
+	if set_.view.size != BODY_SIZE:
+		# He comes from a scene.
+		set_.view.size = BODY_SIZE
+		_cover(set_, HATTER)
+		stand(slot)
 	# Somebody very big is seen from further away.
 	set_.camera.position = (WIDE if wide else NEAR) * float(Face.eyes_of(id).get("body_far", 1.0))
 	if set_.id != id:
@@ -244,7 +272,98 @@ func show_off(slot: int, clip := PICKED, mood := "grin") -> void:
 	set_.mood = mood
 	if set_.player and set_.player.has_animation(clip):
 		set_.player.play(clip, 0.15)
-		set_.player.queue("idle")
+		if set_.rest != EASE:
+			set_.player.queue(set_.rest)
+
+
+# --- In a scene ---
+
+## Brings somebody close to the camera for a scene. clip is what he does when he does nothing else, and hat who wears the hat.
+func close_up(slot: int, id: String, color: int, clip: String, hat: String) -> void:
+	var set_: Dictionary = _live[slot]
+	set_.view.size = SCENE_SIZE
+	if set_.id != id or set_.color != color:
+		_put(set_, id, color)
+	stand(slot, clip)
+	_cover(set_, hat)
+	set_.player.advance(0.0)
+	set_.camera.position = _place_for(set_)
+	set_.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+## Where the camera has to be for the way he holds his head right now.
+func _place_for(set_: Dictionary) -> Vector3:
+	var skeleton: Skeleton3D = set_.face._skeleton
+	var head: Vector3 = set_.holder.get_child(0).transform * (skeleton.get_parent().transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin)
+	var big := float(Face.eyes_of(set_.id).get("body_far", 1.0))
+	var far := SCENE_FAR * big
+	var high := lerpf(SCENE_EYES, head.y, SCENE_FOLLOWS) - 0.20
+	var room: float = float(Face.eyes_of(set_.id).get("room", SCENE_ROOM)) * big + (0.12 if set_.hat else 0.0)
+	return Vector3(head.x * 0.6, maxf(high, head.y + room - far * tan(deg_to_rad(set_.camera.fov * 0.5))), far)
+
+
+func close(slot: int) -> Texture2D:
+	return _live[slot].view.get_texture()
+
+
+## Goes on doing this until he is told otherwise.
+func stand(slot: int, clip := "idle") -> void:
+	var set_: Dictionary = _live[slot]
+	set_.mood = "focus"
+	set_.player.clear_queue()
+	if clip == EASE and Face.eyes_of(set_.id).has("ease"):
+		set_.rest = EASE
+		_at_ease(set_, 0.0)
+		return
+	set_.rest = "idle" if clip == EASE else clip
+	set_.player.get_animation(set_.rest).loop_mode = Animation.LOOP_LINEAR
+	set_.player.play(set_.rest, 0.0)
+
+
+func _at_ease(set_: Dictionary, blend: float) -> void:
+	var how: Dictionary = Face.eyes_of(set_.id).ease
+	if not set_.player.has_animation(EASE):
+		# A copy, as the clip itself has to end when it is over.
+		var own: Animation = set_.player.get_animation(how.clip).duplicate()
+		own.loop_mode = Animation.LOOP_PINGPONG
+		set_.player.get_animation_library("").add_animation(EASE, own)
+	set_.player.play_section(EASE, how.from / 60.0, how.to / 60.0, blend, how.speed)
+
+
+## Says something with this face, and does this meanwhile, if anything.
+func act(slot: int, clip: String, mood: String) -> void:
+	if clip != "":
+		show_off(slot, clip, mood)
+	else:
+		_live[slot].mood = mood
+
+
+## Puts the hat on him, or takes it from him. There is only one: whoever owns it goes without if another has it.
+func _cover(set_: Dictionary, who: String) -> void:
+	var skeleton: Skeleton3D = set_.face._skeleton
+	if set_.hat:
+		set_.hat.queue_free()
+		set_.hat = null
+	set_.bare = -1
+	if set_.id == HATTER:
+		if who != HATTER:
+			set_.bare = skeleton.find_bone("hat")
+		else:
+			skeleton.reset_bone_pose(skeleton.find_bone("hat"))
+		return
+	var how: Dictionary = Face.eyes_of(set_.id).get("hat", {})
+	if set_.id != who or how.is_empty():
+		return
+	set_.hat = BoneAttachment3D.new()
+	set_.hat.bone_name = "head"
+	skeleton.add_child(set_.hat)
+	var hat: Node3D = load("res://models/%s_hat.glb" % HATTER).instantiate()
+	Wear.dress(hat, HATTER)
+	set_.hat.add_child(hat)
+	# Given in the model as it was built: forward, up and to his left from where his head begins.
+	var head := skeleton.get_bone_global_rest(skeleton.find_bone("head"))
+	var turn := Basis.from_euler(Vector3(how.tilt[0], how.tilt[1], how.tilt[2]) * (PI / 180.0)).scaled(Vector3.ONE * float(how.size))
+	hat.transform = head.affine_inverse() * Transform3D(turn, head.origin + Vector3(how.at[0], how.at[1], -how.at[2]))
 
 
 ## Nobody is looking at the big pictures any more, from this one on.

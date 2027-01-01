@@ -41,6 +41,8 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - **The boss** is Ringmaster Magnus, a huge lion who took the whip from his tamer. Nobody can pick him. He has health instead of stocks, in a bar across the
   top. Blows hurt him but do not move him, and nobody gets hold of him. Every blow also fills the gold bar below. When it is full he staggers, and for a few
   seconds you can launch, grab and throw him like anybody else. At half his health he loses his temper: harder blows, shorter rests, and one blow straight after another.
+- **Scenes**: the two of them have something to say to each other before the rival and before the boss, in their own voices, and every fighter has his own ending.
+  The sentences go on by themselves. Enter, or A, leads to the next one at once, and Esc, or B, skips the whole scene. Whoever tries a fight again does not hear it again.
 - On the fighter select, up and down set the difficulty: Easy, Normal, Hard or Brutal. It decides how well the computer plays, how many stocks both sides have,
   and what points are worth (times 1, 1.5, 2 and 3).
 - Every fight lasts five minutes at most. If time runs out, you have lost, however far ahead you were.
@@ -52,6 +54,7 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - Each fight is saved as a replay like any other match. Tab, or Y, on the points screen shows it.
 - The fights, difficulties, rivals and points are in `data/arcade.json`. `sim/arcade.gd` explains how to read it. How the boss fights is in
   `data/bosses.json` and `sim/boss_brain.gd`, what makes him a boss in `data/characters/magnus.json`, and his moves are in `data/moves/magnus.json`.
+- All scenes are in `data/scenes.json`, and `view/scenes.gd` plays them. After changing a sentence have it said again, see Voices.
 
 ## Matches
 
@@ -209,6 +212,8 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 
   The top of `make_voices.py` says what it needs. On this computer that is in `D:/AI/Code/voice-tools`, and `env/Scripts/python.exe` in there is the
   Python to use. Every line is said eight times. The take with the right words, the right length and the most of his voice is kept.
+- What they say in the scenes of the Arcade is in `data/scenes.json`, because the game shows it as well. `scene` has all of it said, `flak_scene` what Flak
+  says there, and `flak_scene_talon_rival_1` one sentence. Without a recording the words are only shown, for as long as it takes to read them.
 - `art/sound/voices/people/` holds how each of them talks, shouts and suffers. All lines are said with those voices. `cast_voices.py` makes up new ones.
   `body` in `people.json` makes a man bigger than any real one: Bruno is about 40% bigger, a little slower, and rougher. Magnus is about 20% bigger.
 - **Real people:** record a line, give it the name of ours in `voices/` (`flak_ko_2.wav`, also `.ogg` or `.mp3`, but only one of each name) and import.
@@ -298,6 +303,7 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_arcade_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_boss_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_scene_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_solo_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -999,6 +1005,9 @@ Your table gives six values for each of the first three characters. Everything e
 - Computers of the same level as the opponents of Normal win about three of four early fights, and one of three against the rival and the reflection.
 - A match can now be uneven: `each` in its rules gives a fighter his own stocks, starting damage and launch power, or a boss his health, and `against_clock` names the side that loses
   when time runs out. Only the Arcade uses them. All other matches are exactly as before.
+- You chose short voiced scenes. What they say is mine, and so is the story: the tournament belonged to Magnus all along, he lost his hat with it, and the winner
+  may keep it. Flak, Bruno and Dr. Trotter do. Halvard, Talon and Yuzu have no use for it.
+- A scene has four sentences and takes about 15 seconds, an ending has two pictures and takes about 20. The songs step back while they speak.
 - Your run and best scores are in `solo.json` in the game's user folder, next to your other choices.
 
 **Team battles** (`teams` and `team_damage` in `data/rules.json`)
@@ -1326,6 +1335,14 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**The scenes**
+- [ ] Do they say what you would expect from each of them? Which line would he never say?
+- [ ] Is every voice good enough for a whole sentence, also Magnus when he is calm?
+- [ ] Is a scene too long, too short, or too slow between the sentences?
+- [ ] Can you read along easily, and is it clear who speaks?
+- [ ] See at least one ending to the end. Is it a reward for seven fights?
+- [ ] Press Enter and Esc in the middle of a sentence. Does it do what you expect?
 
 **The boss**
 - [ ] Does Magnus look and move like a ringmaster who used to be the lion in the cage?

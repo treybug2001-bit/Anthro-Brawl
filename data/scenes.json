@@ -1,0 +1,149 @@
+{
+	"_about": "The scenes of the Arcade: what is said before the rival and before the boss, and how the run ends for each fighter. view/scenes.gd shows them. Nothing in the simulation reads this.",
+	"_lines": "who: says it. say: the words on the screen, which are also the words that are spoken. sound: written the way it sounds, if the speaker would get it wrong. mood: talk or shout. how: how it is meant, for whoever speaks it. face: one of the moods in faces.json. clip: what he does meanwhile, like antic or win. tell: nobody says this, it is only written. The recordings are voices/<who>_scene_<fighter>_<rival, boss or ending>_<number>.wav, counting only what is spoken. After changing a line, have it said again: python art/sound/voices/make_voices.py flak_scene_flak_boss_2",
+	"rival": {
+		"flak": [
+			{"who": "talon", "say": "Pilot! You took off without permission. Again!", "mood": "shout", "how": "An officer barking at a soldier.", "face": "strike", "clip": "antic"},
+			{"who": "flak", "say": "Permission? I thought you were waving goodbye.", "mood": "talk", "how": "Cheeky, innocent.", "face": "grin"},
+			{"who": "talon", "say": "My orders are to ground you!", "mood": "shout", "how": "Stern, loud, final.", "face": "roar"},
+			{"who": "flak", "say": "Then look up, Marshal. That's where I'll be.", "mood": "talk", "how": "Cool and smug.", "face": "grin", "clip": "antic"}
+		],
+		"talon": [
+			{"who": "flak", "say": "Marshal! Who signed the form to let you out?", "mood": "talk", "how": "Teasing, delighted.", "face": "grin", "clip": "antic"},
+			{"who": "talon", "say": "I am ordered to win this tournament. Stand aside!", "mood": "shout", "how": "Stiff and loud, like a report.", "face": "focus"},
+			{"who": "flak", "say": "And if they order you to lose to me?", "mood": "talk", "how": "Sly.", "face": "grin"},
+			{"who": "talon", "say": "That order does not exist, pilot!", "mood": "shout", "how": "Outraged.", "face": "roar", "clip": "antic"}
+		],
+		"halvard": [
+			{"who": "yuzu", "say": "I heard you coming, wolf. Your shoes are loud.", "mood": "talk", "how": "Calm, without looking up.", "face": "calm"},
+			{"who": "halvard", "say": "I wasn't hiding. Walk away.", "mood": "talk", "how": "Cold and short.", "face": "focus"},
+			{"who": "yuzu", "say": "Never! I will win today, or tomorrow, or the day after!", "mood": "shout", "how": "Burning with determination.", "face": "strike", "clip": "antic"},
+			{"who": "halvard", "say": "I only have today.", "mood": "talk", "how": "Dry, quiet.", "face": "focus", "clip": "antic"}
+		],
+		"yuzu": [
+			{"who": "halvard", "say": "You followed me across nine rooftops. Why?", "mood": "talk", "how": "Cold, a little tired.", "face": "focus"},
+			{"who": "yuzu", "say": "Because you beat me once. Once!", "mood": "shout", "how": "He has never got over it.", "face": "strike"},
+			{"who": "halvard", "say": "Twice. Go home.", "mood": "talk", "how": "Dry and quiet.", "face": "calm"},
+			{"who": "yuzu", "say": "Then I owe you two! Draw your sword!", "mood": "shout", "how": "A challenge.", "face": "roar", "clip": "antic"}
+		],
+		"bruno": [
+			{"who": "trotter", "say": "Bruno! You missed your checkup. Three times!", "mood": "talk", "how": "Friendly, wagging a finger.", "face": "grin"},
+			{"who": "bruno", "say": "I'm not sick. I'm huge!", "mood": "talk", "how": "Slow, proud, a little hurt.", "face": "focus", "clip": "antic"},
+			{"who": "trotter", "say": "Huge is not a blood type, my friend. Hold still.", "mood": "talk", "how": "Warm, patient.", "face": "calm"},
+			{"who": "bruno", "say": "Muscles don't need doctors! Doctors need muscles!", "mood": "shout", "how": "The cleverest thing he has ever said, and he knows it.", "face": "roar"}
+		],
+		"trotter": [
+			{"who": "bruno", "say": "Doc! Look! I made the biceps bigger!", "mood": "shout", "how": "Excited like a child.", "face": "grin", "clip": "antic"},
+			{"who": "trotter", "say": "Wonderful! And when did you last train your head?", "mood": "talk", "how": "Warm, and a little worried.", "face": "grin"},
+			{"who": "bruno", "say": "Every day. I hit stuff with it.", "mood": "talk", "how": "Slow, proud.", "face": "focus"},
+			{"who": "trotter", "say": "Oh dear. Let's take a closer look.", "mood": "talk", "how": "Cheerful again, rolling up his sleeves.", "face": "grin", "clip": "antic"}
+		]
+	},
+	"boss": {
+		"flak": [
+			{"who": "magnus", "say": "Ladies and gentlemen! The little dog who fell from the sky!", "mood": "shout", "how": "A ringmaster announcing an act, grand and mocking.", "face": "grin", "clip": "antic"},
+			{"who": "flak", "say": "I don't fall. I land in style. Nice hat, by the way.", "mood": "talk", "how": "Cool, already looking at the hat.", "face": "grin"},
+			{"who": "magnus", "say": "My tamer made jokes, too. This is his whip.", "mood": "talk", "how": "Quiet and dangerous.", "face": "focus"},
+			{"who": "flak", "say": "Great story. It ends with you on the floor.", "mood": "talk", "how": "Not impressed at all.", "face": "focus", "clip": "antic"}
+		],
+		"talon": [
+			{"who": "magnus", "say": "An eagle in uniform! Tell me, who holds your leash?", "mood": "talk", "how": "Amused, silky.", "face": "grin", "clip": "antic"},
+			{"who": "talon", "say": "This tournament is closed, by order of headquarters!", "mood": "shout", "how": "Reading out an order.", "face": "focus"},
+			{"who": "magnus", "say": "I knew a man who gave orders. I kept his whip.", "mood": "talk", "how": "Quiet and dangerous.", "face": "focus"},
+			{"who": "talon", "say": "Then you will hand it over. That is an order!", "mood": "shout", "how": "Loud, without a trace of fear.", "face": "roar", "clip": "antic"}
+		],
+		"halvard": [
+			{"who": "magnus", "say": "The wolf in the black suit. You have been asking about me.", "mood": "talk", "how": "Silky, he has been expecting him.", "face": "focus"},
+			{"who": "halvard", "say": "I have my answers. You own every ring, and every judge.", "mood": "talk", "how": "Cold, closing a case.", "face": "focus"},
+			{"who": "magnus", "say": "And every cage, little wolf. One is still empty.", "mood": "talk", "how": "A threat with a smile.", "face": "grin", "clip": "antic"},
+			{"who": "halvard", "say": "I know. It has your name on it.", "mood": "talk", "how": "Dry, final.", "face": "focus", "clip": "antic"}
+		],
+		"yuzu": [
+			{"who": "magnus", "say": "So small! Is this the whole act, or is there more of you?", "mood": "talk", "how": "Laughing at him.", "face": "grin", "clip": "antic"},
+			{"who": "yuzu", "say": "I have beaten everyone. Only you are left.", "mood": "talk", "how": "Calm and certain.", "face": "focus"},
+			{"who": "magnus", "say": "The others fought for applause. And you?", "mood": "talk", "how": "Curious in spite of himself.", "face": "calm"},
+			{"who": "yuzu", "say": "I fight to win. Nothing else. Begin!", "mood": "shout", "how": "A vow, then a command.", "face": "roar", "clip": "antic"}
+		],
+		"bruno": [
+			{"who": "magnus", "say": "The strongest bull in the world! And he works for me.", "mood": "talk", "how": "Presenting something he owns.", "face": "grin", "clip": "antic"},
+			{"who": "bruno", "say": "No! This is my ring. It says Bruno on it.", "mood": "talk", "how": "Slow, confused, stubborn.", "face": "focus"},
+			{"who": "magnus", "say": "Read the small print, you ox. I bought it years ago.", "mood": "talk", "how": "Bored, superior.", "face": "calm"},
+			{"who": "bruno", "say": "I can't read small! I only hit big!", "mood": "shout", "how": "Furious and proud.", "face": "roar", "clip": "antic"}
+		],
+		"trotter": [
+			{"who": "magnus", "say": "A doctor at ringside. How thoughtful! You will need one.", "mood": "talk", "how": "Polite, amused.", "face": "grin"},
+			{"who": "trotter", "say": "I came for you! All that roaring is bad for the heart.", "mood": "talk", "how": "Warm, really concerned.", "face": "grin", "clip": "antic"},
+			{"who": "magnus", "say": "The last doctor who came near me left his coat behind.", "mood": "talk", "how": "Quiet and dangerous.", "face": "focus"},
+			{"who": "trotter", "say": "Then open wide. This may sting a little.", "mood": "talk", "how": "Cheerful, not worried at all.", "face": "grin"}
+		]
+	},
+	"_ending": "One picture after the other. stage: where. foe: who is there as well, and what he does all the time. hat: who wears the top hat, magnus if nobody has taken it from him.",
+	"ending": {
+		"flak": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "flak", "lines": [
+				{"who": "magnus", "say": "My hat! Give me back my hat!", "mood": "shout", "how": "Beaten, and beside himself about his hat.", "face": "worry"},
+				{"who": "flak", "say": "Finders keepers. It looks better on me.", "mood": "talk", "how": "Smug.", "face": "grin", "clip": "antic"}
+			]},
+			{"stage": "airstrip", "hat": "flak", "lines": [
+				{"tell": "The tournament was over, and the hat flew home with the winner."},
+				{"who": "flak", "say": "Best pilot, best fighter, best hat. It's hard to stay humble.", "mood": "talk", "how": "Enjoying every word.", "face": "grin", "clip": "antic"},
+				{"who": "flak", "say": "Kidding. I never tried.", "mood": "talk", "how": "With a wink.", "face": "grin", "clip": "win"}
+			]}
+		],
+		"talon": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "magnus", "lines": [
+				{"who": "magnus", "say": "I surrender, Marshal. What happens to me now?", "mood": "talk", "how": "Beaten, small.", "face": "worry"},
+				{"who": "talon", "say": "That depends on the paperwork. There is a lot of paperwork!", "mood": "talk", "how": "Stiff, and secretly looking forward to it.", "face": "focus", "clip": "antic"}
+			]},
+			{"stage": "airstrip", "lines": [
+				{"tell": "Back at the base, new orders were waiting on the Marshal's desk."},
+				{"who": "talon", "say": "Orders from headquarters. Take one day off. A whole day?", "mood": "talk", "how": "Reading aloud, then lost.", "face": "worry"},
+				{"who": "talon", "say": "Yes, sir! Relaxing at once, sir!", "mood": "shout", "how": "Standing to attention.", "face": "strike", "clip": "win"}
+			]}
+		],
+		"halvard": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "magnus", "lines": [
+				{"who": "magnus", "say": "Who sent you, wolf? Who?", "mood": "talk", "how": "Beaten, he cannot understand it.", "face": "worry"},
+				{"who": "halvard", "say": "Nobody. I was never on the list.", "mood": "talk", "how": "Quiet, turning away.", "face": "calm"}
+			]},
+			{"stage": "rooftop", "lines": [
+				{"tell": "By morning every paper wrote about the lion. Not one of them wrote about a wolf."},
+				{"who": "halvard", "say": "Case closed. No names. No medals.", "mood": "talk", "how": "Calm, tired.", "face": "calm", "clip": "antic"},
+				{"who": "halvard", "say": "Just the city. And some quiet.", "mood": "talk", "how": "Almost content.", "face": "calm", "clip": "win"}
+			]}
+		],
+		"yuzu": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "magnus", "lines": [
+				{"who": "magnus", "say": "Why do you never stop? Why?", "mood": "talk", "how": "Beaten and worn out.", "face": "worry"},
+				{"who": "yuzu", "say": "Because I had not won yet. Now I have.", "mood": "talk", "how": "Simple, it is obvious to him.", "face": "calm"}
+			]},
+			{"stage": "springs", "lines": [
+				{"tell": "For the first time in his life there was nobody left to beat. So he went home to rest."},
+				{"who": "yuzu", "say": "Victory. Warm water. Silence. I have earned this.", "mood": "talk", "how": "Deeply content.", "face": "calm"},
+				{"who": "yuzu", "say": "Enough rest! Who is next?", "mood": "shout", "how": "It lasted about ten seconds.", "face": "roar", "clip": "win"}
+			]}
+		],
+		"bruno": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "magnus", "lines": [
+				{"who": "magnus", "say": "Fine! Take the ring! Take all of it!", "mood": "shout", "how": "Beaten and furious.", "face": "worry"},
+				{"who": "bruno", "say": "I take the hat, too. The hat is pretty.", "mood": "talk", "how": "Slow, in love with the hat.", "face": "grin"}
+			]},
+			{"stage": "arena", "hat": "bruno", "lines": [
+				{"tell": "Bruno's Ring belonged to Bruno again. He read the whole contract. It took him three weeks."},
+				{"who": "bruno", "say": "Ladies and gentlemen! Left arm! And other left arm!", "mood": "shout", "how": "The ringmaster now, and very proud.", "face": "grin", "clip": "antic"},
+				{"who": "bruno", "say": "Biceps, we did it. I'm not crying. You are crying.", "mood": "talk", "how": "Moved to tears by his own arms.", "face": "worry", "clip": "win"}
+			]}
+		],
+		"trotter": [
+			{"stage": "arena", "foe": "magnus", "foe_clip": "dizzy", "hat": "magnus", "lines": [
+				{"who": "magnus", "say": "Doctor, it hurts when I roar.", "mood": "talk", "how": "Beaten, small, like a child.", "face": "worry"},
+				{"who": "trotter", "say": "Then don't roar! That will be one hat, please.", "mood": "talk", "how": "Cheerful, holding out his hand.", "face": "grin", "clip": "antic"}
+			]},
+			{"stage": "hospital", "hat": "trotter", "lines": [
+				{"tell": "The lion comes in every Tuesday now. His temper is much better."},
+				{"who": "trotter", "say": "Every patient leaves me with a smile. Some of them even walk.", "mood": "talk", "how": "Warm and proud.", "face": "grin", "clip": "antic"},
+				{"who": "trotter", "say": "Next, please!", "mood": "shout", "how": "Cheerful, calling down the corridor.", "face": "grin", "clip": "win"}
+			]}
+		]
+	}
+}
