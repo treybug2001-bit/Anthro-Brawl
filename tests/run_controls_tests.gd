@@ -306,7 +306,7 @@ func _menu() -> void:
 	m._row.title = m.rows().find_custom(func(r): return r.text == "OPTIONS")
 	await key(KEY_ENTER)
 	check("options", m.screen == "options", m.screen)
-	m._row.options = 0
+	m._row.options = m.rows().find_custom(func(r): return r.text == "CHANGE CONTROLS")
 	await key(KEY_ENTER)
 	check("lead to changing the controls, on the keyboard's page", m.screen == "bind" and m._bind.set == "keyboard", [m.screen, m._bind.set])
 	for i in 5:
@@ -377,16 +377,21 @@ func _menu() -> void:
 	await key(KEY_ESCAPE)
 	check("and from there to the title", m.screen == "title", m.screen)
 	main.controls.reset("keyboard")
-	m._row.title = m.rows().find_custom(func(r): return r.text == "CONTROLS")
+	check("the title itself has no list of controls any more", m.rows().all(func(r): return r.text != "CONTROLS"))
+	m.stand_on("OPTIONS")
 	await key(KEY_ENTER)
-	check("the title has the list of moves", m.screen == "controls" and main.help.visible)
+	m.stand_on("CONTROLS")
+	await key(KEY_ENTER)
+	check("the options have the list of moves", m.screen == "controls" and main.help.visible)
 	await key(KEY_RIGHT)
 	check("right turns the page", main.help.page == 1, main.help.page)
 	await key(KEY_TAB)
 	check("and the controls can be changed from here as well", m.screen == "bind", m.screen)
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
-	check("back and back again is the title", m.screen == "title" and not main.help.visible, m.screen)
+	check("back and back again are the options", m.screen == "options" and not main.help.visible, m.screen)
+	await key(KEY_ESCAPE)
+	check("and then the title", m.screen == "title" and not main.help.visible, m.screen)
 	main.help.page = 0
 
 	main.controls.bind("keyboard", "attack", 0, "R")

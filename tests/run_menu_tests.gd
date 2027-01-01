@@ -119,10 +119,15 @@ func _portraits() -> void:
 
 
 func _rules() -> void:
-	for i in m.rows().find_custom(func(r): return r.text == "RULES"):
+	check("the title begins on a real match", m.rows()[m._row.title].text == "VERSUS", m._row)
+	for i in 3:
 		await key(KEY_DOWN)
+	check("the arrow keys go down the rows", m.rows()[m._row.title].text == "TRAINING", m._row)
+	m.stand_on("VERSUS")
 	await key(KEY_ENTER)
-	check("arrow keys and Enter open the rules", m.screen == "rules", m.screen)
+	check("Enter opens the fighter select", m.screen == "select", m.screen)
+	await key(KEY_TAB)
+	check("and from there Tab opens the rules", m.screen == "rules", m.screen)
 	check("three stocks and eight minutes to begin with, and no teams", main.rules.stocks == 3 and main.rules.minutes == 8 and not main.rules.teams and not main.rules.team_damage, main.rules)
 	await key(KEY_DOWN)
 	await key(KEY_DOWN)
@@ -143,7 +148,9 @@ func _rules() -> void:
 	choose("BACK TO THE USUAL RULES")
 	check("and everything goes back to usual at once", main.rules == main.data.rules and m.many == 2, [main.rules, m.many])
 	await key(KEY_ESCAPE)
-	check("Escape goes back to the title", m.screen == "title", m.screen)
+	check("Escape goes back to the fighter select", m.screen == "select", m.screen)
+	await key(KEY_ESCAPE)
+	check("and once more to the title", m.screen == "title", m.screen)
 
 
 func _to_a_match() -> void:
@@ -307,6 +314,7 @@ func _quick_taps() -> void:
 func _training() -> void:
 	main.to_title()
 	choose("TRAINING")
+	choose("FREE TRAINING")
 	m.picks[0].id = "talon"
 	m.picks[1].id = "yuzu"
 	for i in 4:

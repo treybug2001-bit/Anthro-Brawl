@@ -11,6 +11,7 @@ const DebugDraw := preload("res://view/debug_draw.gd")
 const Hud := preload("res://view/hud.gd")
 const Editor := preload("res://view/value_editor.gd")
 const Help := preload("res://view/help.gd")
+const Wipe := preload("res://view/wipe.gd")
 const Training := preload("res://view/training.gd")
 const Effects := preload("res://view/effects.gd")
 const Gear := preload("res://view/gear.gd")
@@ -149,6 +150,7 @@ var debug_draw = DebugDraw.new()
 var hud = Hud.new()
 var editor = Editor.new()
 var help = Help.new()
+var wipe = Wipe.new()
 var training = Training.new()
 var effects
 var gear
@@ -220,11 +222,14 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_add_player(character)
-	for panel in [ko_overlay, debug_draw, hud, match_hud, lesson_hud, training, editor, menus, help, frame_counter]:
+	for panel in [ko_overlay, debug_draw, hud, match_hud, lesson_hud, training, editor, menus, help, wipe, frame_counter]:
 		panel.main = self
 		layer.add_child(panel)
 	Input.joy_connection_changed.connect(_controller_changed)
 	to_title()
+	if get_tree().get_script() == null:
+		# A script that runs the game wants to get on with it.
+		menus.open("opening")
 
 
 ## Whoever closes the game in the middle of a match still finds it among the replays.
@@ -1050,6 +1055,11 @@ func _input(event: InputEvent) -> void:
 	if not menus.is_open():
 		devices.take(event, data.settings.trigger_press)
 		devices.handle(event)
+		# The arrow of the mouse is only there for those who use it.
+		if devices.fresh != "":
+			menus.pointer.put_away()
+		elif event is InputEventMouse:
+			menus.pointer.wake()
 
 
 func _unhandled_input(event: InputEvent) -> void:

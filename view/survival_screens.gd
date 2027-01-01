@@ -65,6 +65,16 @@ func rows(screen: String) -> Array:
 	return []
 
 
+func go_on() -> void:
+	_solo().go_on_surviving()
+	to_round()
+
+
+## Is there still something to come, which a press brings up at once?
+func is_counting() -> bool:
+	return _shown < _steps()
+
+
 func kept_text() -> String:
 	var s: Dictionary = _solo().survival_kept
 	return "%s, round %d, %d beaten, %d%% damage" % [menus.main.fighter_name(s.fighter), s.round + 1, s.beaten, int(s.percent)]

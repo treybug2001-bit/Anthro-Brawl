@@ -347,7 +347,9 @@ func _game() -> void:
 	root.add_child(main)
 	m = main.menus
 	await frames(20)
-	check("the very first time, the title begins on the lessons", m.rows()[m._row.title].text == "LESSONS", m._row)
+	check("the very first time, the title begins on the training", m.rows()[m._row.title].text == "TRAINING", m._row)
+	m.act(KEYS, "ok")
+	check("where the lessons come first", m.screen == "training" and m.rows()[m._row.training].text == "LESSONS", [m.screen, m._row])
 	m.act(KEYS, "ok")
 	check("they open on the first one", m.screen == "lessons" and m._row.lessons == 1, [m.screen, m._row])
 	check("there are nine, a fighter and a way back", m.rows().size() == 11, m.rows().size())
@@ -447,6 +449,8 @@ func _game() -> void:
 	m._to_lessons()
 	await frames(3)
 	check("and back to the list", m.screen == "lessons" and main.mode == "title" and main.lesson == null, [m.screen, main.mode])
+	m.act(KEYS, "back")
+	check("...and the training menu", m.screen == "training")
 	m.act(KEYS, "back")
 	check("...and the title", m.screen == "title")
 

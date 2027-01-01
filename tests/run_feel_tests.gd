@@ -374,9 +374,10 @@ func _picture() -> void:
 	turn("WAIT FOR THE SCREEN")
 	turn("SHOW THE FRAME RATE")
 	m.act(KEYS, "back")
-	await frames(3)
+	await frames(40)
 	check("back leads to the options, and the counter stays if asked to", m.screen == "options" and main.frame_counter.visible, m.screen)
-	check("every row fits above the foot of the screen", m.rows().size() <= 11 and 104 + 11 * 47 + 26 < 720 - 38)
+	var rects: Array = m._row_rects.values()
+	check("every row fits above the foot of the screen, with room for the line below", rects.size() == m.rows().size() and rects.all(func(r): return r.end.y + 30 < m.size.y - 38) and rects.all(func(r): return r.size.y > 28), rects)
 
 	# The next time.
 	var before := {}
@@ -423,6 +424,17 @@ func _picture() -> void:
 	var prints := GameData.fingerprints()
 	p.choose("low")
 	check("none of this keeps two games apart online", GameData.fingerprints() == prints)
+	p.choose("auto")
+	main.to_title()
+	await frames(3)
+	p.look_again()
+	_watch(p, 120, 1.0 / 40.0, 12.0)
+	check("a little too busy does not count while the menus blur the fight behind them", m.is_blurred() and p.level() == "high", [m.is_blurred(), p.level()])
+	m.go_to("picture")
+	await frames(3)
+	p.look_again()
+	_watch(p, 120, 1.0 / 40.0, 12.0)
+	check("without the blur it does", p.level() == "medium", p.level())
 	p.choose("auto")
 
 

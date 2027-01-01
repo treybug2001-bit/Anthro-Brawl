@@ -97,6 +97,21 @@ func set_quality(msaa: int, every: int) -> void:
 		set_.view.msaa_3d = _msaa
 
 
+## A small world with a light and a camera of its own, for the main menu. It is a child of this node.
+func studio(size: Vector2i) -> Dictionary:
+	return _studio(size)
+
+
+## How smooth the outlines are at the moment.
+func edges() -> Viewport.MSAA:
+	return _msaa
+
+
+## Can he be put up without waiting for his model?
+func is_there(id: String) -> bool:
+	return _bosses.get(id, true) != null
+
+
 func _studio(size: Vector2i) -> Dictionary:
 	var view := SubViewport.new()
 	view.size = size
@@ -152,27 +167,32 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 	for child in set_.holder.get_children():
 		set_.holder.remove_child(child)
 		child.queue_free()
-	var model: Node3D = load(model_of(id)).instantiate()
-	model.rotation_degrees.y = -62.0
-	set_.holder.add_child(model)
-	set_.player = model.find_children("*", "AnimationPlayer")[0]
-	# Moved by hand, or his clips would wipe the expression off his face again.
-	set_.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# The model before him is freed at the end of the frame, and needs his eyes until then.
+	set_.last_face = set_.face
+	set_.merge(actor(set_.holder, id, color), true)
+	set_.model.rotation_degrees.y = -62.0
 	set_.id = id
 	set_.color = color
-	var idle: Animation = set_.player.get_animation("idle")
-	idle.loop_mode = Animation.LOOP_LINEAR
-	for clip in [PICKED, WON]:
-		set_.player.set_blend_time(clip, "idle", 0.2)
-	set_.player.play("idle")
-	set_.player.advance(0.0)
 	set_.rest = "idle"
 	set_.bare = -1
 	set_.hat = null
-	# The model before him is freed at the end of the frame, and needs his eyes until then.
-	set_.last_face = set_.face
-	set_.eye = Wear.dress(model, id, color)
-	set_.face = Face.new(model.find_children("*", "Skeleton3D")[0], id, set_.eye)
+
+
+## Puts up somebody in here, who stands and breathes as soon as his player is told how much time has passed:
+## {model, player, eye, face}
+func actor(holder: Node3D, id: String, color := 0) -> Dictionary:
+	var model: Node3D = load(model_of(id)).instantiate()
+	holder.add_child(model)
+	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer")[0]
+	# Moved by hand, or his clips would wipe the expression off his face again.
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	player.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	for clip in [PICKED, WON]:
+		player.set_blend_time(clip, "idle", 0.2)
+	player.play("idle")
+	player.advance(0.0)
+	var eye := Wear.dress(model, id, color)
+	return {"model": model, "player": player, "eye": eye, "face": Face.new(model.find_children("*", "Skeleton3D")[0], id, eye)}
 
 
 ## What was fetched like that, as {path: resource}. It stays as long as somebody holds on to it.

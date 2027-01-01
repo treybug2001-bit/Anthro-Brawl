@@ -12,6 +12,9 @@ const Replays := preload("res://view/replays.gd")
 const RunScreens := preload("res://view/run_screens.gd")
 const SurvivalScreens := preload("res://view/survival_screens.gd")
 const TargetScreens := preload("res://view/target_screens.gd")
+const TitleScreen := preload("res://view/title_screen.gd")
+const Pointer := preload("res://view/pointer.gd")
+const Behind := preload("res://view/behind.gdshader")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -31,6 +34,12 @@ const WAYS := ["left", "right", "up", "down"]
 const REPEAT_FIRST := 0.36
 const REPEAT := 0.09
 const STICK := 0.6
+## The fight behind these menus is out of focus.
+const QUIET := ["opening", "title", "solo", "online", "lobby", "join", "training", "lessons", "options", "rules", "replays", "controls", "bind", "scores", "select"]
+## These come up over the game or begin by themselves, so nothing is swept aside for them, and nothing when they close.
+const SUDDEN := ["", "opening", "scene", "watch"]
+## Rows that lead back.
+const BACKS := ["BACK", "DONE", "RESUME", "MAIN MENU"]
 
 var main
 ## Which menu is open, or "" while playing.
@@ -71,12 +80,32 @@ var _result := {}
 var run_screens = RunScreens.new(self)
 var survival_screens = SurvivalScreens.new(self)
 var target_screens = TargetScreens.new(self)
+var title_screen = TitleScreen.new(self)
+var pointer = Pointer.new(self)
+## Puts what is behind a menu out of focus.
+var _behind := ColorRect.new()
+## Each row of the open list: how far it has grown, 0 to 1, and where it is.
+var _swell := {}
+var _row_rects := {}
+## The row that was just pressed, for as long as this picture lasts, and when.
+var _pressed := Rect2()
+var _pressed_at := -9.0
+var _leads_back := false
+var _delta := 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
+	_behind.material = ShaderMaterial.new()
+	_behind.material.shader = Behind
+	_behind.show_behind_parent = true
+	_behind.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_behind)
+	_behind.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	title_screen.ready()
 
 
 func _exit_tree() -> void:
@@ -95,8 +124,14 @@ func go_to(which: String) -> void:
 
 
 func open(which: String) -> void:
+	_sweep(which)
+	if screen == "title" and which != "title":
+		title_screen.leave()
 	screen = which
 	_screen_age = 0.0
+	_swell.clear()
+	_row_rects.clear()
+	pointer.begin()
 	visible = true
 	if which == "results":
 		_result = _read_result()
@@ -139,9 +174,17 @@ func open(which: String) -> void:
 		survival_screens.open(which)
 	if which in ["course", "cleared"]:
 		target_screens.open(which)
-	if which == "title" and main.is_first_time:
-		main.is_first_time = false
-		stand_on("LESSONS")
+	if which == "opening":
+		title_screen.begin_opening()
+	if which == "title":
+		title_screen.open()
+		if main.is_first_time:
+			# The lessons are in there, at the top.
+			main.is_first_time = false
+			stand_on("TRAINING")
+	if which == "training":
+		_row.training = _row.get("training", 0) if _from_training else 0
+		_from_training = false
 	if not which in ["select", "results", "rules", "run", "scene", "tally", "finale", "round", "held", "course", "cleared"]:
 		main.portraits.rest()
 
@@ -152,6 +195,8 @@ func stand_on(text: String) -> void:
 
 
 func close() -> void:
+	if screen != "pause":
+		_sweep("")
 	screen = ""
 	visible = false
 	main.help.visible = false
@@ -159,9 +204,23 @@ func close() -> void:
 	main.devices.hold_off()
 
 
+## The old menu is swept off the screen, and the next one is under it.
+func _sweep(next: String) -> void:
+	if next != screen and not screen in SUDDEN and (next == "" or not next in SUDDEN):
+		main.wipe.begin(_pressed, _leads_back)
+
+
+## The training menu is opened again by somebody who comes from one of its rows.
+var _from_training := false
+
+
 # --- Input ---
 
 func _input(event: InputEvent) -> void:
+	if is_open() and event is InputEventMouse:
+		get_viewport().set_input_as_handled()
+		pointer.take(event)
+		return
 	if not is_open() or not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
 	get_viewport().set_input_as_handled()
@@ -171,7 +230,11 @@ func _input(event: InputEvent) -> void:
 	var name: String = main.devices.fresh
 	if name == "":
 		return
+	pointer.put_away()
 	var who: int = main.devices.last_source
+	if screen == "opening":
+		title_screen.press(who)
+		return
 	if screen == "bind" and _bind.listen > 0.0:
 		_hear(who, name)
 		return
@@ -212,6 +275,11 @@ func _meaning(who: int, name: String) -> String:
 func _process(delta: float) -> void:
 	_age += delta
 	_screen_age += delta
+	_delta = delta
+	_pressed = Rect2()
+	_leads_back = false
+	title_screen.age(delta)
+	_behind.visible = screen in QUIET and main.mode == "title" and not main.sightseeing and main.picture.now().light != "off"
 	if not is_open():
 		return
 	if screen == "select":
@@ -288,8 +356,14 @@ func _repeat(source: int, way: String, delta: float) -> void:
 
 ## Somebody pressed something.
 func act(who: int, what: String) -> void:
+	_leads_back = what == "back"
 	match screen:
-		"title", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned", "solo":
+		"opening":
+			title_screen.press(who)
+		"title":
+			if not title_screen.act(what):
+				_act_in_list(who, what)
+		"training", "pause", "rules", "options", "picture", "results", "online", "lobby", "lessons", "learned", "solo":
 			_act_in_list(who, what)
 		"run", "scene", "tally", "finale":
 			if not run_screens.act(what):
@@ -330,25 +404,64 @@ func _sound(kind: String) -> void:
 	main.sounds.play("menu_" + kind)
 
 
+# --- The mouse ---
+
+## Whose presses the clicks are. In the fighter select the mouse belongs to whoever has the keyboard. If nobody has it, to
+## the first player, or his own mouse would make him a second one.
+func mouse_source() -> int:
+	if screen != "select" or not _touched or picking_for == "online" or _is_alone() or picks.any(func(p): return p.source == KEYS):
+		return KEYS
+	return picks[0].source
+
+
+## A row of the open list has been drawn here.
+func note_row(i: int, r: Rect2) -> void:
+	_row_rects[i] = r
+	pointer.spot(r, _click_row.bind(i, "ok"), _stand_at.bind(i))
+
+
+func _stand_at(i: int) -> void:
+	if _row.get(screen, 0) != i:
+		_row[screen] = i
+		_sound("move")
+
+
+func _click_row(i: int, what: String) -> void:
+	_row[screen] = i
+	act(KEYS, what)
+
+
+func is_listening() -> bool:
+	return screen == "bind" and _bind.listen > 0.0
+
+
+## Leaves a key as it was. False if none is being asked for.
+func stop_listening() -> bool:
+	if not is_listening():
+		return false
+	_bind.listen = 0.0
+	_sound("back")
+	return true
+
+
+## Where there is nothing to choose, a click anywhere goes on.
+func goes_on_anywhere() -> bool:
+	return screen in ["scene", "tally"] or screen == "finale" and run_screens.is_counting() or screen == "held" and survival_screens.is_counting()
+
+
 # --- Lists ---
 
 ## The rows of the open list: {text, value, go, turn, hint}. "go" runs on ok, "turn" on left and right.
 func rows() -> Array:
 	match screen:
 		"title":
+			return title_screen.rows()
+		"training":
+			var left: int = main.book.order.filter(func(id): return not is_learned(id)).size()
 			return [
-				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match for two to four, against friends or the computer"},
-				{"text": "SOLO", "go": go_to.bind("solo"), "hint": "The Arcade and its boss, Survival, and Break the Targets"},
-				{"text": "ONLINE", "go": func():
-					main.online.note = ""
-					go_to("online"), "hint": "With up to three friends at their own computers, by a code"},
-				{"text": "LESSONS", "go": go_to.bind("lessons"), "hint": "New here? Learn it step by step, and see how each thing is done"},
-				{"text": "TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
-				{"text": "REPLAYS", "go": go_to.bind("replays"), "hint": "Your last matches, also those online. Every one is saved by itself"},
-				{"text": "RULES", "go": go_to.bind("rules"), "hint": rules_text()},
-				{"text": "OPTIONS", "go": go_to.bind("options"), "hint": "Sound, picture, rumble, and your own controls"},
-				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, and how to change them"},
-				{"text": "QUIT", "go": func(): main.get_tree().quit(), "hint": "Back to the desktop"},
+				{"text": "LESSONS", "go": go_to.bind("lessons"), "hint": "New here? Learn it step by step, and see how each thing is done. " + ("You have done them all" if left == 0 else "%d of %d to go" % [left, main.book.order.size()]), "done": left == 0},
+				{"text": "FREE TRAINING", "go": pick_fighters.bind("training"), "hint": "A dummy that does what you tell it, and every number on screen"},
+				{"text": "BACK", "go": _back},
 			]
 		"solo", "run", "tally", "finale":
 			return run_screens.rows(screen)
@@ -470,6 +583,7 @@ func rows() -> Array:
 		"options":
 			var s: Dictionary = main.data.settings
 			return [
+				{"text": "CONTROLS", "go": go_to.bind("controls"), "hint": "Every button and move, page by page"},
 				{"text": "CHANGE CONTROLS", "go": func(): change_controls(main.devices.last_source), "hint": "Pick your own keys and buttons"},
 				{"text": "CONTROLLER ICONS", "value": {"auto": "Automatic", "xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo", "gamecube": "GameCube"}.get(s.icons, "Automatic"), "turn": func(by):
 					var kinds := ["auto"] + Icons.STYLES
@@ -532,12 +646,19 @@ func _act_in_list(_who: int, what: String) -> void:
 			_sound("move")
 		"left", "right":
 			if all[at].has("turn"):
+				_pressed_at = _age
 				all[at].turn.call(1 if what == "right" else -1)
 				main.keep_choices()
 				_sound("move")
 		"ok":
+			_pressed = _row_rects.get(at, Rect2())
+			_pressed_at = _age
+			_leads_back = all[at].text in BACKS
 			if all[at].has("go"):
 				_sound("ok")
+				if all[at].get("line", "") in ["big", "kept"]:
+					# The big ones hit harder.
+					main.sounds.play("hit_light", -9.0)
 				all[at].go.call()
 				main.keep_choices()
 			elif all[at].has("turn"):
@@ -550,7 +671,7 @@ func _act_in_list(_who: int, what: String) -> void:
 				main.watch(main.replays.last, true)
 		"back":
 			match screen:
-				"rules", "options", "picture", "online", "lessons", "solo":
+				"rules", "options", "picture", "online", "lessons", "solo", "training":
 					_back()
 				"learned":
 					_sound("back")
@@ -570,6 +691,7 @@ func _back() -> void:
 	if to == "":
 		resume()
 	else:
+		_from_training = to == "training"
 		open(to)
 
 
@@ -673,7 +795,9 @@ func _teach(id: String) -> void:
 
 func _to_lessons() -> void:
 	main.to_title()
-	go_to("lessons")
+	_from.training = "title"
+	_from.lessons = "training"
+	open("lessons")
 
 
 ## All steps are through.
@@ -742,6 +866,18 @@ func _act_in_replays(what: String) -> void:
 				_row.replays = clampi(at, 0, maxi(_tapes.size() - 1, 0))
 				_tape_note = "Deleted"
 				_sound("back")
+
+
+## A click chooses a replay, and one on the chosen one shows it. So the mouse can go down to the labels without choosing
+## every other one on the way.
+func _click_tape(i: int) -> void:
+	if i == _row.get("replays", 0):
+		act(KEYS, "ok")
+		return
+	_row.replays = i
+	_doomed = ""
+	_tape_note = ""
+	_sound("move")
 
 
 ## Straight from the results. Online the others wait for our answer there, so that has to wait for the list.
@@ -900,6 +1036,12 @@ func _draw_code(middle: Vector2, letters: Array, at: int) -> void:
 	for i in Code.LENGTH:
 		var box := Rect2(left + i * (wide + gap), middle.y - tall * 0.5, wide, tall)
 		Style.bar(self, box, Color(0.24, 0.24, 0.36, 0.98) if i == at else Color(0.10, 0.11, 0.19, 0.92), 6.0)
+		if screen == "lobby":
+			pointer.spot(box, _copy.bind(main.online.code))
+		elif at >= 0:
+			pointer.spot(box, func():
+				_entry.at = i
+				_sound("move"))
 		if i == at:
 			Style.frame(self, box, Style.GOLD.lerp(Color.WHITE, 0.3 + 0.3 * sin(_age * 7.0)), 3.0, 6.0)
 		if i < letters.size() and letters[i] != "":
@@ -1111,10 +1253,7 @@ func _act_in_select(who: int, what: String) -> void:
 	match what:
 		"left", "right":
 			if not p.ready:
-				_wore[side][p.id] = p.color
-				p.id = roster[posmod(roster.find(p.id) + (1 if what == "right" else -1), roster.size())]
-				p.color = _wore[side].get(p.id, 0)
-				_sound("move")
+				_take_fighter(side, roster[posmod(roster.find(p.id) + (1 if what == "right" else -1), roster.size())])
 		"color", "color_back":
 			if not p.ready:
 				p.color = Colors.next(p.id, worn()[side], 1 if what == "color" else -1, _taken(side))
@@ -1171,6 +1310,55 @@ func _act_in_select(who: int, what: String) -> void:
 				go_to("rules")
 	if picking_for == "online" and screen == "select":
 		main.online.tell_pick()
+
+
+func _take_fighter(side: int, id: String) -> void:
+	var p: Dictionary = picks[side]
+	_wore[side][p.id] = p.color
+	p.id = id
+	p.color = _wore[side].get(id, 0)
+	_sound("move")
+
+
+## The mouse is on one of the faces: he is shown, for whoever chooses right now.
+func _look_at_fighter(id: String) -> void:
+	var side := _side_of(mouse_source())
+	if side >= 0 and not picks[side].ready and picks[side].id != id:
+		_take_fighter(side, id)
+		if picking_for == "online":
+			main.online.tell_pick()
+
+
+## A click on a face picks him. If everybody has one already, the last one takes this one instead.
+func _click_fighter(id: String) -> void:
+	var who := mouse_source()
+	if _side_of(who) < 0 and not _touched:
+		picks[0].source = who
+	_touched = true
+	var side := _side_of(who)
+	if side < 0:
+		return
+	picks[side].ready = false
+	if picks[side].id != id:
+		_take_fighter(side, id)
+	act(who, "ok")
+
+
+## A click on a panel opens that choice again.
+func _click_side(i: int) -> void:
+	if picks[i].ready and (i == main.online.me if picking_for == "online" else picks[i].source in [CPU, mouse_source()]):
+		picks[i].ready = false
+		_sound("back")
+		if picking_for == "online":
+			main.online.tell_pick()
+
+
+func _click_color(i: int, n: int) -> void:
+	if i == _side_of(mouse_source()) and not picks[i].ready and not n in _taken(i):
+		picks[i].color = n
+		_sound("move")
+		if picking_for == "online":
+			main.online.tell_pick()
 
 
 ## The colours everyone is shown in, and will wear.
@@ -1239,6 +1427,10 @@ func _step_back(_who: int, side: int) -> void:
 		_touched = false
 		if _is_alone():
 			open("solo")
+		elif picking_for == "training":
+			_from.training = "title"
+			_from_training = true
+			open("training")
 		else:
 			main.to_title()
 
@@ -1306,6 +1498,16 @@ func _act_in_stage(_who: int, what: String) -> void:
 			_back()
 
 
+## A click on a card chooses it, and one on the chosen card begins.
+func _click_stage(i: int) -> void:
+	if i == _stage_at:
+		act(KEYS, "ok")
+		return
+	_stage_at = i
+	_look_at_stage()
+	_sound("move")
+
+
 func _begin() -> void:
 	close()
 	if picking_for == "training":
@@ -1370,6 +1572,7 @@ func _draw_stage() -> void:
 		if on:
 			draw_rect(r.grow(3.0), Style.GOLD.lerp(Color.WHITE, 0.25 + 0.25 * sin(_age * 6.0)), false, 3.0)
 		Style.write(self, Vector2(middle.x, size.y - 51.0), info.name.to_upper(), 17, Style.GOLD if on else Style.DIM, 0.5, 5)
+		pointer.spot(r.grow_individual(4.0, 4.0, 4.0, 28.0), _click_stage.bind(i))
 	_foot("{turn}  Choose     {ok}  %s     {back}  Back" % ("Start" if picking_for == "training" else "Fight"))
 
 
@@ -1450,6 +1653,25 @@ func _act_in_bind(_who: int, what: String) -> void:
 			_back()
 
 
+func _click_page(n: int) -> void:
+	_bind.merge({"set": Controls.SETS[n], "row": 0, "slot": 0, "note": ""}, true)
+	_sound("move")
+
+
+func _look_at_bind(row: int, slot: int) -> void:
+	if _bind.row != row or slot >= 0 and _bind.slot != slot:
+		_bind.row = row
+		_bind.slot = maxi(slot, 0)
+		_bind.note = ""
+		_sound("move")
+
+
+func _click_bind(row: int, slot: int) -> void:
+	_bind.row = row
+	_bind.slot = slot
+	act(KEYS, "ok")
+
+
 ## In the middle of a sentence.
 func _spoken(action: String) -> String:
 	return BIND_NAMES[action].get_slice(",", 0)
@@ -1513,6 +1735,9 @@ func _draw_bind() -> void:
 	var lit := Color(0.07, 0.06, 0.10)
 	Style.write(self, Vector2(70, 74), "CHANGE CONTROLS", 46, Style.GOLD, 0.0, 8)
 	Help._draw_tabs(self, BIND_TABS.values(), Controls.SETS.find(set_), 96.0, _bind.row == 0)
+	var tabs := Help.tabs(BIND_TABS.values(), 96.0)
+	for n in tabs.size():
+		pointer.spot(tabs[n], _click_page.bind(n))
 	var actions := _bind_actions()
 	var step := minf(40.0, (size.y - 144.0 - 96.0) / (actions.size() + 2))
 	var letters := int(step * 0.52)
@@ -1522,6 +1747,7 @@ func _draw_bind() -> void:
 		var y := 144.0 + i * step
 		var r := Rect2(70.0 + (12.0 if on else 0.0), y, wide, step - 5.0)
 		var base := y + (step - 5.0) * 0.5 + letters * 0.36
+		pointer.spot(r, _click_bind.bind(i + 1, 0), _look_at_bind.bind(i + 1, -1))
 		if i >= actions.size():
 			Style.bar(self, r, Color(Style.GOLD, 0.95) if on else Color(0.10, 0.11, 0.19, 0.55))
 			Style.write(self, Vector2(r.position.x + 26, base), "BACK TO THE USUAL CONTROLS" if i == actions.size() else "DONE", letters + 1, lit if on else Color.WHITE)
@@ -1534,6 +1760,7 @@ func _draw_bind() -> void:
 			var here: bool = on and slot == _bind.slot
 			var asking: bool = here and _bind.listen > 0.0
 			Style.bar(self, cell, Color(Style.HOT, 0.55 + 0.35 * sin(_age * 9.0)) if asking else Color(0.03, 0.04, 0.08, 0.80), 6.0)
+			pointer.spot(cell, _click_bind.bind(i + 1, slot), _look_at_bind.bind(i + 1, slot))
 			if here:
 				Style.frame(self, cell, Style.GOLD, 2.5, 6.0)
 			if not asking:
@@ -1595,18 +1822,37 @@ func _read_result() -> Dictionary:
 
 # --- Drawing ---
 
+## Is the fight behind the menu out of focus?
+func is_blurred() -> bool:
+	return _behind != null and _behind.visible
+
+
 func _draw() -> void:
+	pointer.begin()
+	_draw_screen()
+	pointer.draw()
+
+
+func _draw_screen() -> void:
+	if screen in QUIET and not _behind.visible:
+		_shade(0.40)
 	match screen:
+		"opening":
+			title_screen.draw_opening()
 		"title":
-			_draw_title()
+			title_screen.draw()
+		"training":
+			title_screen.draw_list("TRAINING")
+			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
 		"pause":
 			_shade(0.62)
 			_draw_list("THE MATCH GOES ON" if main.online.is_on() else "PAUSED", Vector2(size.x * 0.5 - 210, 190), 420.0)
 			_foot("{choose}  Choose     {ok}  Pick     {back}  Back to the game")
 		"online":
-			_shade(0.80)
-			_draw_list("ONLINE", Vector2(size.x * 0.5 - 330, 230), 660.0)
-			_draw_note(Vector2(size.x * 0.5, 160))
+			title_screen.draw_list("ONLINE")
+			var lines := _in_lines(main.online.note, 19, 500.0)
+			for n in lines.size():
+				Style.write(self, Vector2(title_screen.LEFT + 4, 588.0 + n * 25.0), lines[n], 19, Style.GOOD if main.online.note_is_good else Style.HOT.lightened(0.25), 0.0, 5, Style.plain())
 			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
 		"lobby":
 			_shade(0.86)
@@ -1615,8 +1861,7 @@ func _draw() -> void:
 			_shade(0.86)
 			_draw_entry()
 		"lessons":
-			_shade(0.80)
-			_draw_list("LESSONS", Vector2(size.x * 0.5 - 330, 112), 660.0)
+			title_screen.draw_list("LESSONS", 45.0)
 			_foot("{choose}  Choose     {turn}  Change the fighter     {ok}  Start     {back}  Back" if _row.get(screen, 0) == 0 else "{choose}  Choose     {ok}  Start     {back}  Back")
 		"learned":
 			_shade(0.55)
@@ -1639,6 +1884,11 @@ func _draw() -> void:
 			_foot("{choose}  Choose     {turn}  Change     {back}  Back")
 		"controls":
 			_shade(0.88)
+			var pages := Help.tabs(Help.PAGES.map(func(p): return p.name), 110.0)
+			for n in pages.size():
+				pointer.spot(pages[n], func():
+					main.help.page = n
+					_sound("move"))
 			_foot("{turn}  Page     {ok}  Change the controls     {back}  Back")
 		"bind":
 			_shade(0.88)
@@ -1650,8 +1900,7 @@ func _draw() -> void:
 		"results":
 			_draw_results()
 		"solo":
-			_shade(0.80)
-			_draw_list("SOLO", Vector2(size.x * 0.5 - 330, 230), 660.0)
+			title_screen.draw_list("SOLO")
 			_foot("{choose}  Choose     {ok}  Pick     {back}  Back")
 		"run", "scene", "tally", "finale", "scores":
 			run_screens.draw(screen, _screen_age)
@@ -1676,25 +1925,14 @@ func _shade_left() -> void:
 		PackedColorArray([Color(0.03, 0.03, 0.08, 0.96), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.0), Color(0.03, 0.03, 0.08, 0.96)]))
 
 
-func _draw_title() -> void:
-	_shade_left()
-	Style.write(self, Vector2(64, 118), "ANTHRO", 84, Color.WHITE, 0.0, 10)
-	Style.write(self, Vector2(64, 200), "BRAWL", 84, Style.GOLD, 0.0, 10)
-	# To play online, both need the same one.
-	Style.write(self, Vector2(size.x - 24, 32), "Version " + main.online.game_version(), 14, Style.DIM, 1.0, 4, Style.plain())
-	_draw_rows(Vector2(64, 224), 400.0, 45.0, 25)
-	var all := rows()
-	_foot("")
-	main.prompts.write(self, Vector2(64, size.y - 13), all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", ""), 15, Style.DIM)
-	main.prompts.write(self, Vector2(size.x - 40, size.y - 13), "{choose}  Choose     {ok}  Pick", 15, Style.DIM, 1.0)
-
-
 func _draw_list(title: String, at: Vector2, wide: float) -> void:
 	Style.write(self, at + Vector2(0, -22), title, 52, Style.GOLD, 0.0, 8)
 	var all := rows()
-	_draw_rows(at, wide, 47.0, 23)
+	# A long one moves together, so that its last row and the line below it stay clear of the foot.
+	var step := minf(47.0, (size.y - 82.0 - at.y) / all.size())
+	_draw_rows(at, wide, step, 23)
 	var hint: String = all[clampi(_row.get(screen, 0), 0, all.size() - 1)].get("hint", "")
-	main.prompts.write(self, at + Vector2(6, all.size() * 47.0 + 26), hint, 16, Style.DIM, 0.0, main.prompts.some_controller() if "{=" in hint else main.prompts.source())
+	main.prompts.write(self, at + Vector2(6, all.size() * step + 24), hint, 16, Style.DIM, 0.0, main.prompts.some_controller() if "{=" in hint else main.prompts.source())
 
 
 func _draw_rows(at: Vector2, wide: float, step: float, letters: int) -> void:
@@ -1705,16 +1943,31 @@ func _draw_rows(at: Vector2, wide: float, step: float, letters: int) -> void:
 		var out := minf(_screen_age * 7.0 - i * 0.35, 1.0)
 		if out <= 0.0:
 			continue
-		var r := Rect2(at + Vector2((1.0 - out) * -60.0 + (12.0 if on else 0.0), i * step), Vector2(wide, step - 8.0))
-		Style.bar(self, r, Color(Style.GOLD, 0.95 * out) if on else Color(0.10, 0.11, 0.19, 0.82 * out))
-		var ink := Color(0.07, 0.06, 0.10, out) if on else Color(1, 1, 1, out)
+		# The chosen one steps forward and is a little larger.
+		var goal := 1.0 if on else 0.0
+		var g: float = move_toward(lerpf(_swell.get(i, goal), goal, 1.0 - exp(-18.0 * _delta)), goal, _delta)
+		_swell[i] = g
+		var r := Rect2(at + Vector2((1.0 - out) * -60.0 + 12.0 * g, i * step), Vector2(wide, step - 8.0)).grow_individual(0.0, 3.0 * g, 6.0 * g, 3.0 * g)
+		if g > 0.05:
+			Style.bar(self, Rect2(r.position + Vector2(4, 5), r.size), Color(0, 0, 0, 0.40 * g * out))
+		Style.bar(self, r, Color(Color(0.10, 0.11, 0.19).lerp(Style.GOLD, g), lerpf(0.82, 0.96, g) * out))
+		if on and _age - _pressed_at < 0.16:
+			# Like somebody who is hit.
+			Style.bar(self, r.grow(2.0), Color(1, 1, 1, 1.0 - (_age - _pressed_at) / 0.16))
+		note_row(i, r)
+		var ink := Color(Color.WHITE.lerp(Color(0.07, 0.06, 0.10), g), out)
 		var base := r.position.y + r.size.y * 0.5 + letters * 0.36
-		Style.write(self, Vector2(r.position.x + 26, base), all[i].text, letters, ink)
+		Style.write(self, Vector2(r.position.x + 26, base), all[i].text, letters + int(g > 0.5) * 2, ink)
 		if all[i].has("value"):
 			var value: String = all[i].value
 			if on:
 				value = "<  %s  >" % value
 			Style.write(self, Vector2(r.end.x - 14, base), value, letters, ink, 1.0)
+			if all[i].has("turn"):
+				# Left of its middle goes down, right of it up.
+				var half := Style.width(value, letters) * 0.5 + 10.0
+				pointer.spot(Rect2(r.end.x - 14.0 - half * 2.0, r.position.y, half + 10.0, r.size.y), _click_row.bind(i, "left"), _stand_at.bind(i))
+				pointer.spot(Rect2(r.end.x - 4.0 - half, r.position.y, half + 10.0, r.size.y), _click_row.bind(i, "right"), _stand_at.bind(i))
 		if all[i].get("done", false):
 			_draw_tick(Vector2(r.end.x - 30, r.get_center().y), r.size.y * 0.30, Color(ink if on else Style.GOOD, out))
 
@@ -1737,10 +1990,16 @@ func _draw_replays() -> void:
 	_tapes_from = clampi(_tapes_from, maxi(at - TAPES_SHOWN + 1, 0), at)
 	_tapes_from = mini(_tapes_from, maxi(_tapes.size() - TAPES_SHOWN, 0))
 	for i in mini(TAPES_SHOWN, _tapes.size()):
-		_draw_tape(Rect2(middle - 546 + (12.0 if _tapes_from + i == at else 0.0), 104.0 + i * TAPE_HIGH, 1080, TAPE_HIGH - 7.0), _tapes[_tapes_from + i], _tapes_from + i == at)
+		var r := Rect2(middle - 546 + (12.0 if _tapes_from + i == at else 0.0), 104.0 + i * TAPE_HIGH, 1080, TAPE_HIGH - 7.0)
+		_draw_tape(r, _tapes[_tapes_from + i], _tapes_from + i == at)
+		pointer.spot(r, _click_tape.bind(_tapes_from + i))
 	if _tapes.size() > TAPES_SHOWN:
 		var track := Rect2(middle + 574, 104, 6, TAPES_SHOWN * TAPE_HIGH - 7.0)
 		draw_rect(track, Color(0.10, 0.11, 0.19, 0.9))
+		pointer.spot(track.grow(9.0), func():
+			_row.replays = clampi(int((pointer.at.y - track.position.y) / track.size.y * _tapes.size()), 0, _tapes.size() - 1)
+			_doomed = ""
+			_sound("move"))
 		draw_rect(Rect2(track.position.x, track.position.y + track.size.y * _tapes_from / _tapes.size(), 6, track.size.y * TAPES_SHOWN / _tapes.size()), Style.GOLD)
 	var chosen: Dictionary = _tapes[at]
 	var line := "%d of %d" % [at + 1, _tapes.size()]
@@ -1823,6 +2082,7 @@ func _draw_select() -> void:
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
 		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO GO" if course else "READY FOR THE RUN" if alone else "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
+		pointer.spot(Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), func(): act(mouse_source(), "ok"))
 	elif _all_ready():
 		# All of them on one side.
 		var box := Rect2(size.x * 0.5 - 300, size.y * 0.5 - 70, 600, 100)
@@ -1919,6 +2179,7 @@ func _draw_side(i: int, turn: bool) -> void:
 	var across := minf(430.0, step - 40.0)
 	var panel := Rect2(middle - across * 0.5, top, across, high)
 	Style.bar(self, panel, Color(col.darkened(0.72), 0.75), 26.0)
+	pointer.spot(panel, _click_side.bind(i))
 	var waiting := _is_waiting(i)
 	var color: int = worn()[i]
 	var picture: Texture2D = main.portraits.live(i, p.id, color)
@@ -1932,7 +2193,7 @@ func _draw_side(i: int, turn: bool) -> void:
 	if teams:
 		Style.write(self, Vector2(panel.position.x + 33, top + 60), Style.TEAM_NAMES[p.team].to_upper(), 18, Color.WHITE, 0.0, 5)
 	Style.write(self, Vector2(middle, top + high - 40), main.fighter_name(p.id).to_upper(), 36, Color.WHITE, 0.5, 8)
-	_draw_colors(Vector2(middle, top + high - 18), p.id, color, 0.45 if waiting else 1.0)
+	_draw_colors(Vector2(middle, top + high - 18), p.id, color, 0.45 if waiting else 1.0, i)
 	if p.ready:
 		Style.write(self, Vector2(panel.end.x - 4, top + 38), "READY", 26, Style.GOOD, 1.0, 6)
 	elif p.source == CPU and picking_for == "versus" and turn:
@@ -1940,7 +2201,7 @@ func _draw_side(i: int, turn: bool) -> void:
 
 
 ## All sets of a fighter as small discs, with the name of the one he has on.
-func _draw_colors(at: Vector2, id: String, on: int, alpha: float) -> void:
+func _draw_colors(at: Vector2, id: String, on: int, alpha: float, side: int) -> void:
 	var sets: Array = Colors.of(id)
 	var title: String = sets[on].name
 	var step := 27.0
@@ -1949,6 +2210,7 @@ func _draw_colors(at: Vector2, id: String, on: int, alpha: float) -> void:
 	for n in sets.size():
 		var middle := Vector2(x + n * step, at.y)
 		var r := 11.0 if n == on else 8.0
+		pointer.spot(Rect2(middle - Vector2(13, 13), Vector2(26, 26)), _click_color.bind(side, n))
 		draw_circle(middle, r + (3.0 if n == on else 1.5), Color(Color.WHITE if n == on else Style.DARK, alpha), true, -1.0, true)
 		for k in 3:
 			var piece := PackedVector2Array([middle])
@@ -1966,6 +2228,7 @@ func _draw_roster() -> void:
 		var id: String = roster[n]
 		var middle := Vector2(left + n * step, size.y - 104.0)
 		var card := Rect2(middle - Vector2(58, 52), Vector2(112, 104))
+		pointer.spot(card, _click_fighter.bind(id), _look_at_fighter.bind(id))
 		var on := range(picks.size()).filter(func(i): return picks[i].id == id and not _is_waiting(i))
 		Style.bar(self, card, Color(0.13, 0.14, 0.23, 0.95) if on.is_empty() else Color(0.24, 0.24, 0.36, 0.98), 10.0)
 		draw_texture_rect(main.portraits.heads[id], Rect2(middle - Vector2(47, 51), Vector2(100, 100)), false)

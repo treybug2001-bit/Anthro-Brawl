@@ -9,17 +9,19 @@ const Face := preload("res://view/face.gd")
 ## Each fighter: clip, frame, where he stands, how far he turns away from facing right, his mood, and a bend in his tail.
 const HERO := {
 	"stage": "rooftop", "from": Vector3(0.4, 0.62, 7.6), "to": Vector3(0.1, 1.62, 0.0), "fov": 34.0,
+	"logo": Rect2(0.372, 0.005, 0.29, 0.29),
 	"cast": {
 		"flak": ["fsmash", 16, Vector3(0.25, 0.0, 3.0), -62.0, "roar"],
 		"halvard": ["dash_attack", 14, Vector3(2.45, 0.0, 1.9), 196.0, "strike", Vector3(0, 0, 1)],
 		"talon": ["nspecial", 62, Vector3(-1.15, 0.0, 0.8), -52.0, "roar"],
-		"yuzu": ["fair", 8, Vector3(1.95, 1.62, 0.6), 208.0, "strike"],
+		"yuzu": ["fair", 8, Vector3(2.12, 1.62, 0.6), 208.0, "strike"],
 		"bruno": ["antic", 50, Vector3(-2.62, 0.0, 1.2), -55.0, "roar"],
-		"trotter": ["fsmash", 16, Vector3(-1.35, 1.80, 2.1), -36.0, "roar"],
+		"trotter": ["fsmash", 16, Vector3(-1.52, 1.80, 2.1), -36.0, "roar"],
 	},
 }
 const ICON := {
 	"stage": "rooftop", "from": Vector3(0.75, 0.75, 6.2), "to": Vector3(0.75, 1.12, 0.0), "fov": 24.0,
+	"logo": Rect2(0.0, 0.535, 0.47, 0.47),
 	"cast": {
 		"flak": ["fsmash", 16, Vector3(0.15, 0.0, 2.6), -58.0, "roar"],
 		"halvard": ["dash_attack", 14, Vector3(1.6, 0.0, 2.0), 200.0, "strike", Vector3(0, 0, 1)],
@@ -82,6 +84,15 @@ func _shoot(what: Dictionary, size: Vector2i, path: String) -> void:
 		picture = picture.get_region(Rect2i((picture.get_width() - tall) / 2, 0, tall, tall))
 	if picture.get_size() != size:
 		picture.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	if what.has("logo"):
+		# Its place as a part of the picture. It has the same shape, 16 to 9.
+		var logo: Image = load("res://view/logo/logo.png").get_image()
+		logo.clear_mipmaps()
+		logo.convert(Image.FORMAT_RGBA8)
+		logo.resize(roundi(what.logo.size.x * size.x), roundi(what.logo.size.y * size.y), Image.INTERPOLATE_LANCZOS)
+		picture.convert(Image.FORMAT_RGBA8)
+		picture.blend_rect(logo, Rect2i(Vector2i.ZERO, logo.get_size()), Vector2i(what.logo.position * Vector2(size)))
+		picture.convert(Image.FORMAT_RGB8)
 	picture.save_png(path)
 	print(path, " ", size)
 

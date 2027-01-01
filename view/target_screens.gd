@@ -117,6 +117,16 @@ func act(what: String) -> bool:
 	return true
 
 
+## A click on a card chooses it, and one on the chosen card begins.
+func _click(course: String) -> void:
+	if course == _solo().course:
+		act("ok")
+		return
+	_solo().course = course
+	menus.main.show_stage(course)
+	menus._sound("move")
+
+
 func age(seconds: float) -> void:
 	if menus.screen == "cleared" and not _rung and seconds >= MEDAL_AT:
 		_rung = true
@@ -221,6 +231,7 @@ func _draw_courses() -> void:
 			medal(menus, r.end - Vector2(28, 26), 14.0, Course.medal_of(solo.targets, all[i], fighter, best))
 			Style.write(menus, Vector2(r.position.x + 10, r.end.y - 11), Course.time_text(best), 22, Color.WHITE, 0.0, 7)
 		Style.write(menus, Vector2(middle.x, size.y - 51.0), info.name.to_upper(), 17, Style.GOLD if on else Style.DIM, 0.5, 5)
+		menus.pointer.spot(r.grow_individual(4.0, 4.0, 4.0, 28.0), _click.bind(all[i]))
 
 	# What there is to win here, on the right, and on the left what there is already.
 	var box := Rect2(size.x - 232, size.y - 232, 206, 168)

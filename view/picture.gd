@@ -146,7 +146,9 @@ func watch(delta: float, busy_ms: float) -> void:
 	if _time < a.look_seconds:
 		return
 	_work.sort()
-	var is_slow: bool = _frames / _time < a.slow_below_fps and _work[_work.size() / 2] > a.busy_above_ms
+	# The blur behind the menus is work that no match has to do.
+	var most: float = a.busy_above_ms * (a.blurred_times if main.menus.is_blurred() else 1.0)
+	var is_slow: bool = _frames / _time < a.slow_below_fps and _work[_work.size() / 2] > most
 	_frames = 0
 	_time = 0.0
 	_work.clear()

@@ -136,13 +136,22 @@ func _draw() -> void:
 
 ## Names in a line, with the open one lit. Shared with the menu that changes the controls.
 static func _draw_tabs(on: Control, names: Array, open: int, y: float, chosen: bool) -> void:
-	var x := 70.0
+	var places := tabs(names, y)
 	for i in names.size():
-		var wide := Style.width(names[i], 19) + 30.0
-		var r := Rect2(x, y, wide, 32.0)
+		var r: Rect2 = places[i]
 		Style.bar(on, r, Color(Style.GOLD, 0.95 if chosen else 0.55) if i == open else Color(0.10, 0.11, 0.19, 0.85), 9.0)
-		Style.write(on, Vector2(x + wide * 0.5 + 4, y + 23), names[i], 19, Color(0.07, 0.06, 0.10) if i == open else Style.DIM, 0.5)
+		Style.write(on, Vector2(r.get_center().x + 4, y + 23), names[i], 19, Color(0.07, 0.06, 0.10) if i == open else Style.DIM, 0.5)
+
+
+## Where these names stand in their line, also for whoever wants to click on one.
+static func tabs(names: Array, y: float) -> Array:
+	var out := []
+	var x := 70.0
+	for name in names:
+		var wide := Style.width(name, 19) + 30.0
+		out.append(Rect2(x, y, wide, 32.0))
 		x += wide + 10.0
+	return out
 
 
 func _draw_basics() -> void:

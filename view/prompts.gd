@@ -126,12 +126,21 @@ func write(on: CanvasItem, at: Vector2, text: String, size: int, col := Color.WH
 func _go(on: CanvasItem, at: Vector2, text: String, size: int, col: Color, from: int, font: Font) -> float:
 	var x := 0.0
 	var high := size * SIZE
+	# In a menu an icon and the words behind it can be clicked.
+	var pointer = main.menus.pointer if on == main.menus else null
+	var began := 0.0
+	var word := ""
 	for part in _cut(text):
 		if not part[0]:
+			if pointer and word != "":
+				pointer.label(Rect2(at + Vector2(began, -high * 0.72), Vector2(x - began + Style.width(part[1].strip_edges(false), size, font), high)), word)
+				word = ""
 			if on:
 				Style.write(on, at + Vector2(x, 0), part[1], size, col, 0.0, 0, font)
 			x += Style.width(part[1], size, font)
 			continue
+		began = x
+		word = part[1]
 		var look := _style_of(part[1], from)
 		var names := icons_for(part[1], from)
 		for i in names.size():

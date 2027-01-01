@@ -199,6 +199,11 @@ func age(delta: float) -> void:
 	_idle += delta
 
 
+## The mouse has moved: somebody wants to see the line.
+func stir() -> void:
+	_idle = 0.0
+
+
 ## The line steps aside while somebody just watches.
 func _strength() -> float:
 	return 1.0 if is_over else clampf((how.hide_after_seconds - _idle) * 3.0 + 1.0, 0.0, 1.0)
@@ -225,6 +230,10 @@ func draw(on: Control) -> void:
 	Style.write(on, Vector2(box.end.x - 38, y + 6), Replays.length_text(tape.frames), 18, Color(Style.DIM, a), 0.5)
 	var line := Rect2(box.position.x + 140, y - 3, box.size.x - 218, 6)
 	on.draw_rect(line, Color(0.32, 0.34, 0.44, a))
+	main.menus.pointer.spot(line.grow_individual(6.0, 14.0, 6.0, 12.0), func():
+		_idle = 0.0
+		main.paused = false
+		go_to(int((main.menus.pointer.at.x - line.position.x) / line.size.x * tape.frames)))
 	on.draw_rect(Rect2(line.position, Vector2(line.size.x * now / tape.frames, line.size.y)), Color(Style.GOLD, a))
 	for k in tape.head.kos:
 		# Who lost a stock here.

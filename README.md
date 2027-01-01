@@ -13,7 +13,7 @@ Survival and Break the Targets for whoever plays alone, nine short lessons for b
 | Bruno | Heavy grappler, a mix of Bowser and Donkey Kong | Bull, masked champion of the ring |
 | Dr. Trotter | Slow, hard-hitting punisher, after Dr. Mario | Pig, family doctor |
 
-All six have full movesets and their four special moves. The controls are in the game, on the title and in the pause menu, and can be changed.
+All six have full movesets and their four special moves. The controls are in the game, in the options and in the pause menu, and can be changed.
 
 ## Play
 
@@ -24,10 +24,24 @@ a graphics card with Vulkan. The game is not signed, so Windows may warn before 
 
 It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Launcher), which installs it and keeps it up to date.
 
+## Menus
+
+- The game opens with its logo. Any key, button or click leads on, also before it is done, and decides whether you see keys or the buttons of your controller.
+- The main menu: **Versus**, **Solo**, **Online** and **Training**, with Replays, Options and Quit in a small line below. Left and right move along that line.
+- Beside them stands whoever you picked last, in his colors. Solo shows the boss, Online shows two fighters face to face, and in Training Halvard hits Flak,
+  with the real damage and launch of that blow.
+- **Go on** is at the top as long as a run of the Arcade or of Survival waits for you, and leads straight back into it.
+- Lessons and the free training are both under Training, the controls are the first row of the options, and the rules open from the fighter select.
+- **The mouse** works in every menu: point at a row to choose it, click to pick it, and click the left or right end of a value to change it. The right button goes
+  back. The wheel goes through a list, and through stages, pages and the level of the computer. Fighters, colors, stages, replays and the labels at the bottom
+  can be clicked too. The arrow goes away as soon as you press a key or a button. Matches are not played with the mouse.
+- `view/title_screen.gd` is the main menu and the opening, with its colors and times at the top. `view/title_scene.gd` says who stands where beside it,
+  `view/wipe.gd` is the line that sweeps from one menu to the next, `view/behind.gdshader` the blur, and `view/pointer.gd` the mouse.
+
 ## Lessons
 
-- Lessons on the title teach the game step by step: moving, attacks, knockouts, short hops, getting back, shield and grab, staying alive,
-  a first combo, and a first fight against an easy computer player. The very first time you start the game, they are already chosen.
+- Lessons, under Training, teach the game step by step: moving, attacks, knockouts, short hops, getting back, shield and grab, staying alive,
+  a first combo, and a first fight against an easy computer player. The very first time you start the game, Training is already chosen.
 - Pick who to learn with at the top of the list. The combo is a different one for each fighter, and is ticked off for each one.
 - H, or up on the D-pad, shows a step at half speed with the buttons in the picture. Any button hands it back to you.
 - When something goes wrong, the lesson says what: jumped too high, grabbed too early, held it too soon.
@@ -87,7 +101,7 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 ## Matches
 
-- The usual rules are 3 stocks and 8 minutes. Rules on the title, or Tab or Y on the fighter select, changes them:
+- The usual rules are 3 stocks and 8 minutes. Tab or Y on the fighter select changes them:
   stocks 1 to 10 or endless, timer 1 to 20 minutes or off, what happens when time runs out, single match, best of 3 or best of 5,
   starting damage, and launch power. Your choice is remembered. `data/rules.json` holds the usual ones.
 - When time runs out, more stocks win, then less damage. Dead level means sudden death: one stock each at 300%, for those who are level at the top.
@@ -123,7 +137,7 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
   directly, and the match itself never goes over a server. If that service is down, only lobbies in the same house can be found. Another
   one can be set under `"meeting_places"` in `data/net.json`, also a server of your own (ntfy is open source). Everybody needs the same one.
 - The first time, Windows asks if the game may use the network. Allow it, or nobody gets in.
-- Everybody needs exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, top right.
+- Everybody needs exactly the same version of the game, with the same numbers in `data/`. If not, it says so. The version is on the title, bottom right.
 - **If the lobby is found but the games do not connect,** the routers are in the way. Usual ones let both in by themselves. A strict one, as on some
   mobile networks, may not. Let somebody else make the lobby, or use another connection.
 - **With three or four, the one with the best connection should be the host.** Everything goes through his game, so what one friend does
@@ -289,6 +303,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
+| `view/logo/`, `art/logo/` | The logo, whole and in the parts that land one after the other, and the script that draws them |
 | `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py`, `make_beast.py` and `make_targets.py` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, matches between computers to judge the balance, and shortcuts to any fight of the Arcade and any round of Survival, and a search for the fastest way through a course |
@@ -332,6 +347,8 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_spark_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_sound_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_title_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_mouse_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_arcade_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_boss_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_scene_tests.gd
@@ -390,6 +407,10 @@ Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep 
 `.launcher/` is read from the `main` branch, so its pictures and text change without a release. New pictures:
 
     Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
+
+The logo is drawn by a Python script (it needs Pillow, NumPy and SciPy, and the font Impact). After it, the same import as for the stages below:
+
+    python art/logo/make_logo.py
 
 Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), a stage (`airstrip`, `springs`, `rooftop`, `hospital`
 or `arena`), or a course for Break the Targets (`camp`, `circus` or `clock`):
@@ -1234,8 +1255,19 @@ Your table gives six values for each of the first three characters. Everything e
 **Picture** (`data/picture.json`)
 - Automatic goes down a level when, for 1.2 seconds, there are fewer than 55 pictures a second and the graphics card needs more than 10 ms for each.
   It never goes up during play. The next start tries one level better, in case something else kept the computer busy.
+  Behind the blurred menus it allows 15 ms, since the blur is work that no match has to do.
 - I could only measure on one fast graphics card. How well Low runs on a weak laptop is not tested.
 - The light from the sky is now worked out bit by bit. Standing still, the picture is the same as before.
+
+**The main menu** (`view/title_screen.gd`, `view/title_scene.gd`)
+- You chose Training's picture: always Halvard and Flak. Mine: Versus red with your last fighter, Online blue with him against the last opponent, Solo purple with
+  the boss, and gold for a run that waits. Two who would look the same get different colors.
+- A run that waits is one step up from the first row. The menu never begins on it, so nobody gets into it by accident.
+- Rules left the title, since they belong to matches. They are one press away on the fighter select, here and as the host online.
+- The opening takes 2.4 seconds, plays at every start of the game and can be cut short at any time.
+- A click on a row picks it at once. Stages, courses and replays take two clicks, the first to look and the second to start, because both take you somewhere else.
+- With a controller in your hand the mouse still works in the menus, and is the same player, not a second one.
+- At the lowest quality the fight behind the menus is dark but not blurred.
 
 **Lessons** (`data/lessons.json`)
 - My choices: which nine things, their order and words, how often each has to be done (one to three times), and that nothing is locked. You can
@@ -1401,6 +1433,16 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**The main menu**
+- [ ] Start the game: does the logo land hard enough, in looks and in sound? Too long the tenth time?
+- [ ] Go up and down the rows. Do the fighters come in quickly enough, and is each one the right size?
+- [ ] Training: does the blow look real, and is it clear what the numbers mean?
+- [ ] Leave an Arcade run on the map between two fights and go to the title. Do you see Go on, and is it clear what it does?
+- [ ] Are the flash and the sweep when you pick something good, or too much after ten minutes?
+- [ ] Do you find the lessons, the controls and the rules in their new places?
+- [ ] Use only the mouse from the title into a match. Does anything not react, or react when it should not?
+- [ ] The logo: is it still easy to read when it is small?
 
 **Break the Targets**
 - [ ] Play all three courses with your favorite fighter. Are they easy, medium and hard, in this order?

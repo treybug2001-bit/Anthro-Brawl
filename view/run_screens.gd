@@ -50,13 +50,9 @@ func rows(screen: String) -> Array:
 		"solo":
 			var out := []
 			if solo.has_kept():
-				out.append({"text": "GO ON WITH THE ARCADE", "go": func():
-					solo.go_on()
-					to_map(), "hint": _kept_text()})
+				out.append({"text": "GO ON WITH THE ARCADE", "go": go_on, "hint": kept_text()})
 			if solo.survival_kept:
-				out.append({"text": "GO ON WITH SURVIVAL", "go": func():
-					solo.go_on_surviving()
-					menus.survival_screens.to_round(), "hint": menus.survival_screens.kept_text()})
+				out.append({"text": "GO ON WITH SURVIVAL", "go": menus.survival_screens.go_on, "hint": menus.survival_screens.kept_text()})
 			out.append({"text": "ARCADE", "go": menus.pick_fighters.bind("solo"), "hint": "%d fights in a row, each a little harder" % solo.how.fights.size() + (". The run you have left ends with it" if solo.has_kept() else "")})
 			out.append({"text": "SURVIVAL", "go": menus.pick_fighters.bind("survival"), "hint": "One stock, and one opponent after the other. How many can you beat?" + (" The run you have left ends with it" if solo.survival_kept else "")})
 			out.append({"text": "BREAK THE TARGETS", "go": menus.pick_fighters.bind("targets"), "hint": "Ten targets on an obstacle course, against the clock"})
@@ -91,7 +87,13 @@ func rows(screen: String) -> Array:
 	return []
 
 
-func _kept_text() -> String:
+## Straight back into the run that waits.
+func go_on() -> void:
+	_solo().go_on()
+	to_map()
+
+
+func kept_text() -> String:
 	var s: Dictionary = _solo().kept
 	return "%s on %s, fight %d of %d, %s points" % [menus.main.fighter_name(s.fighter), _solo().difficulty_of(s.difficulty).name, s.fight + 1, _solo().how.fights.size(), Style.thousands(s.score)]
 
@@ -181,6 +183,11 @@ func act(what: String) -> bool:
 
 # --- The points ---
 
+## Is there still something to come, which a press brings up at once?
+func is_counting() -> bool:
+	return _shown < _steps()
+
+
 ## How many things come up one by one.
 func _steps() -> int:
 	return _solo().outcome.lines.size() + 1 if menus.screen == "tally" else _end_lines().size() + 1
@@ -245,6 +252,10 @@ func draw_choice() -> void:
 		var d: Dictionary = solo.how.difficulties[i]
 		var on: bool = d.id == solo.difficulty
 		var r := Rect2(left + (10.0 if on else 0.0), 168 + i * 52, 300, 44)
+		menus.pointer.spot(r, func():
+			if not menus.picks[0].ready:
+				solo.difficulty = d.id
+				menus._sound("move"))
 		Style.bar(menus, r, Color(Style.GOLD, 0.95) if on else Color(0.10, 0.11, 0.19, 0.82))
 		var ink := Color(0.07, 0.06, 0.10) if on else Color.WHITE
 		Style.write(menus, r.position + Vector2(26, 31), d.name.to_upper(), 24, ink)
