@@ -94,9 +94,11 @@ func file_of(id: String, color: int) -> String:
 
 
 func _sets() -> void:
-	var roster: Array = GameData.load_json("res://data/settings.json").roster
+	var settings := GameData.load_json("res://data/settings.json")
+	var roster: Array = settings.roster
 	var book := GameData.load_json("res://data/colors.json")
-	check("every fighter has colours, and nobody else", book.keys().all(func(id): return id in roster or id == "_about") and roster.all(func(id): return book.has(id)), book.keys())
+	check("every fighter and every boss has colours, and nobody else", book.keys().all(func(id): return id in roster + settings.bosses or id == "_about") and (roster + settings.bosses).all(func(id): return book.has(id)), book.keys())
+	check("a boss has only his own", settings.bosses.all(func(id): return Colors.of(id).size() == 1), settings.bosses)
 	for id in roster:
 		var sets: Array = Colors.of(id)
 		check("%s has his own and four more" % id, sets.size() == 5 and sets[0].id == "classic" and sets[0].get("paint", {}).is_empty(), sets.size())

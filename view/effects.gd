@@ -30,6 +30,8 @@ static var _is_warm := false
 var _puffs: Array = []
 
 const DIZZY_STARS := 4
+## From the beginning of the sound of a whip to its crack, in frames. See art/sound/make_beast.py.
+const CRACK_AFTER := 3
 ## {fighter index: burner}, the fire around whoever is about to take off, or flying.
 var _burners := {}
 ## The wind of every roll that is under way or dying down.
@@ -69,6 +71,9 @@ func _ready() -> void:
 	_meshes.grab = _star(8, 0.55, Color(1.0, 1.0, 1.0), 0.62)
 	_meshes.steel = _star(8, 0.60, Color(0.92, 0.94, 1.0))
 	_meshes.armor = _star(6, 0.88, Color(1.0, 0.78, 0.36), 0.78)
+	# A thin ring of sound, and the small bang at the end of a whip.
+	_meshes.roar = _star(28, 0.985, Color(1.0, 0.74, 0.40), 0.925)
+	_meshes.crack = _star(8, 0.22, Color(1.0, 0.96, 0.84))
 	_meshes.dizzy = _star(5, 0.45, Color(1.0, 0.86, 0.25))
 	var node := MeshInstance3D.new()
 	node.mesh = _bolts
@@ -169,6 +174,19 @@ func tick() -> void:
 			"shield":
 				_spawn("ring", at, 2.4 + e.damage * 0.16)
 				_spawn("shard", at, 1.8 + e.damage * 0.10)
+			"armor" when e.has("way"):
+				# A boss feels it all the same, he only does not show it.
+				hits.add(at, e.way, HitSparks.force_of(e.damage, false), e.damage, main.world.fighters[e.victim].hitlag, "brass" if e.sweet else "", e.sweet)
+			"staggered":
+				_spawn("gilt", at, 15.0, 22)
+				_spawn("gilt", at, 9.0, 15)
+				for i in 9:
+					var way := Vector2.from_angle(TAU * i / 9.0 + 0.3)
+					_spawn("brass", at + way * (6.0 + i % 3 * 2.5), 2.8, 18 + i % 3 * 4)
+			"rage":
+				_spawn("blaze", at, 17.0, 22)
+				_spawn("blaze", at, 10.0, 15)
+				_spawn("heavy", at, 9.0, 10)
 			"armor":
 				# It bounces off: a hard plate instead of a star.
 				_spawn("armor", at, 4.4 + e.damage * 0.20, 14)
@@ -277,6 +295,8 @@ func tick() -> void:
 			_spawn("shine", Vector2(f.x, f.y + 7.0), f.move.hitboxes[0].radius + 1.0, 9)
 		if f.move.has("weapon"):
 			_conjure(f)
+		if f.character.has("whip") and f.pose.updated == main.world.frame:
+			_resound(f)
 	_circle_stars()
 	_burn_around()
 	_blow()
@@ -465,6 +485,20 @@ func _conjure(f) -> void:
 		_puff(Vector2(f.x + hands.x * f.facing, f.y + hands.y), 4.0, 14, 0.4, -0.75)
 		_puffs[-1].tint(Color("8f8778"), Color("d6cebd"), Color("fffaf0"))
 	_pulled[f.index] = [seen[0], maxi(due, seen[1])]
+
+
+## The bang at the end of his whip, a moment after the sound of it has begun, and his voice, which can be seen.
+func _resound(f) -> void:
+	for s in f.move.get("sounds", []):
+		if s[1] == "whip_crack" and f.state_frame == s[0] + CRACK_AFTER:
+			var tip: Vector2 = f.pose.point("lash3")
+			tip = Vector2(f.x + tip.x * f.facing, f.y + tip.y)
+			_spawn("crack", tip, 5.2, 7)
+			_spawn("roar", tip, 6.5, 11)
+	var r: Dictionary = f.move.get("roar", {})
+	if not r.is_empty() and f.state_frame >= r.from and f.state_frame <= r.until and (f.state_frame - int(r.from)) % 5 == 0:
+		var jaws: Vector2 = f.pose.point("jaws")
+		_spawn("roar", Vector2(f.x + jaws.x * f.facing, f.y + jaws.y), 30.0, 17)
 
 
 func _puff(at: Vector2, radius: float, life: int, flash: float, depth: float) -> void:

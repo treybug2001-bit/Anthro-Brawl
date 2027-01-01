@@ -13,6 +13,7 @@
 		"dizzy": {"rank": 5, "loud": -1.0},
 		"hard": {"rank": 6, "loud": 0.0, "chance": 0.8, "rest": 30},
 		"protest": {"rank": 6, "loud": 0.0, "chance": 0.3, "rest": 30, "every": 1500},
+		"rage": {"rank": 7, "loud": 1.0},
 		"win": {"rank": 7, "loud": 1.0, "waits": 90},
 		"out": {"rank": 8, "loud": 1.0, "rest": 60}
 	},
@@ -57,6 +58,12 @@
 				"dspecial": [[7, "light"]], "dspecial_drop": [[12, "elbow"]], "dspecial_land": []
 			},
 			"clips": {"antic": [[76, "gesture"]], "win": [[17, "win"]]}
+		},
+		"magnus": {
+			"_about": "A ringmaster with the manners of a duke, until somebody scratches him. He minds a blow only now and then.",
+			"kinds": {"hurt": {"chance": 0.45, "every": 70}, "light": {"chance": 0.4}, "ko": {"chance": 1.0}, "pounce": {"every": 300}, "finale": {"chance": 1.0, "every": 200}, "hook": {"every": 200}},
+			"moves": {"nspecial": [], "sspecial": [[16, "pounce"]], "sspecial_land": [], "dspecial": [[17, "finale"]], "dspecial_land": [], "uspecial": [[9, "hook"]], "ftilt": [[12, "heavy"]]},
+			"clips": {"antic": [[64, "gesture"]], "win": [[14, "win"]]}
 		},
 		"trotter": {
 			"_about": "A cheerful family doctor who treats every fight like an appointment. He is on their side, whatever it looks like.",

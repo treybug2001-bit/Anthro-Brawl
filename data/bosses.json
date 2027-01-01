@@ -1,0 +1,27 @@
+{
+	"_about": "How a boss fights when the computer plays him. sim/boss_brain.gd explains how this is read.",
+	"magnus": {
+		"slowest": {"late": 26, "rest": 2.3, "miss": 12.0, "chain": 0.25},
+		"best": {"late": 7, "rest": 0.75, "miss": 1.0, "chain": 0.9},
+		"rage_rest": 0.6,
+		"first_wait": 50,
+		"keeps": 34,
+		"plans": [
+			{"move": "jab", "near": [0, 25], "high": [-6, 16], "weight": 3.0, "rest": 18, "then": ["jab", "dsmash"]},
+			{"move": "ftilt", "near": [18, 54], "high": [-9, 15], "weight": 4.0, "rest": 30, "then": ["ftilt", "dtilt"]},
+			{"move": "dtilt", "near": [12, 50], "high": [-6, 7], "weight": 2.5, "rest": 28, "then": ["ftilt"]},
+			{"move": "utilt", "near": [0, 38], "high": [14, 46], "weight": 4.0, "rest": 28, "then": ["utilt", "usmash"]},
+			{"move": "fsmash", "near": [12, 42], "high": [-6, 14], "weight": 2.0, "rest": 46, "then": ["dtilt"]},
+			{"move": "usmash", "near": [0, 32], "high": [20, 70], "weight": 3.0, "rest": 40},
+			{"move": "dsmash", "near": [0, 42], "high": [-9, 12], "weight": 1.5, "behind": 5.0, "rest": 42},
+			{"move": "grab", "near": [6, 27], "high": [-3, 4], "weight": 1.5, "shielding": 7.0, "rest": 34},
+			{"move": "dash_attack", "near": [48, 110], "high": [-6, 12], "weight": 2.0, "rest": 34, "then": ["jab", "dsmash"]},
+			{"move": "sspecial", "near": [42, 115], "high": [-14, 40], "weight": 2.5, "rest": 42, "then": ["dsmash", "jab"]},
+			{"move": "dspecial", "near": [0, 140], "high": [-14, 60], "weight": 1.2, "rest": 60},
+			{"move": "uspecial", "near": [16, 54], "high": [18, 60], "weight": 3.0, "rest": 30, "then": ["jab", "fsmash"]},
+			{"move": "nspecial", "near": [0, 32], "high": [-12, 34], "weight": 0.6, "rest": 44}
+		],
+		"on_rage": "nspecial",
+		"rage_wait": 65
+	}
+}

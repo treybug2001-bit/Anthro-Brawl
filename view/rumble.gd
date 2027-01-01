@@ -77,7 +77,10 @@ func _feel_event(e: Dictionary) -> void:
 			_feel(e.victim, "blocked", e.damage)
 		"counter":
 			_feel(e.fighter, "counter")
-		"quake":
+		"rage":
+			for f in main.world.fighters:
+				_feel(f.index, "quake")
+		"quake", "roar":
 			# Everybody who stands on the same floor.
 			for f in main.world.fighters:
 				if f.index == e.fighter or f.grounded and absf(f.y - e.y) < 2.0 and absf(f.x - e.x) < 60.0:

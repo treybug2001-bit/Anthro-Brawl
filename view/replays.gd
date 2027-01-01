@@ -192,7 +192,7 @@ func _trouble_with(head: Dictionary, known := {}) -> String:
 	if head.is_empty():
 		return "This file cannot be read"
 	var newer := "Made with version %s, which has other fighters or stages" % head.version
-	if not head.stage in main.data.settings.stages or not head.fighters.all(func(id): return id in main.data.settings.roster):
+	if not head.stage in main.data.settings.stages or not head.fighters.all(func(id): return id in main.data.settings.roster + main.data.settings.bosses):
 		return newer
 	return "" if head.print == GameData.print_of(head.stage, head.fighters, known) else newer
 

@@ -42,6 +42,9 @@ var _lost := []
 var _held := []
 var _missing := []
 var _cards: Array = []
+## What a boss has left, across the top: [whose, the share that is drawn, the share that was just lost behind it, frames since a blow].
+var _boss := [-1, 1.0, 1.0, 99]
+var _bar := Control.new()
 
 
 func _ready() -> void:
@@ -54,6 +57,10 @@ func _ready() -> void:
 		node.draw.connect(_draw_card.bind(node, i))
 		add_child(node)
 		_cards.append(node)
+	_bar.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	_bar.draw.connect(_draw_boss)
+	add_child(_bar)
 	clear()
 
 
@@ -64,6 +71,12 @@ func clear() -> void:
 	_lost = _cards.map(func(_n): return {})
 	_held = range(_cards.size()).map(_stocks_of)
 	_missing = _cards.map(func(_n): return 0)
+	_boss = [-1, 1.0, 1.0, 99]
+
+
+## Somebody with health has no card. He has a bar.
+func _is_boss(i: int) -> bool:
+	return main.world.fighters[i].health > 0.0
 
 
 func _stocks_of(i: int) -> int:
@@ -90,6 +103,12 @@ func tick() -> void:
 			_lost[i].age += 1
 			if _lost[i].age > SHARDS_GONE:
 				_lost[i] = {}
+		if _is_boss(i):
+			# Once he is out, his damage is forgotten, but nothing is left of him.
+			var left: float = 0.0 if main.world.versus.is_beaten(i) else clampf(1.0 - p / main.world.fighters[i].health, 0.0, 1.0)
+			_boss = [i, move_toward(_boss[1], left, 0.03), _boss[2], _hurt[i]]
+			if _hurt[i] > 30:
+				_boss[2] = move_toward(_boss[2], _boss[1], 0.008)
 	for e in main.world.events:
 		match e.type:
 			"ko":
@@ -123,23 +142,67 @@ func _process(delta: float) -> void:
 		return
 	queue_redraw()
 	for i in _cards.size():
-		_cards[i].visible = i < _count()
+		_cards[i].visible = i < _count() and not _is_boss(i)
 		if _cards[i].visible:
 			_cards[i].modulate.a = main.see_through(_cards[i].modulate.a, _card_area(i), delta)
 			if not _lost[i].is_empty() and _lost[i].age < BURST + 16:
 				# This is the moment to look at it, whatever burns behind it.
 				_cards[i].modulate.a = maxf(_cards[i].modulate.a, 0.8)
 			_cards[i].queue_redraw()
+	_bar.visible = _boss[0] >= 0 and _boss[0] < _count() and _is_boss(_boss[0]) and main.world.versus.phase != "count"
+	if _bar.visible:
+		_bar.modulate.a = maxf(main.see_through(_bar.modulate.a, _boss_area(), delta), 0.5)
+		_bar.queue_redraw()
+
+
+func _boss_area() -> Rect2:
+	return Rect2(size.x * 0.5 - 300.0, 66.0, 600.0, 46.0)
+
+
+## His name, what he has left, how close he is to losing his balance, and a mark where he will lose his temper.
+func _draw_boss() -> void:
+	if _boss[0] >= _count() or not _is_boss(_boss[0]):
+		return
+	var f = main.world.fighters[_boss[0]]
+	var how: Dictionary = f.character.boss
+	var r := _boss_area()
+	var hit: float = maxf(1.0 - _boss[3] / 9.0, 0.0)
+	r.position.x += sin(_boss[3] * 2.4) * 5.0 * hit
+	Style.write(_bar, r.position + Vector2(8, 16), f.character.name.to_upper(), 20, Style.HOT if f.enraged else Color.WHITE, 0.0, 5)
+	var bar := Rect2(r.position + Vector2(0, 21), Vector2(r.size.x, 15))
+	Style.bar(_bar, bar.grow(3.0), Color(Style.DARK, 0.85), 8.0)
+	var was := bar
+	was.size.x *= _boss[2]
+	Style.bar(_bar, was, Color(1.0, 0.93, 0.72), 7.0)
+	var now := bar
+	now.size.x *= _boss[1]
+	if now.size.x > 1.0:
+		var red := Color(0.93, 0.16, 0.10) if not f.enraged else Color(1.0, 0.40, 0.06).lerp(Color(0.95, 0.14, 0.05), 0.5 + 0.5 * sin(main.world.frame * 0.17))
+		Style.bar(_bar, now, red.lerp(Color.WHITE, hit * 0.7), 7.0)
+	if not f.enraged:
+		var mark: float = bar.position.x + bar.size.x * (1.0 - how.rage_at)
+		_bar.draw_line(Vector2(mark + 2, bar.position.y), Vector2(mark - 2, bar.end.y), Color(Style.DARK, 0.8), 2.0)
+	# Gold fills up with the blows he takes. Full, he reels, and it runs out while everybody may do with him what they like.
+	var open: bool = f.open_left > 0
+	var share: float = float(f.open_left) / how.open_frames if open else f.stagger / how.stagger
+	var thin := Rect2(r.position + Vector2(0, 41), Vector2(r.size.x * 0.5, 5))
+	Style.bar(_bar, thin.grow(1.5), Color(Style.DARK, 0.75), 3.0)
+	thin.size.x *= clampf(share, 0.0, 1.0)
+	if thin.size.x > 1.0:
+		Style.bar(_bar, thin, Style.GOLD if not open else Style.GOLD.lerp(Color.WHITE, 0.5 + 0.5 * sin(main.world.frame * 0.5)), 2.5)
+	if open:
+		Style.write(_bar, Vector2(r.position.x + r.size.x * 0.5 + 12, r.position.y + 49), "STAGGERED", 18, Style.GOLD, 0.0, 5)
 
 
 func _card_area(i: int) -> Rect2:
 	# Closer together the more there are, and teammates side by side.
-	var step: float = [350.0, 350.0, 350.0, 330.0, 300.0][_count()]
+	var shown: Array = main.in_order().filter(func(k): return k < _count() and not _is_boss(k))
+	var step: float = [350.0, 350.0, 350.0, 330.0, 300.0][shown.size()]
 	var apart := 0.0
 	if main.in_teams() and _count() > 2:
 		step = 282.0
 		apart = 27.0 * (1 if main.world.versus.team[i] > 0 else -1)
-	return Rect2(Vector2(size.x * 0.5 + (main.in_order().find(i) - (_count() - 1) * 0.5) * step + apart - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
+	return Rect2(Vector2(size.x * 0.5 + (shown.find(i) - (shown.size() - 1) * 0.5) * step + apart - CARD.x * 0.5, size.y - CARD.y - 10.0), CARD)
 
 
 func _draw() -> void:
@@ -201,7 +264,7 @@ func _draw_tags() -> void:
 	var computers := range(_count()).filter(func(i): return main.cpus[i] != null)
 	for i in computers + range(_count()).filter(func(k): return not k in computers):
 		var f = main.world.fighters[i]
-		if f.state == "gone" or not main.fighter_views[i].is_shown():
+		if f.state == "gone" or not main.fighter_views[i].is_shown() or _is_boss(i):
 			continue
 		var p: Vector2 = main.draw_position(f)
 		var at: Vector2 = main.to_screen(p.x, p.y + f.a.ecb_height + 6.5)

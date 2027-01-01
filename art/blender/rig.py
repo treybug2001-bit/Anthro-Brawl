@@ -350,6 +350,9 @@ STAND = {
     # in tens of game units, elbow and bow turn the elbow and the knee round the limb, in degrees.
     "nudge.L": (0, 0, 0), "nudge.R": (0, 0, 0), "elbow.L": 0, "elbow.R": 0, "step.L": (0, 0, 0), "step.R": (0, 0, 0), "bow.L": 0, "bow.R": 0,
     "nod": 0, "sway": (0, 0, 0),    # and the same for the chin on the chest, and for the tail, in degrees
+    # The thong of a whip, for a character with rig.rope: three places it runs through, in the world from his feet: forward, left, up, in tens of game units.
+    # With lash 0 it hangs loose from his hand, and the game lets it swing. With 1 it is where it says here.
+    "lash": 0, "lash1": (0, 0, 0), "lash2": (0, 0, 0), "lash3": (0, 0, 0),
     "tool": 0, "tool_is": 0, "tool_size": 0, "tool_on": 90, "tool_point": 90, "tool_reach": 1, "tool_lean": 0, "tool_yaw": 0, "tool_follow": 0, "tool_roll": 0, "tool_off": (0, 0, 0),
 }
 
@@ -669,7 +672,8 @@ POINTS = ["skull", "snout", "neck", "chest", "hips"] + [p + s for s in (".L", ".
 
 def point_names(rig):
     """The shared points, and any extra ones on what the character carries."""
-    return POINTS + list(getattr(rig, "extra", {}))
+    rope = list(getattr(rig, "rope", ()))
+    return POINTS + list(getattr(rig, "extra", {})) + rope + ["deep" + n[-1] for n in rope]
 
 
 def pose_points(rig, pose):
@@ -691,6 +695,10 @@ def pose_points(rig, pose):
             out[name + "." + s] = at(b, rig.head[b] + 0.7 * (rig.tail[b] - rig.head[b]), size[limb + s])
     for n, (bone, rest) in getattr(rig, "extra", {}).items():
         out[n] = at(bone, rest, size.get("arm" + bone[-2:], 1.0))
+    for n in getattr(rig, "rope", ()):
+        out[n] = out["whip"] + (v(*pose.get(n, STAND[n])) - out["whip"]) * float(pose.get("lash") or 0)
+        # And how far to his left, for whoever draws it. Nothing else has to know.
+        out["deep" + n[-1]] = v(out[n][1] / TOWARD_CAMERA, 0, 0)
     return [round(float(c), 2) for n in point_names(rig) for c in (out[n][0] * 10 * TOWARD_CAMERA, out[n][2] * 10)]
 
 

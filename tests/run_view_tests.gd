@@ -3,6 +3,8 @@ extends "res://tests/base.gd"
 ##   Godot --headless --path . --script res://tests/run_view_tests.gd
 
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
+## Those nobody can pick. They are drawn like everybody else.
+const BOSSES := ["magnus"]
 const FighterView := preload("res://view/fighter_view.gd")
 const SwingTrail := preload("res://view/swing_trail.gd")
 
@@ -120,7 +122,7 @@ func test_sword_is_drawn_where_it_hits() -> void:
 ## Bones that swing are looked up by name, and a wrong name would leave them stiff without a word.
 func test_swinging_parts_exist() -> void:
 	var found := {}
-	for id in CAST:
+	for id in CAST + BOSSES:
 		var model: Node = load("res://models/%s.glb" % id).instantiate()
 		var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D")[0]
 		for i in FighterView.CLOTH.size():
@@ -145,7 +147,7 @@ func test_swinging_parts_exist() -> void:
 
 ## Fur and folds are only looks, but they may neither cost too much nor stick out of him like a part he can be hit on.
 func test_bodies_stay_in_bounds() -> void:
-	for id in CAST:
+	for id in CAST + BOSSES:
 		var model: Node = load("res://models/%s.glb" % id).instantiate()
 		var full := 0
 		var far := 0
@@ -158,7 +160,8 @@ func test_bodies_stay_in_bounds() -> void:
 					least = mini(least, level.index_data.size() / (2 if surface.vertex_count <= 65535 else 4) / 3)
 				far += least
 		check("%s has no more than 650,000 triangles" % id, full > 100000 and full < 650000, full)
-		check("...and hardly any from afar", far > 0 and far < full * 0.04, far)
+		# A boss is the only one of his kind in the ring, and the locks of a mane are hard to leave out.
+		check("...and hardly any from afar", far > 0 and far < full * (0.05 if id in BOSSES else 0.04), far)
 		model.free()
 	var code: String = load("res://view/fighter.gdshader").code
 	for light in ["edge_light", "shade_light"]:

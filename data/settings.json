@@ -6,6 +6,7 @@
 	"trigger_press": 0.35,
 	"character": "flak",
 	"roster": ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"],
+	"bosses": ["magnus"],
 	"stage": "airstrip",
 	"stages": ["airstrip", "springs", "rooftop", "hospital", "arena"],
 	"training_dummy": true,

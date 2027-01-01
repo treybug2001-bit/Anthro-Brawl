@@ -61,6 +61,14 @@ var ledge_cooldown := 0
 var invincible := 0
 
 var percent := 0.0
+## Only for a boss (the "boss" record in his character file): all the damage he can take, or 0 for everybody else. As long as
+## he has some left, blows hurt him but never move him, until enough of them in a short time have staggered him.
+var health := 0.0
+var stagger := 0.0
+## Frames left in which he has lost his balance, and can be launched, grabbed and thrown like anybody.
+var open_left := 0
+## He has lost half his health, and is beside himself about it.
+var enraged := false
 ## Launch velocity. It adds to vx and vy, and fades on its own.
 var kx := 0.0
 var ky := 0.0
@@ -206,6 +214,9 @@ func respawn() -> void:
 	ledge_cooldown = 0
 	invincible = 0
 	percent = 0.0
+	stagger = 0.0
+	open_left = 0
+	enraged = false
 	kx = 0.0
 	ky = 0.0
 	hitlag = 0
@@ -294,6 +305,8 @@ func step(p) -> void:
 		open_frames = mini(open_frames + 1, 999)
 		if open_frames >= int(c.chain_rest_frames):
 			chained = 0
+	if health > 0.0:
+		_keep_balance()
 	_fade_launch()
 	_run_physics()
 	_decide_hop()
@@ -1451,7 +1464,7 @@ func _stall() -> void:
 
 ## What a hitbox deals now, after charge and staling.
 func damage_of(box: Dictionary) -> float:
-	return special.strength(box.damage) * Combat.charge_mult(charge, c) * _move_stale
+	return special.strength(box.damage) * Combat.charge_mult(charge, c) * _move_stale * (character.boss.rage_damage if enraged else 1.0)
 
 
 func note_stale(id: String) -> void:
@@ -1751,7 +1764,7 @@ func be_held(holder) -> void:
 	hop_undecided = false
 	facing = -holder.facing
 	_held_from = Vector2(x, y)
-	hold_left = int(c.hold_frames + c.hold_per_percent * percent)
+	hold_left = int(c.hold_frames + c.hold_per_percent * felt_percent())
 	mashes = 0
 	change_state("held", 0)
 	held_by = holder.index
@@ -1840,6 +1853,67 @@ func _out_of_walls() -> void:
 			x += deep * side
 		else:
 			y = s.top
+
+
+# --- A boss -----------------------------------------------------------------
+
+## Nothing moves him, and nobody gets hold of him.
+func is_tough() -> bool:
+	return health > 0.0 and open_left <= 0 and percent < health
+
+
+## The blow that has just landed was his last.
+func is_finished() -> bool:
+	return health > 0.0 and percent >= health
+
+
+## The damage a blow finds on him. What a boss has taken by the end would send him flying from a tap.
+func felt_percent() -> float:
+	return minf(percent, character.boss.counts_as) if health > 0.0 else percent
+
+
+## How far a blow that would send anybody this far sends him. A boss stays in the fight until his health is gone, and then nothing holds him.
+func bears(knockback: float) -> float:
+	if health <= 0.0:
+		return knockback
+	return character.boss.last_knockback if is_finished() else minf(knockback, character.boss.most_knockback)
+
+
+## A blow that did not move him still tells. Too many of them, and he loses his balance.
+func lose_balance(damage: float) -> void:
+	if not is_tough():
+		return
+	hit_age = 0
+	stagger += damage
+	if stagger < character.boss.stagger:
+		return
+	stagger = 0.0
+	open_left = int(character.boss.open_frames)
+	vx = 0.0
+	kx = 0.0
+	if grounded:
+		_leave_ground()
+	vy = character.boss.reel_speed
+	change_state("shield_break", 0)
+	world.events.append({"type": "staggered", "x": x, "y": y + a.ecb_height * 0.6, "fighter": index})
+
+
+## He comes to himself while nobody hits him, stands there dazed for as long as he is off balance, and loses his temper
+## at half his health.
+func _keep_balance() -> void:
+	if open_left > 0:
+		# Whoever still has him in the air may go on.
+		open_left = maxi(open_left - 1, 0 if free or state == "dizzy" else 1)
+		if state == "wait" and open_left > 0:
+			_set_state("dizzy", 0)
+		if state == "dizzy":
+			dizzy_left = state_frame + open_left
+		return
+	if hit_age > int(character.boss.calm_after):
+		stagger = maxf(stagger - character.boss.calm_speed, 0.0)
+	if not enraged and percent >= health * character.boss.rage_at and free and grounded:
+		enraged = true
+		world.events.append({"type": "rage", "x": x, "y": y + a.ecb_height * 0.7, "fighter": index})
 
 
 # --- Being hit --------------------------------------------------------------
@@ -2159,4 +2233,4 @@ func snapshot() -> Array:
 		invincible, percent, kx, ky, meteor, _taking_off, _move_stale, _stale_noted, landing_lag, hop_attack, _hop_stick, _speed_before_turn, rush_speed, _down_spent, _hitfall, _sdi_from, _sdi_bend, sdi_moved, hitlag, hitstun, hitstun_total, struck_angle, pending_launch, _launched_now, _reeled, stale, weight_override,
 		tech_left, tech_lock, tech_sure, tech_plan, open_frames, chained,
 		shield_hp, shield_tilt, shield_stun, shield_wish, shield_wish_way, shield_lasts, dizzy_left, holding, held_by, hold_left, mashes, _grab_age, _held_from, hit_age, hit_by,
-		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, special.snapshot(), pose.snapshot(), pad.snapshot()]
+		move_id, charge, _charge_held, hit_targets, _hitbox_trail, frames_free, _revive_at, special.snapshot(), pose.snapshot(), pad.snapshot()] + ([health, stagger, open_left, enraged] if health > 0.0 else [])

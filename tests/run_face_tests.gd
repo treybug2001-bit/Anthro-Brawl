@@ -6,6 +6,8 @@ const FighterView := preload("res://view/fighter_view.gd")
 const Face := preload("res://view/face.gd")
 const Wear := preload("res://view/skin.gd")
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
+## Those with a face of their own whom nobody can pick.
+const BOSSES := ["magnus"]
 const G := Pad.GRAB
 const FACE_BONES := ["jaw", "lid_up.L", "lid_up.R", "lid_low.L", "lid_low.R", "brow.L", "brow.R"]
 const HURTS := ["wince", "pain", "dread"]
@@ -67,7 +69,7 @@ func mouth(v) -> float:
 
 
 func test_everyone_has_a_face() -> void:
-	for id in CAST:
+	for id in CAST + BOSSES:
 		shown(id)
 		var s: Skeleton3D = _views[0]._skeleton
 		var wanted: Array = FACE_BONES + Face.eyes_of(id).get("slips", {}).keys()
@@ -79,7 +81,7 @@ func test_everyone_has_a_face() -> void:
 
 
 func test_mouths_move_with_words() -> void:
-	for id in CAST:
+	for id in CAST + BOSSES:
 		shown(id)
 		for i in 30:
 			show_frame()
@@ -141,7 +143,7 @@ func trade(id: String, input, percent := 0.0) -> Dictionary:
 
 
 func test_attacks_and_blows_show() -> void:
-	for id in CAST:
+	for id in CAST + BOSSES:
 		var smash := trade(id, Pad.make(1, 0, A), 60.0)
 		check("%s: his face winds up, then shouts with a smash attack" % id, smash.mine.has("windup") and (smash.mine.has("roar") or smash.mine.has("strike")), smash.mine)
 		check("...with his mouth open and his eyes too while it lands", smash.widest > 6.0 and not smash.shut, [smash.widest, smash.shut])

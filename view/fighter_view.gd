@@ -14,6 +14,7 @@ const ShieldShader := preload("res://view/shield.gdshader")
 const StageView := preload("res://view/stage_view.gd")
 const SwingTrail := preload("res://view/swing_trail.gd")
 const BladeLight := preload("res://view/blade_light.gd")
+const Whip := preload("res://view/whip.gd")
 const Steam := preload("res://view/steam.gd")
 const Wear := preload("res://view/skin.gd")
 const Face := preload("res://view/face.gd")
@@ -98,6 +99,7 @@ var _face_was_held := false
 var _trail := SwingTrail.new()
 ## Only on whoever carries a sword.
 var blade_light: BladeLight
+var _whip: Whip
 var _yaw := 0.0
 var _last_yaw := 0.0
 var _yaw_speed := 0.0
@@ -173,6 +175,15 @@ func _ready() -> void:
 		blade_light.holder = self
 		blade_light.top_level = true
 		add_child(blade_light)
+	if fighter.character.has("whip"):
+		_whip = Whip.new()
+		_whip.main = main
+		_whip.view = self
+		_whip.fighter = fighter
+		_whip.top_level = true
+		# After he has been placed for the picture, as it hangs in his hand.
+		_whip.process_priority = 1
+		add_child(_whip)
 	_yaw = _goal_yaw()
 	_last_yaw = _yaw
 	_facing_seen = fighter.facing
@@ -362,6 +373,8 @@ func tick() -> void:
 		_skeleton.advance(FRAME)
 	if blade_light:
 		blade_light.tick()
+	if _whip:
+		_whip.tick()
 	_light_up()
 
 
@@ -585,6 +598,10 @@ func _light_up() -> void:
 		# Red with it, and he throbs as long as a full punch waits in his arm.
 		tint = Color(1.0, 0.40, 0.10)
 		glow = 0.13 * Steam.share_wound(fighter) * (0.55 + 0.45 * sin(_time * (0.22 if fighter.special.fully_wound() else 0.7)))
+	elif fighter.enraged:
+		# He boils, and not evenly.
+		tint = Color(1.0, 0.20, 0.03)
+		glow = 0.075 + 0.045 * sin(_time * 0.17)
 	_overlay.albedo_color = Color(tint, glow)
 	for m in _meshes:
 		m.material_overlay = _overlay if glow > 0.0 else null

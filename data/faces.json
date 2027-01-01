@@ -94,6 +94,18 @@
 				"calm": {"open": 30}, "focus": {"open": 25, "low": 20}, "rush": {"jaw": 0}, "strike": {"jaw": 7, "open": 24, "low": 14}, "roar": {"jaw": 20, "open": 28}, "grin": {"jaw": 3, "open": 16, "low": 8}
 			}
 		},
+		"magnus": {
+			"portrait": "focus", "portrait_far": 1.55, "body_far": 1.24, "size": 1.24, "iris": "#e0a012", "iris_size": 0.74, "brow_step": 0.013,
+			"clips": {"antic": [[0, "focus"], [22, "grin", 0.5], [62, "calm"], [70, "grin", 0.6], [96, "focus"]], "win": [[0, "grin"], [40, "calm"], [72, "windup"], [88, "roar"], [118, "focus"]]},
+			"moods": {
+				"_about": "He looks down on everybody, and smiles about it. What is under the manners comes out with a blow.",
+				"calm": {"smile": 0.35, "slant": 4}, "focus": {"smile": 0.15, "snarl": 0.15}, "grin": {"jaw": 10, "smile": 0.9, "snarl": 0.3}, "strike": {"jaw": 20, "snarl": 0.9}, "roar": {"jaw": 34, "snarl": 1.0}
+			},
+			"moves": {
+				"jab": [[1, "focus"], [6, "strike"], [17, "focus"]], "nspecial": [[1, "windup"], [10, "strain"], [26, "roar"], [54, "focus"]], "sspecial": [[1, "windup"], [15, "roar"]], "sspecial_land": [[1, "roar"], [14, "focus"]],
+				"dspecial": [[1, "windup"], [18, "roar"], [34, "grin"], [46, "roar"]], "dspecial_land": [[1, "strain"], [16, "grin"], [36, "focus"]], "uspecial": [[1, "windup"], [11, "strike"], [24, "grin"], [40, "focus"]]
+			}
+		},
 		"trotter": {
 			"portrait": "grin", "portrait_far": 0.95, "size": 0.7, "iris": "#4b2210", "white": "#fbf4ec", "iris_size": 0.90, "pupil_share": 0.68, "eye_tall": 1.5, "brow_step": 0.010, "slips": {"mirror": {"move": [0.0, 0.004, 0.0], "pitch": 30, "roll": 24}},
 			"moods": {

@@ -145,6 +145,10 @@ func step(pads: Array) -> void:
 	projectiles.step()
 	for i in fighters.size():
 		var f = fighters[i]
+		if f.health > 0.0 and not f.is_finished():
+			# A boss is not got rid of by a push over the line.
+			f.x = clampf(f.x, blast.left + 1.0, blast.right - 1.0)
+			f.y = minf(f.y, blast.top - 1.0)
 		if is_out(f.x, f.y):
 			var at := _exit_point(Vector2(f.prev_x, f.prev_y), Vector2(f.x, f.y))
 			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i, "by": f.owed_to(),
@@ -251,6 +255,9 @@ func _resolve_clashes(frozen: Array) -> void:
 			var p = fighters[i]
 			var q = fighters[j]
 			if frozen[i] or frozen[j] or p.state != "attack" or q.state != "attack" or p.move.get("no_clash", false) or q.move.get("no_clash", false) or not can_hurt(i, j):
+				continue
+			if p.health > 0.0 or q.health > 0.0:
+				# Nobody stops the blow of a boss with one of his own.
 				continue
 			var met := _first_clash(p, q)
 			if met.is_empty():
@@ -388,31 +395,45 @@ func _land_hit(hit: Dictionary) -> void:
 		return
 
 	_hurt(victim, hit.damage, attacker)
-	if not box.get("flinch", true):
+	var last: bool = victim.is_finished()
+	if not box.get("flinch", true) and not last:
 		# Stings, and that is all: whoever is hit carries on with what they were doing.
 		events.append({"type": "graze", "x": hit.spot.x, "y": hit.spot.y})
 		_start_report(hit, 0.0, 0.0, 0, victim.open_frames, false)
+		victim.lose_balance(hit.damage)
+		return
+	if victim.is_tough():
+		# A boss takes it standing. Both freeze, and he goes on with what he was doing, unless it was one too many.
+		victim.hitlag = maxi(victim.hitlag, freeze)
+		victim.hit_by = attacker.index
+		events.append({"type": "armor", "x": hit.spot.x, "y": hit.spot.y, "damage": hit.damage, "victim": victim.index, "sweet": box.get("sweet", false), "attacker": attacker.index, "way": Vector2(_side_of(hit), 0.3)})
+		_start_report(hit, 0.0, 0.0, freeze, victim.open_frames, false)
+		victim.lose_balance(hit.damage)
 		return
 	var kb: float
 	if box.has("set_knockback"):
 		kb = Combat.set_knockback(box.set_knockback, victim.weight(), box.kbg, box.bkb)
 	else:
-		kb = Combat.knockback(victim.percent, hit.damage, victim.weight(), box.kbg + (0.0 if far else attacker.special.extra("kbg")), box.bkb)
+		kb = Combat.knockback(victim.felt_percent(), hit.damage, victim.weight(), box.kbg + (0.0 if far else attacker.special.extra("kbg")), box.bkb)
 	var crouched: bool = victim.info().get("crouching", false)
-	var pull: Dictionary = {} if far else attacker.special.hook(victim)
+	var pull: Dictionary = {} if far or last else attacker.special.hook(victim)
 	if not pull.is_empty():
 		kb = pull.knockback
-	elif box.has("draw"):
+	elif box.has("draw") and not last:
 		kb = box.draw.knockback
 	if crouched:
 		kb *= c.crouch_knockback_mult
 	if pull.is_empty() and not box.has("draw"):
 		kb *= launch_rate_on(victim)
+	if pull.is_empty():
+		kb = victim.bears(kb)
 	var angle := Combat.launch_angle(box.angle, kb, victim.grounded, c)
+	if last:
+		angle = data.common.sakurai_ground_angle
 	var side := _side_of(hit)
 	if not pull.is_empty():
 		pull = {"to": attacker.special.pull_to(victim, pull), "frames": int(pull.frames), "steer": pull.steer, "hop": pull.hop}
-	elif box.has("draw"):
+	elif box.has("draw") and not last:
 		pull = attacker.special.draw_to(victim, box.draw)
 	if not pull.is_empty():
 		pull.facing = -side
@@ -514,7 +535,12 @@ func _resolve_grabs(frozen: Array) -> void:
 	if found.size() > 1:
 		found.sort_custom(func(a, b): return _gap(a[0], a[1]) < _gap(b[0], b[1]) if _gap(a[0], a[1]) != _gap(b[0], b[1]) else a[0].index < b[0].index)
 	for pair in found:
-		if [pair[1], pair[0]] in found:
+		if pair[1].is_tough():
+			# He shakes them off.
+			pair[0].release_grab()
+			pair[0].update_shapes()
+			events.append({"type": "escape", "x": pair[1].x, "y": pair[1].y + 8.0})
+		elif [pair[1], pair[0]] in found and not pair[0].is_tough():
 			pair[0].release_grab()
 			pair[0].update_shapes()
 		elif pair[0].held_by < 0 and pair[1].held_by < 0:
@@ -594,6 +620,9 @@ func _run_holds(frozen: Array) -> void:
 func _pummel(f, victim) -> void:
 	var damage: float = f.damage_of(f.move.pummel)
 	_hurt(victim, damage, f)
+	if victim.is_finished():
+		# The last of it takes a real blow.
+		victim.percent = victim.health - 0.1
 	var freeze := Combat.hitlag(damage)
 	f.hitlag = freeze
 	victim.hitlag = freeze
@@ -617,8 +646,8 @@ func _release_throw(f, victim) -> void:
 	var at: Vector2 = victim.body_point("chest")
 	var clip_time: float = victim.pose.time
 	_hurt(victim, damage, f)
-	var kb := Combat.knockback(victim.percent, damage, victim.weight(), t.kbg, t.bkb) * launch_rate_on(victim)
-	var angle := Combat.launch_angle(t.angle, kb, false, c)
+	var kb: float = victim.bears(Combat.knockback(victim.felt_percent(), damage, victim.weight(), t.kbg, t.bkb) * launch_rate_on(victim))
+	var angle: float = c.sakurai_ground_angle if victim.is_finished() else Combat.launch_angle(t.angle, kb, false, c)
 	var side: int = -f.facing if t.get("back", false) else f.facing
 	var freeze := Combat.hitlag(damage)
 	f.hitlag = freeze

@@ -51,7 +51,7 @@ func drop(i: int) -> void:
 
 
 func test_the_numbers_are_whole() -> void:
-	check("there are six fights and four difficulties", how.fights.size() == 6 and how.difficulties.size() == 4)
+	check("there are seven fights and four difficulties", how.fights.size() == 7 and how.difficulties.size() == 4)
 	check("every difficulty has a level for every fight", how.difficulties.all(func(d): return d.levels.size() == how.fights.size() and d.levels.all(func(l): return l >= 1 and l <= 9)))
 	check("each one is worth more than the one before", range(1, 4).all(func(i): return how.difficulties[i].score > how.difficulties[i - 1].score))
 	check("each one is harder than the one before", range(1, 4).all(func(i): return range(how.fights.size()).all(func(n): return how.difficulties[i].levels[n] > how.difficulties[i - 1].levels[n] or how.difficulties[i].levels[n] == 9)))
@@ -220,7 +220,7 @@ func test_kept_and_found_again() -> void:
 	check("a run comes back from its file as it was", again != null and again.state == run.state, again.state if again else null)
 	check("with whole numbers", again.state.fight is int and again.state.score is int)
 	check("and the same fight", again.fight() == run.fight() and again.rules() == run.rules())
-	var bad := [["fight", 6], ["fight", -1], ["fight", "2"], ["fighter", "nobody"], ["difficulty", "silly"], ["difficulty", 3.0], ["line", []], ["line", 3], ["lost", 1], ["score", null], ["continues", INF]]
+	var bad := [["fight", 7], ["fight", -1], ["fight", "2"], ["fighter", "nobody"], ["difficulty", "silly"], ["difficulty", 3.0], ["line", []], ["line", 3], ["lost", 1], ["score", null], ["continues", INF]]
 	for b in bad:
 		var s: Dictionary = JSON.parse_string(text)
 		s[b[0]] = b[1]

@@ -6,9 +6,9 @@ extends RefCounted
 ##
 ## data/arcade.json:
 ##   difficulties   stocks, their_stocks: lives each. launch, their_launch: how far you and they fly, times this.
-##                  levels: how well the computer plays, for each fight. score: all points times this
+##                  levels: how well the computer plays, for each fight. health: how much the boss can take. score: all points times this
 ##   fights         foes: who waits there. "a" to "d" are the others in a different order every run, "rival" is his rival
-##                  from "rivals", and "me" is himself. friend: who fights on his side. stages: where, or else at home at
+##                  from "rivals", "me" is himself, and "boss" is the one from "boss", whom nobody can pick. friend: who fights on his side. stages: where, or else at home at
 ##                  the first foe's ("homes"). theirs, yours: stocks, percent and launch, if they differ from the difficulty
 ##   points         what counts, and how much
 ##   continue_share what is left of the points after a continue
@@ -48,7 +48,7 @@ static func _line_up(numbers: Dictionary, roster: Array, fighter: String, rng: R
 			var o = others[i]
 			others[i] = others[k]
 			others[k] = o
-		var who := {"rival": rival, "me": fighter}
+		var who := {"rival": rival, "me": fighter, "boss": numbers.boss}
 		for i in LETTERS.size():
 			who[LETTERS[i]] = others[i % others.size()]
 		var line := []
@@ -78,13 +78,16 @@ static func recall(numbers: Dictionary, roster: Array, stages: Array, kept: Vari
 		if not (s.get(key) is float or s.get(key) is int) or not is_finite(s[key]) or s[key] < 0:
 			return null
 		s[key] = int(s[key])
+	if s.get("line") is Array and s.line.size() == numbers.fights.size() - 1 and numbers.fights[-1].kind == "boss":
+		# Begun before there was a boss. He waits behind the last one now.
+		s.line.append({"foes": [numbers.boss], "stage": numbers.fights[-1].stages[0], "friend": ""})
 	if not s.get("fighter") in roster or not s.get("lost") is bool or not s.get("line") is Array or s.line.size() != numbers.fights.size() or s.fight >= s.line.size():
 		return null
 	if not s.get("difficulty") is String or not numbers.difficulties.any(func(d): return d.id == s.difficulty):
 		return null
 	for i in s.line.size():
 		var l: Variant = s.line[i]
-		if not l is Dictionary or not l.get("foes") is Array or l.foes.size() != numbers.fights[i].foes.size() or not l.foes.all(func(id): return id in roster):
+		if not l is Dictionary or not l.get("foes") is Array or l.foes.size() != numbers.fights[i].foes.size() or not range(l.foes.size()).all(func(k): return l.foes[k] == numbers.boss if numbers.fights[i].foes[k] == "boss" else l.foes[k] in roster):
 			return null
 		if not l.get("stage") in stages or not l.get("friend") is String or not (l.friend in roster if numbers.fights[i].has("friend") else l.friend == ""):
 			return null
@@ -109,6 +112,8 @@ func fight(n: int = state.fight) -> Dictionary:
 	for side in ["yours", "theirs"]:
 		for key in f.get(side, {}):
 			out[side][key] = int(f[side][key]) if key == "stocks" else float(f[side][key])
+	if f.kind == "boss":
+		out.theirs["health"] = float(d.health)
 	return out
 
 

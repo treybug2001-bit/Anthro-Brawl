@@ -77,6 +77,8 @@ func finish(won: bool) -> void:
 	for i in v.team.size():
 		if (v.team[i] == v.team[0]) != won:
 			v.stocks[i] = 1
+			# A boss stays until there is nothing left of him.
+			main.world.fighters[i].percent = maxf(main.world.fighters[i].percent, main.world.fighters[i].health)
 			await knock_out(i)
 	check("the fight is over", v.phase == "over" and v.has_won(0) == won, [v.phase, v.places])
 	for i in 400:
@@ -230,7 +232,7 @@ func _leaving() -> void:
 	var was: Dictionary = main.solo.run.state.duplicate(true)
 	await key(KEY_ESCAPE)
 	check("he can leave there", m.screen == "solo" and not main.solo.is_on() and main.mode == "title", [m.screen, main.mode])
-	check("and the run waits", names()[0] == "GO ON WITH YOUR RUN" and "fight 5 of 6" in m.rows()[0].hint, m.rows()[0])
+	check("and the run waits", names()[0] == "GO ON WITH YOUR RUN" and "fight 5 of 7" in m.rows()[0].hint, m.rows()[0])
 	choose("GO ON WITH YOUR RUN")
 	check("just as he left it", m.screen == "run" and main.solo.run.state == was, main.solo.run.state)
 
@@ -255,11 +257,15 @@ func _walking_out() -> void:
 
 func _the_end() -> void:
 	var run = main.solo.run
-	check("last of all he meets himself", run.fight().kind == "mirror" and run.fight().foes == ["flak"], run.fight())
+	check("nearly at the end he meets himself", run.fight().kind == "mirror" and run.fight().foes == ["flak"], run.fight())
 	await frames(20)
 	m.act(KEYS, "ok")
 	check("in another colour", main.world.fighters[1].character.id == "flak" and main.colors[1] != main.colors[0], main.colors)
 	await finish(true)
+	await frames(5)
+	m.act(KEYS, "ok")
+	m.act(KEYS, "ok")
+	await _the_boss(run)
 	check("after the last one there is nothing more on the map", m.screen == "tally" and run.is_done() and names() == ["GO ON"], names())
 	await frames(5)
 	var score: int = run.state.score
@@ -272,6 +278,44 @@ func _the_end() -> void:
 	check("everything is on show", m.run_screens._shown == m.run_screens._steps(), m.run_screens._shown)
 	choose("ONCE MORE")
 	check("once more leads to the select", m.screen == "select" and m.picking_for == "solo" and m.picks[0].id == "flak", m.screen)
+
+
+## The one who waits behind all of them: a bar instead of a card, and a fight that ends with his health.
+func _the_boss(run) -> void:
+	check("and last of all the boss", m.screen == "run" and run.fight().kind == "boss" and run.fight().foes == ["magnus"] and main.data.stage.id == "arena", [m.screen, run.fight()])
+	check("he has a name and a face", main.fighter_name("magnus") == "Ringmaster Magnus" and main.portraits.still("magnus") != null)
+	await frames(20)
+	m.act(KEYS, "ok")
+	check("somebody else plays him than the others", main.cpus[1] != null and main.cpus[1].get_script() == main.BossBrain and main.cpus[1].level == 5, main.cpus)
+	await to_play()
+	var boss = main.world.fighters[1]
+	await frames(30)
+	check("he has a bar and no card", main.match_hud._bar.visible and not main.match_hud._cards[1].visible and main.match_hud._cards[0].visible and boss.health == 270.0, boss.health)
+	var whip = main.fighter_views[1]._whip
+	check("and a whip, which hangs from his hand to the floor", whip != null and whip._now[0].distance_to(whip.handle()) < 2.0 and whip._now[-1].y < 3.0 and whip._now[-1].distance_to(whip._now[0]) < 29.0, [whip._now[0], whip._now[-1], whip.handle()])
+	boss.stagger = 59.0
+	main.world.fighters[0].x = boss.x - 12.0
+	main.world.fighters[0].facing = 1
+	boss.lose_balance(5.0)
+	await frames(4)
+	check("the bar shows how he reels", boss.open_left > 0 and main.match_hud._boss[0] == 1)
+	boss.percent = 140.0
+	boss.open_left = 1
+	for i in 240:
+		if boss.enraged:
+			break
+		await frames(1)
+	await frames(50)
+	check("half of it gone: red, hot and angry", boss.enraged and main.match_hud._boss[1] < 0.5 and whip._hot > 0.5, [boss.state, main.match_hud._boss, whip._hot])
+	boss.percent = boss.health
+	await knock_out(1)
+	check("without any left he can go", main.world.versus.phase == "over" and main.world.versus.has_won(0), main.world.versus.phase)
+	await frames(40)
+	check("and his bar stays empty", main.match_hud._boss[1] == 0.0, main.match_hud._boss)
+	for i in 400:
+		if m.is_open():
+			return
+		await frames(1)
 
 
 func _giving_up() -> void:
@@ -339,7 +383,21 @@ func _replay() -> void:
 	await frames(5)
 	m.act(KEYS, "ok")
 	m.act(KEYS, "ok")
-	check("where the run goes on", m.screen == "finale" and main.solo.ending.all, m.screen)
+	check("where the run goes on", m.screen == "run" and main.solo.run.fight().kind == "boss", m.screen)
+	await frames(20)
+	m.act(KEYS, "ok")
+	await finish(true)
+	check("his own replay is kept as well, health and all", main.replays.last != "" and m._can_watch(), main.replays.last)
+	m.act(KEYS, "ok")
+	m.act(KEYS, "more")
+	check("and can be watched", main.mode == "replay" and main.world.fighters[1].health == main.solo.how.difficulties[0].health, [main.mode, main.world.fighters[1].health])
+	await frames(30)
+	m.act(KEYS, "back")
+	state = main.solo.run.state.duplicate(true)
+	await frames(5)
+	m.act(KEYS, "ok")
+	m.act(KEYS, "ok")
+	check("and then it is over", m.screen == "finale" and main.solo.ending.all, m.screen)
 	check("without a continue there is a bonus", main.solo.ending.bonus == 5000 and main.solo.ending.score == state.score + 5000, main.solo.ending)
 	for file in DirAccess.get_files_at(TAPES):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TAPES.path_join(file)))

@@ -75,7 +75,7 @@ func tick(events: Array) -> void:
 			var at := Vector2(e.x, e.y)
 			knockouts.append({"at": at, "left": KO_FRAMES})
 			_kicks.append({"way": -Knockout.inward(at, blast), "size": Knockout.size_of(e, blast), "age": 0})
-		elif e.type == "quake":
+		elif e.type in ["quake", "roar", "rage"]:
 			_shaken = 0
 
 

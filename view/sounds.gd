@@ -1,7 +1,8 @@
 extends Node
 ## Plays the sounds. It listens to the events of each simulation frame, and to what the fighters have started
 ## doing. Decoration only. The files are made by art/sound/make_sounds.gd, those of unarmed blows by art/sound/make_hits.py, and
-## those of knockouts by art/sound/make_kos.py, and the people round a ring by art/sound/make_crowd.py.
+## those of knockouts by art/sound/make_kos.py, the people round a ring by art/sound/make_crowd.py,
+## and a lion and his whip by art/sound/make_beast.py.
 
 const Music := preload("res://view/music.gd")
 const Voices := preload("res://view/voices.gd")
@@ -179,6 +180,15 @@ func _hear_event(e: Dictionary) -> void:
 				_hear("whistle" if e.full else "pump", 0.0, 1.0 if e.full else 0.85 + 0.06 * e.level)
 		"needle_ready":
 			_hear("needle_ready", 0.0, 1.3 if e.full else 1.0)
+		"armor" when e.has("way"):
+			_hear("hit_light" if e.damage < 7.0 else "hit_medium" if e.damage < 13.0 else "hit_heavy")
+			if e.sweet:
+				_hear("hit_sweet", RING)
+		"staggered":
+			_hear("shield_break")
+			_hear("lion_growl", 2.0)
+		"rage":
+			_hear("lion_growl", 3.0, 0.9)
 		"armor":
 			# A dull thud: nothing gives.
 			_hear("shield_hit", clampf(e.damage * 0.3 - 4.0, -4.0, 0.0), 0.72)
@@ -215,7 +225,7 @@ func _hear_event(e: Dictionary) -> void:
 func _hear_people(e: Dictionary) -> void:
 	if e.type in ["go", "game"]:
 		_hear("ring_bell", -2.0)
-	elif e.type == "ko":
+	elif e.type in ["ko", "staggered"]:
 		_hear("crowd_cheer")
 	elif e.type == "hit" and e.tumble and e.lethal and absi(main.world.frame - _last.get("crowd_gasp", -GASP_REST)) >= GASP_REST:
 		_hear("crowd_gasp")

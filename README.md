@@ -1,6 +1,6 @@
 # Anthro Brawl
 
-A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters, five stages, real matches
+A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters and a boss, five stages, real matches
 for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run to fight
 through alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
@@ -36,8 +36,11 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 
 ## Solo
 
-- **Arcade**, under Solo on the title: six fights in a row, each a little harder. Two duels, a tag team with somebody you have beaten at your side, your rival,
-  three tired opponents at once, and your own reflection. Who waits where is different every run. A boss at the end is still to come.
+- **Arcade**, under Solo on the title: seven fights in a row, each a little harder. Two duels, a tag team with somebody you have beaten at your side, your rival,
+  three tired opponents at once, your own reflection, and the boss. Who waits where is different every run.
+- **The boss** is Ringmaster Magnus, a huge lion who took the whip from his tamer. Nobody can pick him. He has health instead of stocks, in a bar across the
+  top. Blows hurt him but do not move him, and nobody gets hold of him. Every blow also fills the gold bar below. When it is full he staggers, and for a few
+  seconds you can launch, grab and throw him like anybody else. At half his health he loses his temper: harder blows, shorter rests, and one blow straight after another.
 - On the fighter select, up and down set the difficulty: Easy, Normal, Hard or Brutal. It decides how well the computer plays, how many stocks both sides have,
   and what points are worth (times 1, 1.5, 2 and 3).
 - Every fight lasts five minutes at most. If time runs out, you have lost, however far ahead you were.
@@ -47,7 +50,8 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
   There is one run at a time: a new one ends the old one, which still counts for the best scores.
 - Best scores are kept for every fighter on every difficulty. One star: all the way through. Two stars: without a continue.
 - Each fight is saved as a replay like any other match. Tab, or Y, on the points screen shows it.
-- The fights, difficulties, rivals and points are in `data/arcade.json`. `sim/arcade.gd` explains how to read it.
+- The fights, difficulties, rivals and points are in `data/arcade.json`. `sim/arcade.gd` explains how to read it. How the boss fights is in
+  `data/bosses.json` and `sim/boss_brain.gd`, what makes him a boss in `data/characters/magnus.json`, and his moves are in `data/moves/magnus.json`.
 
 ## Matches
 
@@ -190,6 +194,7 @@ that to work, the simulation may only depend on its own state and the pads: no `
 | Yuzu | A ninja determined to win, no matter what | "Again! Until I win!" |
 | Bruno | A huge brute, dumb as a rock, and only cares about his muscles | "Thank you, biceps!" |
 | Dr. Trotter | A cheerful family doctor who treats every fight like an appointment | "Take two and call me in the morning!" |
+| Ringmaster Magnus, the boss | A grand showman with perfect manners, until he loses his temper | "My ring, my rules." |
 
 Everybody has 34 to 40 lines, shouts and groans: when he is picked, before a match, after a knockout, when he comes back, when he wins, for his
 special moves, and for blows he deals and takes. His mouth moves with them.
@@ -205,7 +210,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
   The top of `make_voices.py` says what it needs. On this computer that is in `D:/AI/Code/voice-tools`, and `env/Scripts/python.exe` in there is the
   Python to use. Every line is said eight times. The take with the right words, the right length and the most of his voice is kept.
 - `art/sound/voices/people/` holds how each of them talks, shouts and suffers. All lines are said with those voices. `cast_voices.py` makes up new ones.
-  `body` in `people.json` makes a man bigger than any real one: Bruno is about 40% bigger, a little slower, and rougher.
+  `body` in `people.json` makes a man bigger than any real one: Bruno is about 40% bigger, a little slower, and rougher. Magnus is about 20% bigger.
 - **Real people:** record a line, give it the name of ours in `voices/` (`flak_ko_2.wav`, also `.ogg` or `.mp3`, but only one of each name) and import.
   `flak_ko_4.wav` would be one more remark after a knockout, and is found by itself.
 - `data/voices.json` says when they speak, how often, how loud and what goes before what. `view/voices.gd` does it.
@@ -248,7 +253,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
-| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows and knockouts `blender -b --factory-startup --python art/sound/make_hits.py` and `make_kos.py` |
+| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py` and `make_beast.py` |
 | `tests/` | Headless mechanic tests |
 | `tools/` | Making a release, and matches between computers to judge the balance |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
@@ -292,6 +297,7 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_sound_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_menu_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_arcade_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_boss_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_solo_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
@@ -975,13 +981,19 @@ Your table gives six values for each of the first three characters. Everything e
 - The slow motion on the last hit only comes when just two are left and one of them is on his last stock.
 
 **Solo: the Arcade** (`data/arcade.json`)
-- You chose the Arcade as the first solo mode. The six fights, their order, the texts, the four difficulties and all points are mine.
+- You chose the Arcade as the first solo mode. The fights, their order, the texts, the four difficulties and all points are mine.
+- You asked for a large lion as the boss and left his profession to me: a ringmaster, in a red tailcoat and a top hat, with a whip. His name, voice, moves and
+  numbers are mine too. His health is 220 on Easy, 270 on Normal, 340 on Hard and 420 on Brutal.
+- 50 points of damage in a short time stagger him for three and a half seconds. Two and a half seconds without a hit, and the gold bar runs down again.
+- A blow never sends him off the stage while he has health left, and his own blows are never stopped by yours. When his health is gone, any blow sends him out.
+- Most of his blows come after a clear sign, none before frame 9, and he rests after each. Higher levels rest less, see you sooner and aim better.
+- He follows you off the ring, and climbs back up after you.
 - Rivals: Flak and Marshal Talon, Halvard and Yuzu, Bruno and Dr. Trotter.
 - Everybody waits at home: Flak and Talon on the airstrip, Yuzu at the springs, Halvard on the rooftop, Trotter on his hospital, Bruno in his ring. If that
   would be the same stage twice in a row, the next opponent's home is taken.
 - The three at once start every stock at 40%, have one stock each and fly 1.25 times as far. On Easy they all fly a little further, and you a little less far.
 - Computers of the same level as the opponents of Normal win about three of four early fights, and one of three against the rival and the reflection.
-- A match can now be uneven: `each` in its rules gives a fighter his own stocks, starting damage and launch power, and `against_clock` names the side that loses
+- A match can now be uneven: `each` in its rules gives a fighter his own stocks, starting damage and launch power, or a boss his health, and `against_clock` names the side that loses
   when time runs out. Only the Arcade uses them. All other matches are exactly as before.
 - Your run and best scores are in `solo.json` in the game's user folder, next to your other choices.
 
@@ -1311,13 +1323,21 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
 
+**The boss**
+- [ ] Does Magnus look and move like a ringmaster who used to be the lion in the cage?
+- [ ] Can you tell each of his blows early enough to get away? Which one feels unfair?
+- [ ] Is it clear that he cannot be moved until the gold bar is full, and what to do when he staggers?
+- [ ] Does the second half, when he loses his temper, feel different enough?
+- [ ] Is the fight too long or too short on Normal? Is he too easy or too hard for the last fight?
+- [ ] Listen to his voice, the whip and the roar.
+
 **The Arcade**
 - [ ] Play a run on Normal. Does it get harder at the right pace, or is a fight out of line?
 - [ ] Tag team: is your partner a help, or in your way?
 - [ ] Three at once: fun, or only chaos?
 - [ ] Lose a fight on purpose. Is half of the points the right price for a continue?
 - [ ] Leave on the map, close the game, and go on. Is everything as you left it?
-- [ ] Is six fights the right length, with a boss still to come?
+- [ ] Is a run of seven fights the right length?
 - [ ] Try Hard, and one fight on Brutal. Are they worth their points?
 
 **The hospital and the arena**

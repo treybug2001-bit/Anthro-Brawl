@@ -1,0 +1,118 @@
+{
+	"name": "Ringmaster Magnus",
+	"description": "The lion who took the whip from his tamer. Nobody plays him. He waits at the end of the Arcade.",
+	"attributes": {
+		"Body": {
+			"weight": 150.0,
+			"ecb_half_width": 5.0,
+			"ecb_height": 23.0
+		},
+		"Air": {
+			"gravity": 0.13,
+			"fall_speed": 2.4,
+			"fast_fall_speed": 3.0,
+			"air_speed": 1.0,
+			"air_accel_stick": 0.035,
+			"air_accel_base": 0.02,
+			"air_friction": 0.012
+		},
+		"Jump": {
+			"jumpsquat_frames": 7,
+			"short_hop_window_frames": 10,
+			"full_hop_speed": 3.1,
+			"short_hop_speed": 1.9,
+			"jump_stick_speed": 0.9,
+			"jump_momentum_mult": 0.85,
+			"jump_max_x_speed": 1.5,
+			"air_jump_speed": 2.8,
+			"air_jump_stick_speed": 0.85,
+			"max_jumps": 2
+		},
+		"Walk": {
+			"walk_speed": 0.95,
+			"walk_accel": 0.10,
+			"traction": 0.085,
+			"turn_frames": 10,
+			"turn_flip_frame": 2,
+			"turn_walk_frame": 4
+		},
+		"Dash and run": {
+			"dash_speed": 1.7,
+			"dash_frames": 30,
+			"dash_to_run_frame": 16,
+			"dash_redash_frame": 16,
+			"dash_back_accel": 0.2,
+			"dash_back_speed": 1.7,
+			"run_speed": 1.85,
+			"run_accel_stick": 0.09,
+			"run_accel_base": 0.02,
+			"skid_frames": 14,
+			"skid_turn_frames": 20,
+			"skid_turn_flip_frame": 7,
+			"skid_turn_accel": 0.21,
+			"skid_brake": 0.15
+		},
+		"Crouch, land, shield": {
+			"squat_frames": 8,
+			"squat_rise_frames": 10,
+			"landing_frames": 6,
+			"shield_on_frames": 8,
+			"shield_off_frames": 15,
+			"shield_radius": 14.5,
+			"roll_frames": 38,
+			"roll_safe_to": 23,
+			"roll_turn_frame": 31,
+			"roll_x": 33
+		},
+		"Techs": {
+			"tech_roll_x": 32.0,
+			"getup_roll_x": 28.0
+		},
+		"Held": {
+			"collar_depth": 3.0
+		},
+		"Ledge": {
+			"ledge_grab_reach": 10.5,
+			"ledge_grab_low": 10.0,
+			"ledge_grab_high": 28.0,
+			"ledge_hang_x": 4.4,
+			"ledge_hang_y": 22.5,
+			"ledge_catch_frames": 7,
+			"ledge_climb_frames": 38,
+			"ledge_climb_intangible_frames": 34,
+			"ledge_climb_x": 8.0,
+			"ledge_roll_frames": 52,
+			"ledge_roll_intangible_frames": 38,
+			"ledge_roll_x": 28.0,
+			"ledge_jump_frames": 13,
+			"ledge_jump_speed": 2.9,
+			"ledge_jump_x_speed": 0.9
+		}
+	},
+	"whip": {"handle": [0.361, 0.188, 0.078], "loose": 27.0},
+	"boss": {
+		"_about": "What makes him a boss wherever a match gives him health (see sim/fighter.gd). stagger: so much damage in a short time takes his balance, and for open_frames anybody can launch, grab and throw him. After calm_after frames without a hit he gets calm_speed of it back per frame. counts_as: blows send him no further than they would somebody with this much damage, and never with more than most_knockback, until the last one, which has last_knockback. rage_at: this share of his health gone, and he loses his temper, and his blows do rage_damage times as much.",
+		"stagger": 50.0,
+		"open_frames": 210,
+		"calm_after": 150,
+		"calm_speed": 0.25,
+		"reel_speed": 1.7,
+		"counts_as": 45.0,
+		"most_knockback": 92.0,
+		"last_knockback": 330.0,
+		"rage_at": 0.5,
+		"rage_damage": 1.15
+	},
+	"hurtboxes": [
+		{"part": "head", "from": "skull", "to": "snout", "radius": 3.3},
+		{"part": "body", "from": "neck", "to": "hips", "radius": 4.2},
+		{"part": "arm", "from": "shoulder.L", "to": "elbow.L", "radius": 2.0},
+		{"part": "arm", "from": "elbow.L", "to": "hand.L", "radius": 1.3},
+		{"part": "leg", "from": "hip.L", "to": "knee.L", "radius": 2.0},
+		{"part": "leg", "from": "knee.L", "to": "toe.L", "radius": 1.7},
+		{"part": "arm", "from": "shoulder.R", "to": "elbow.R", "radius": 2.0},
+		{"part": "arm", "from": "elbow.R", "to": "hand.R", "radius": 1.3},
+		{"part": "leg", "from": "hip.R", "to": "knee.R", "radius": 2.0},
+		{"part": "leg", "from": "knee.R", "to": "toe.R", "radius": 1.7}
+	]
+}

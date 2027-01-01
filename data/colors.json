@@ -151,6 +151,9 @@
 			"PAD": "#fbf6ee", "PAD_E": "#de3a7c", "STRAP": "#7a2348", "STRAP_T": "#ffb0d0", "GEM": "#3f8ad0",
 			"TAPE": "#fbd3e2", "TAPE_D": "#cf7f9f", "DIRT": "#d38fae"}}
 	],
+	"magnus": [
+		{"id": "classic", "name": "Classic", "chips": ["#a8161e", "#e8b53a", "#b9742c"]}
+	],
 	"trotter": [
 		{"id": "classic", "name": "Classic", "chips": ["#f1eff3", "#5a9ae6", "#f59aa6"]},
 		{"id": "night", "name": "Night Shift", "chips": ["#23262f", "#b3202c", "#e2a58e"], "eyes": {"iris": "#5e1c12"}, "paint": {"HAIR": "#2c2326", 

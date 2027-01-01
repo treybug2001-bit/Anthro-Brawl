@@ -207,6 +207,10 @@ func listen() -> Array:
 	for e in main.world.events:
 		if e.type == "hit":
 			_struck(e)
+		elif e.type == "armor" and e.has("way") and e.damage >= how.rules.hurt_damage:
+			_want(e.victim, "hurt")
+		elif e.type == "rage":
+			_want(e.fighter, "rage")
 	for f in main.world.fighters:
 		_begin_state(f)
 		_exert(f)

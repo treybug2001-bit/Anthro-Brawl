@@ -19,6 +19,8 @@ const WON := "win"
 var main
 ## {fighter id: texture}, each in his own colours.
 var heads := {}
+## The bosses, who are met once in an evening, if at all. They are fetched while nobody waits for them, and then stay: {id: model, or null}
+var _bosses := {}
 ## For each side, the head of somebody who wears other ones.
 var _others: Array = []
 ## The live pictures: [{view, holder, camera, player, id, color, face, mood}]
@@ -37,9 +39,10 @@ var _coming: Array = []
 
 func _ready() -> void:
 	for id in main.data.settings.roster:
-		var set_ := _studio(HEAD_SIZE)
-		_take_head(set_, id, 0)
-		heads[id] = set_.view.get_texture()
+		_keep_head(id)
+	for id in main.data.settings.bosses:
+		_bosses[id] = null
+		ResourceLoader.load_threaded_request(_model_of(id))
 	for i in MOST:
 		var other := _studio(HEAD_SIZE)
 		other.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -52,6 +55,25 @@ func _ready() -> void:
 		set_.camera.fov = 26.0
 		set_.camera.position = NEAR
 		_live.append(set_)
+
+
+func _model_of(id: String) -> String:
+	return "res://models/%s.glb" % id
+
+
+func _keep_head(id: String) -> void:
+	var set_ := _studio(HEAD_SIZE)
+	_take_head(set_, id, 0)
+	heads[id] = set_.view.get_texture()
+
+
+## The still head of anybody, in his own colours. Waits for a boss who is not there yet.
+func still(id: String) -> Texture2D:
+	if _bosses.has(id) and _bosses[id] == null:
+		_bosses[id] = ResourceLoader.load_threaded_get(_model_of(id))
+	if not heads.has(id):
+		_keep_head(id)
+	return heads[id]
 
 
 func set_quality(msaa: int, every: int) -> void:
@@ -105,7 +127,7 @@ func _take_head(set_: Dictionary, id: String, color: int) -> void:
 ## The still head of the fighter on this side, in the colours he wears.
 func head(i: int, id: String, color: int) -> Texture2D:
 	if color == 0:
-		return heads[id]
+		return still(id)
 	var set_: Dictionary = _others[i]
 	if set_.id != id or set_.color != color:
 		_take_head(set_, id, color)
@@ -116,7 +138,7 @@ func _put(set_: Dictionary, id: String, color := 0) -> void:
 	for child in set_.holder.get_children():
 		set_.holder.remove_child(child)
 		child.queue_free()
-	var model: Node3D = load("res://models/%s.glb" % id).instantiate()
+	var model: Node3D = load(_model_of(id)).instantiate()
 	model.rotation_degrees.y = -62.0
 	set_.holder.add_child(model)
 	set_.player = model.find_children("*", "AnimationPlayer")[0]
@@ -155,6 +177,9 @@ func _collect() -> void:
 		for all in _near:
 			if all.has(path):
 				all[path] = skin
+	for id in _bosses:
+		if _bosses[id] == null and ResourceLoader.load_threaded_get_status(_model_of(id)) == ResourceLoader.THREAD_LOAD_LOADED:
+			still(id)
 
 
 ## The big ones breathe, blink, and shout while they show off.
@@ -201,7 +226,8 @@ func _frame_head(set_: Dictionary, id: String) -> void:
 ## Puts a fighter in one of the big pictures, seen from the left or the right, and returns it.
 func live(slot: int, id: String, color := 0, wide := false) -> Texture2D:
 	var set_: Dictionary = _live[slot]
-	set_.camera.position = WIDE if wide else NEAR
+	# Somebody very big is seen from further away.
+	set_.camera.position = (WIDE if wide else NEAR) * float(Face.eyes_of(id).get("body_far", 1.0))
 	if set_.id != id:
 		_put(set_, id, color)
 	elif set_.color != color:

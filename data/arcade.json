@@ -3,10 +3,10 @@
 	"minutes": 5,
 	"continue_share": 0.5,
 	"difficulties": [
-		{"id": "easy", "name": "Easy", "about": "For your first runs. They are slow to react, and you have a stock more", "score": 1.0, "stocks": 3, "their_stocks": 2, "launch": 0.9, "their_launch": 1.1, "levels": [1, 1, 2, 3, 1, 3]},
-		{"id": "normal", "name": "Normal", "about": "Even fights that get harder and harder", "score": 1.5, "stocks": 2, "their_stocks": 2, "launch": 1.0, "their_launch": 1.0, "levels": [3, 4, 4, 5, 3, 6]},
-		{"id": "hard", "name": "Hard", "about": "They know what they are doing, right from the start", "score": 2.0, "stocks": 2, "their_stocks": 2, "launch": 1.0, "their_launch": 1.0, "levels": [6, 7, 7, 8, 5, 9]},
-		{"id": "brutal", "name": "Brutal", "about": "All of them at their best, and with a stock more than you", "score": 3.0, "stocks": 2, "their_stocks": 3, "launch": 1.0, "their_launch": 1.0, "levels": [9, 9, 9, 9, 8, 9]}
+		{"id": "easy", "name": "Easy", "about": "For your first runs. They are slow to react, and you have a stock more", "score": 1.0, "stocks": 3, "their_stocks": 2, "launch": 0.9, "their_launch": 1.1, "levels": [1, 1, 2, 3, 1, 3, 2], "health": 220},
+		{"id": "normal", "name": "Normal", "about": "Even fights that get harder and harder", "score": 1.5, "stocks": 2, "their_stocks": 2, "launch": 1.0, "their_launch": 1.0, "levels": [3, 4, 4, 5, 3, 6, 5], "health": 270},
+		{"id": "hard", "name": "Hard", "about": "They know what they are doing, right from the start", "score": 2.0, "stocks": 2, "their_stocks": 2, "launch": 1.0, "their_launch": 1.0, "levels": [6, 7, 7, 8, 5, 9, 8], "health": 340},
+		{"id": "brutal", "name": "Brutal", "about": "All of them at their best, and with a stock more than you", "score": 3.0, "stocks": 2, "their_stocks": 3, "launch": 1.0, "their_launch": 1.0, "levels": [9, 9, 9, 9, 8, 9, 9], "health": 420}
 	],
 	"fights": [
 		{"kind": "duel", "title": "First fight", "foes": ["a"], "about": "{foes} wants to see what you are made of"},
@@ -15,10 +15,13 @@
 		{"kind": "rival", "title": "Your rival", "foes": ["rival"], "about": "It had to come to this. {foes} has been waiting"},
 		{"kind": "crowd", "title": "Three at once", "foes": ["b", "c", "d"], "stages": ["arena"], "about": "They want revenge, all at the same time. But they are tired, and fly far",
 			"theirs": {"stocks": 1, "percent": 40, "launch": 1.25}},
-		{"kind": "mirror", "title": "Your own reflection", "foes": ["me"], "stages": ["rooftop", "airstrip"], "about": "Nobody knows your moves better than you do. Or does somebody?"}
+		{"kind": "mirror", "title": "Your own reflection", "foes": ["me"], "stages": ["rooftop", "airstrip"], "about": "Nobody knows your moves better than you do. Or does somebody?"},
+		{"kind": "boss", "title": "The ringmaster", "foes": ["boss"], "stages": ["arena"], "about": "It was his tournament all along. Nothing moves him until the gold bar is full. Then launch him",
+			"theirs": {"stocks": 1, "launch": 1.0}}
 	],
+	"boss": "magnus",
 	"rivals": {"flak": "talon", "talon": "flak", "halvard": "yuzu", "yuzu": "halvard", "bruno": "trotter", "trotter": "bruno"},
-	"homes": {"flak": "airstrip", "talon": "airstrip", "halvard": "rooftop", "yuzu": "springs", "bruno": "arena", "trotter": "hospital"},
+	"homes": {"flak": "airstrip", "talon": "airstrip", "halvard": "rooftop", "yuzu": "springs", "bruno": "arena", "trotter": "hospital", "magnus": "arena"},
 	"points": {
 		"win": 1000,
 		"each_fight": 250,

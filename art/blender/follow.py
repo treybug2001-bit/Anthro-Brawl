@@ -59,6 +59,8 @@ def through(frames, f, move, armed=False):
     hits = move.get("hitboxes") or []
     holds = "throw" in move or move.get("grab") or any(h.get("grab") for h in hits)
     struck = {h["at"][-1] for h in hits if h.get("at", "")[:-2] in ("hand", "elbow", "shoulder", "claw")}
+    if any(p.get("lash") for p in poses):
+        struck.add("R")     # a whip leads the hand that swings it
     last = max([h["active"][1] for h in hits] + [move.get("throw", {}).get("frame", 0)])
     if any(p.get("both") or p.get("tool") for p in poses):
         struck |= {"L", "R"}

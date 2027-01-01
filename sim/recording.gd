@@ -208,7 +208,7 @@ static func is_number(v: Variant) -> bool:
 
 ## What one fighter has for himself in an uneven match.
 static func _is_own(o: Variant) -> bool:
-	return o is Dictionary and o.keys().all(func(key): return key in ["stocks", "percent", "launch"]) and o.values().all(func(v): return is_number(v) and v >= 0 and v < 1000)
+	return o is Dictionary and o.keys().all(func(key): return key in ["stocks", "percent", "launch", "health"]) and o.values().all(func(v): return is_number(v) and v >= 0 and v < 1000)
 
 
 ## Does everything in here have the shape it should have? Whether there is such a stage or fighter is up to others.

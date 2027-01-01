@@ -30,6 +30,11 @@
 			"talk": 210,
 			"shout": 330,
 			"pain": 350
+		},
+		"magnus": {
+			"talk": 130,
+			"shout": 230,
+			"pain": 230
 		}
 	},
 	"self": {
@@ -40,6 +45,11 @@
 			"talk": {"size": 1.35, "slow": 1.15, "gravel": 0.35},
 			"shout": {"size": 1.4, "slow": 1.12, "gravel": 0.35},
 			"pain": {"size": 1.4, "slow": 1.12, "gravel": 0.35}
+		},
+		"magnus": {
+			"talk": {"size": 1.18, "slow": 1.06, "gravel": 0.15},
+			"shout": {"size": 1.22, "slow": 1.05, "gravel": 0.25},
+			"pain": {"size": 1.22, "slow": 1.05, "gravel": 0.25}
 		}
 	},
 	"fighters": {
@@ -72,6 +82,11 @@
 			"talk": "Good morning, good morning! Come in, sit down, and tell me all about it. Now, this may sting a little, but trust me, I'm a doctor.",
 			"shout": "Clear! Here we go! Next patient! Doctor's orders! Hold still! Coming through!",
 			"pain": "Ow! Ugh! Aagh! Oof! Argh! Aaaah!"
+		},
+		"magnus": {
+			"talk": "Ladies and gentlemen, welcome to my ring. Tonight, the greatest show on earth has only one star. And he is standing right here.",
+			"shout": "Bow before the king! Jump! Dance! The show belongs to me! Rraaargh!",
+			"pain": "Ugh! Gaaah! Oof! Argh! How dare you! Aaaargh!"
 		}
 	}
 }

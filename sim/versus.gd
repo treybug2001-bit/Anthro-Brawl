@@ -12,8 +12,8 @@ extends RefCounted
 ##   teams          teams fight each other. A team is out with the last stock of its last fighter, and wins or loses together
 ##   team_damage    attacks reach teammates too. Only means something with teams
 ## and two that only uneven matches have, like those of the Arcade:
-##   each           for every fighter his own {stocks, percent, launch}: lives, damage to start with, and how far he flies,
-##                  times this
+##   each           for every fighter his own {stocks, percent, launch, health}: lives, damage to start with, and how far he
+##                  flies, times this. health is all a boss can take (see sim/fighter.gd), and only bosses have it
 ##   against_clock  the team that has lost when time runs out, whoever is ahead. Only for two sides
 
 const Pad := preload("res://sim/pad.gd")
@@ -182,6 +182,7 @@ func _line_up(percent: float, who: Array) -> void:
 		f._stand_on(f._find_landing(f.x, f.y - 1.0, f.x, f.y + 1.0))
 		f._set_state("wait", 0)
 		f.percent = percent if percent >= 0.0 else own(i, "percent", rules.start_percent)
+		f.health = own(i, "health", 0.0) if f.character.has("boss") else 0.0
 		f.update_shapes()
 	for f in world.fighters:
 		f.pose.restless = true

@@ -26,7 +26,7 @@ extends RefCounted
 ##   plunge  leaps with whoever he holds, both of them steer, and the throw lets go once they hit the floor
 ##   whirl   on the floor the stick slides him along while he spins
 ##   mash    pressing special again and again in the air lifts him, once in a jump
-## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor. A blow held back can
+## A rush can have an "air_angle" of its own, and a "land_move" for when it dives into the floor, as a leap can for when it comes down. A blow held back can
 ## be put away for later with shield: "keeps". A leap with "only_in_air" leaves him on the floor if that is where he is.
 ## A hitbox with a "draw" hauls whoever it hits to a spot next to him, for the next hit of the same move.
 ## Shots fly straight, or fall and bounce along the floor: {"kind", "gravity", "fall_cap", "bounce", "bounce_most"}.
@@ -195,6 +195,10 @@ func run() -> bool:
 		_rush(m.rush)
 	if m.has("mash"):
 		_rise_by_mashing(m.mash)
+	if m.has("roar") and f.state_frame == m.roar.from:
+		f.world.events.append({"type": "roar", "x": f.x, "y": f.y, "fighter": f.index})
+	if f.state_frame == m.get("quake_frame", -1) and f.grounded:
+		f.world.events.append({"type": "quake", "x": f.x, "y": f.y, "fighter": f.index})
 	if m.has("about") and not _asked and f.state_frame >= m.about.from_frame and f.state_frame <= m.about.until_frame and f.pad.x * f.facing <= -m.about.stick:
 		# Once in a move.
 		_asked = true
@@ -698,12 +702,13 @@ func crash() -> bool:
 
 ## Dives into the floor. Returns true when that is a blow of its own.
 func slam() -> bool:
-	if not f.move.get("rush", {}).has("land_move") or f.state_frame < f.move.rush.go_frame:
+	var r: Dictionary = f.move.get("rush", f.move.get("leap", {}))
+	if not r.has("land_move") or f.state_frame < r.get("go_frame", r.get("leap_frame", 0)):
 		return false
-	f.vx *= f.move.rush.land_carry
-	var quakes: bool = f.move.rush.get("quake", false)
+	f.vx *= r.land_carry
+	var quakes: bool = r.get("quake", false)
 	var struck: Dictionary = f.hit_targets
-	f._choose(f.move.rush.land_move)
+	f._choose(r.land_move)
 	f.change_state("attack", 0)
 	if quakes:
 		# Whoever he has already hit on the way down does not get the shock of it as well.

@@ -14,6 +14,7 @@ const Help := preload("res://view/help.gd")
 const Training := preload("res://view/training.gd")
 const Effects := preload("res://view/effects.gd")
 const Gear := preload("res://view/gear.gd")
+const BossBrain := preload("res://sim/boss_brain.gd")
 const Bag := preload("res://view/bag.gd")
 const KoOverlay := preload("res://view/ko_overlay.gd")
 const CameraRig := preload("res://view/camera_rig.gd")
@@ -128,6 +129,8 @@ var camera := Camera3D.new()
 var camera_rig
 ## Keeps every model loaded, so switching character does not stall.
 var _models: Array = []
+## How the bosses fight, from data/bosses.json.
+var bosses := {}
 var fighter_views: Array = []
 ## What each fighter wears: numbers for view/colors.gd.
 var colors := []
@@ -161,6 +164,7 @@ func _ready() -> void:
 	data.load_all()
 	for id in data.settings.roster:
 		_models.append(load("res://models/%s.glb" % id))
+	bosses = GameData.load_json("res://data/bosses.json")
 	rules = data.rules.duplicate()
 	book = GameData.load_json("res://data/lessons.json")
 	stage_choice = data.settings.stage
@@ -468,7 +472,9 @@ func leave_replay() -> void:
 func _start_match(picks: Array, how: Dictionary) -> void:
 	for i in picks.size():
 		_add_player(GameData.load_character(picks[i].id), picks[i].get("color", 0))
-		if picks[i].get("source", Menus.CPU) == Menus.CPU:
+		if picks[i].get("source", Menus.CPU) == Menus.CPU and bosses.has(picks[i].id):
+			cpus[i] = BossBrain.new(i, picks[i].level, bosses[picks[i].id], randi())
+		elif picks[i].get("source", Menus.CPU) == Menus.CPU:
 			Cpu.learn(data, world.fighters[i].character)
 			cpus[i] = Cpu.new(i, picks[i].level, randi())
 	character = world.fighters[0].character

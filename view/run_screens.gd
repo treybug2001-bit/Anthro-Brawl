@@ -12,6 +12,8 @@ const NEXT_LINE := 0.24
 ## How long a sum counts up.
 const COUNTING := 0.7
 ## Where the fighters of one side stand on the map, by how many they are: [how far from the edge, how tall].
+## A boss is this much taller in the picture than anybody else.
+const BOSS_TALL := 1.16
 const STANDS := {1: [[0.165, 1.0]], 2: [[0.21, 1.0], [0.085, 0.84]], 3: [[0.195, 1.0], [0.075, 0.86], [0.295, 0.80]]}
 
 var menus
@@ -266,7 +268,8 @@ func _draw_map() -> void:
 		for n in range(side.size() - 1, -1, -1):
 			var x: float = size.x * stands[n][0]
 			var beaten := lost and team == 0
-			_picture(side[n], who[side[n]], x if team == 0 else size.x - x, bottom, full * stands[n][1], -1.0 if team == 0 else 1.0, false, Color(0.45, 0.45, 0.55) if beaten else Color.WHITE if n == 0 else Color(0.80, 0.80, 0.86))
+			var tall: float = full * stands[n][1] * (BOSS_TALL if team == 1 and f.kind == "boss" else 1.0)
+			_picture(side[n], who[side[n]], x if team == 0 else size.x - x, bottom, tall, -1.0 if team == 0 else 1.0, false, Color(0.45, 0.45, 0.55) if beaten else Color.WHITE if n == 0 else Color(0.80, 0.80, 0.86))
 		var letters := 32 if side.size() == 1 else 25 if side.size() == 2 else 21
 		Style.write(menus, Vector2(size.x * 0.165 if team == 0 else size.x * 0.835, bottom - 4), " & ".join(names), letters, Style.TEAM[team].lightened(0.25), 0.5, 8)
 
@@ -290,6 +293,9 @@ func _draw_map() -> void:
 		Style.write(menus, Vector2(middle, 378), "VS", 76, Color(Style.GOLD, 0.95), 0.5, 12)
 		Style.write(menus, Vector2(middle, 418), main.data.stage.name.to_upper(), 24, Color.WHITE, 0.5, 6)
 		var stocks: String = "%d stocks each" % f.yours.stocks if f.yours.stocks == f.theirs.stocks else "Stocks: you %d, they %d" % [f.yours.stocks, f.theirs.stocks]
+		if f.kind == "boss":
+			stocks = "You have %d stock%s" % [f.yours.stocks, "" if f.yours.stocks == 1 else "s"]
+			Style.write(menus, Vector2(middle, 487), "His health: %d" % f.theirs.health, 16, Style.HOT, 0.5, 4, Style.plain())
 		Style.write(menus, Vector2(middle, 443), "%s, %d minutes" % [stocks, run.how.minutes], 16, Style.DIM.lightened(0.2), 0.5, 4, Style.plain())
 		Style.write(menus, Vector2(middle, 465), "Computer level %d" % f.level, 16, Style.DIM.lightened(0.2), 0.5, 4, Style.plain())
 		if f.theirs.percent > 0.0:
@@ -319,7 +325,7 @@ func _draw_way(run, top: float) -> void:
 			# He is not to know yet who comes. Only the shape can be seen.
 			var tint := Color.WHITE if now else Color(0.55, 0.57, 0.66) if done else Color(0.02, 0.02, 0.05)
 			# His reflection wears something else.
-			var head: Texture2D = menus.main.portraits.head(1, f.foes[k], _solo().picks()[1].color) if now and f.kind == "mirror" else menus.main.portraits.heads[f.foes[k]]
+			var head: Texture2D = menus.main.portraits.head(1, f.foes[k], _solo().picks()[1].color) if now and f.kind == "mirror" else menus.main.portraits.still(f.foes[k])
 			menus.draw_texture_rect(head, Rect2(x - tall * 0.5, r.end.y - tall, tall, tall), false, tint)
 		if done:
 			menus._draw_tick(r.get_center() + Vector2(0, 4), 22.0, Style.GOOD)
@@ -419,7 +425,7 @@ func _draw_scores() -> void:
 	for i in roster.size():
 		var y := 138.0 + i * 84.0
 		Style.bar(menus, Rect2(left, y, 1070, 76), Color(0.10, 0.11, 0.19, 0.85 if i % 2 == 0 else 0.6))
-		menus.draw_texture_rect(menus.main.portraits.heads[roster[i]], Rect2(left + 14, y - 1, 78, 78), false)
+		menus.draw_texture_rect(menus.main.portraits.still(roster[i]), Rect2(left + 14, y - 1, 78, 78), false)
 		Style.write(menus, Vector2(left + 100, y + 47), menus.main.fighter_name(roster[i]).to_upper(), 23, Color.WHITE, 0.0, 5)
 		for k in levels.size():
 			var b: Dictionary = _solo().best_of(roster[i], levels[k].id)

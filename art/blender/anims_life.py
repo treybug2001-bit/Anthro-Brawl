@@ -8,7 +8,7 @@ from rig import flow, tween
 
 def gestures(t):
     """t is everything anims.py knows about this character. Returns his clips."""
-    return {"Flak": flak, "Halvard": halvard, "Talon": talon, "Yuzu": yuzu, "Bruno": bruno, "Trotter": trotter}[t.name](t, t.mod, t.cue, t.idle0)
+    return {"Flak": flak, "Halvard": halvard, "Talon": talon, "Yuzu": yuzu, "Bruno": bruno, "Trotter": trotter, "Magnus": magnus}[t.name](t, t.mod, t.cue, t.idle0)
 
 
 def lift(mod, base, up, **kw):
@@ -159,4 +159,23 @@ def trotter(t, mod, cue, idle0):
     return {
         "antic": cue(100, (0, idle0), (10, scuff), (17, back), (24, scuff), (31, back), (38, scuff), (50, roll), (58, mod(roll, head=(2, 0, -16))), (65, off), (69, thump), (74, off), (78, thump), (86, thump), (100, idle0)),
         "win": cue(120, (0, idle0), (10, dust1), (15, dust2), (20, dust1), (25, dust2), (33, squat), (42, joy), (51, squat), (56, mod(squat, hip=(-0.02, 0, -0.30))), (68, thumb), (76, mod(thumb, arm_R=1.34, hip=(0.08, 0, -0.12))), (104, thumb), (120, idle0)),
+    }
+
+
+def magnus(t, mod, cue, idle0):
+    # A hand through the moustache, first one side and then the other, and a finger to the brim of his hat.
+    tall = mod(idle0, hip=(-0.02, 0, -0.06), hips=(0, -34, 0), spine=(-9, 0, 0), head=(2, -4, 0), point_L=(0, 0, 0), thumb_L=(-0.2, -0.5, 0.8))
+    curl = mod(tall, hand_L=(0.86, -0.34, 0.22), pole_L=(-0.1, 1, -0.5), head=(0, -4, 7))
+    curled = mod(curl, hand_L=(0.90, 0.10, 0.36), head=(-4, -6, -5))
+    brim = mod(tall, hand_L=(0.62, 0.04, 0.96), arm_L=1.24, pole_L=(0.0, 1, 0), head=(8, -6, 6))
+    tipped = mod(brim, hand_L=(0.86, 0.14, 0.86), head=(16, -6, 4), spine=(-2, 0, 0))
+    # Thank you, thank you: a bow as deep as he is big, and then a roar for those at the back.
+    stand = mod(idle0, hip=(0, 0, -0.05), hips=(0, -46, 0), spine=(-6, 0, 0), head=(2, -14, 0), aim_L=0, point_L=(0, 0, 0), thumb_L=(0, 0, 0), foot_L=(0.24, 0.18, 0), foot_R=(-0.22, 0.22, 0), hand_L=(0.20, 0.50, -0.70))
+    wide = mod(stand, spine=(-10, 0, 0), hand_L=(0.10, 0.96, 0.10), hand_R=(0.0, 0.96, 0.06), arm_L=1.1, arm_R=1.1)
+    bow = mod(stand, hip=(-0.20, 0, -0.16), hips=(34, -46, 0), spine=(34, 0, 0), head=(24, -10, 0), hand_L=(0.52, -0.10, -0.34), pole_L=(-0.2, 1, 0), hand_R=(-0.50, 0.86, 0.10), foot_L=(0.44, 0.18, 0), toe_L=-10, foot_R=(-0.24, 0.24, 0))
+    chest = mod(stand, hip=(-0.04, 0, -0.08), spine=(-16, 0, 0), head=(-10, -14, 0), hand_L=(-0.20, 0.84, -0.20), hand_R=(-0.24, 0.84, -0.24), fist_L=1)
+    roar = mod(stand, tilt=4, hip=(0.06, 0, -0.14), hips=(0, -46, 0), spine=(-10, 0, 0), head=(-14, -14, 0), hand_L=(0.16, 0.86, 0.72), hand_R=(0.06, 0.90, 0.66), arm_L=1.2, arm_R=1.2, foot_L=(0.36, 0.24, 0), foot_R=(-0.34, 0.26, 0), fist_L=0)
+    return {
+        "antic": cue(110, (0, idle0), (12, tall), (22, curl), (31, curled), (38, mod(curl, head=(0, -4, -6))), (47, curled), (62, brim), (70, tipped), (80, tipped), (92, tall), (110, idle0)),
+        "win": cue(130, (0, idle0), (12, wide), (24, wide), (40, bow), (56, bow), (72, chest), (82, mod(chest, spine=(-20, 0, 0))), (89, roar), (100, mod(roar, tilt=7, spine=(-12, 0, 0))), (112, roar), (130, idle0)),
     }

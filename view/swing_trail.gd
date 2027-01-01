@@ -6,7 +6,7 @@ extends MeshInstance3D
 const KEEP := 7
 const SMOOTH := 4
 ## The inner edge of the ribbon follows the next joint up the limb, or the middle of a blade.
-const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand", "horns": "skull", "crown": "skull", "bat": "", "chair": "", "hammer": ""}
+const JOINT := {"toe": "knee", "hand": "elbow", "tip": "blade", "claw": "hand", "horns": "skull", "crown": "skull", "bat": "", "chair": "", "hammer": "", "lash3": "lash2", "lash2": "lash1"}
 ## Bruno's tools go round him, so their ribbons have depth and hang on what is drawn. The bone that holds each, and the outer and inner edge
 ## in that bone's own space (POINTS in art/blender/props.py, seen from the fist).
 const WEAPONS := {
@@ -85,6 +85,8 @@ func tick() -> void:
 		_tint = Color(1.0, 0.70, 0.40)
 	elif fighter.move.get("effect", "") in ["tornado", "fist"]:
 		_tint = Color(0.62, 0.84, 1.0)
+	elif fighter.enraged:
+		_tint = Color(1.0, 0.42, 0.12)
 	elif not fighter.move.is_empty():
 		_tint = Color(0.95, 0.90, 0.72)
 	_draw_ribbons()

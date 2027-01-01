@@ -8,6 +8,9 @@ const Face := preload("res://view/face.gd")
 const Keeper := preload("res://sim/keeper.gd")
 const Cpu := preload("res://sim/cpu.gd")
 const CAST := ["flak", "halvard", "talon", "yuzu", "bruno", "trotter"]
+## Who is never picked and has only one life does not need words for that, but for losing his temper.
+const BOSSES := ["magnus"]
+const NOT_A_BOSS := ["pick", "back"]
 const KINDS := {"light": 3, "heavy": 5, "hurt": 3, "hard": 3, "protest": 1, "out": 2, "dizzy": 1, "pick": 2, "gesture": 3, "ko": 3, "back": 3, "win": 3}
 
 var v
@@ -93,6 +96,8 @@ func hit(more := {}) -> Dictionary:
 
 func test_all_are_there() -> void:
 	begin()
+	for id in BOSSES:
+		check("%s has every kind of cry, and some for his temper" % id, v.cries(id, "rage").size() >= 2 and KINDS.keys().all(func(k): return v.cries(id, k).size() >= KINDS[k] or k in NOT_A_BOSS), KINDS.keys().map(func(k): return [k, v.cries(id, k)]))
 	for id in CAST:
 		check("%s has every kind of cry" % id, KINDS.keys().all(func(k): return v.cries(id, k).size() >= KINDS[k]), KINDS.keys().map(func(k): return [k, v.cries(id, k)]))
 	for cry in v._cries:
@@ -156,14 +161,14 @@ func test_the_script() -> void:
 	begin()
 	var book: Dictionary = GameData.load_json("res://art/sound/voices/lines.json").fighters
 	var written := []
-	for id in CAST:
+	for id in CAST + BOSSES:
 		for name in book[id].lines:
 			written.append("%s_%s" % [id, name])
 			check("%s_%s says how it is meant" % [id, name], book[id].lines[name].say != "" and book[id].lines[name].how != "" and book[id].lines[name].mood in ["talk", "shout", "pain"])
 	check("every line that is written is spoken", written.all(func(n): return v._cries.has(n)), written.filter(func(n): return not v._cries.has(n)))
 	check("...and nobody says anything else", v._cries.keys().all(func(n): return n in written), v._cries.keys().filter(func(n): return not n in written))
-	for id in CAST:
-		var used: Array = KINDS.keys()
+	for id in CAST + BOSSES:
+		var used: Array = KINDS.keys() + (["rage"] if id in BOSSES else [])
 		for all in v.how.fighters[id].moves.values():
 			used += all.map(func(n): return n[1])
 		check("%s has a use for all of his" % id, v._kinds[id].keys().all(func(k): return k in used), v._kinds[id].keys().filter(func(k): return not k in used))
@@ -173,7 +178,7 @@ func test_the_file_fits_the_game() -> void:
 	begin()
 	var faces := Face.book()
 	check("who shouts is who makes the face for it", int(v.how.rules.heavy_damage) == int(faces.rules.roar_damage))
-	for id in CAST:
+	for id in CAST + BOSSES:
 		var own: Dictionary = v.how.fighters[id]
 		var all: Dictionary = GameData.load_character(id).moves
 		var wrong := []
@@ -200,12 +205,12 @@ func test_attacks() -> void:
 	begin()
 	talkative()
 	check("a jab is not worth a word", kinds(hear(20, Pad.make(0, 0, A)), 0) == [], v._notes)
-	for id in CAST:
+	for id in CAST + BOSSES:
 		var all: Dictionary = GameData.load_character(id).moves
 		for smash in ["fsmash", "usmash", "dsmash"]:
 			var s: Array = v.shouts(id, smash, all[smash])
 			var first: int = all[smash].hitboxes.map(func(h): return int(h.active[0])).min()
-			check("%s shouts on %s, after he has charged and before it hits" % [id, smash], s.size() == 1 and s[0][1] == "heavy" and s[0][0] > all[smash].charge_frame and s[0][0] < first + 2, [s, first])
+			check("%s shouts on %s, after he has charged and before it hits" % [id, smash], s.size() == 1 and s[0][1] == "heavy" and s[0][0] > all[smash].get("charge_frame", 0) and s[0][0] < first + 2, [s, first])
 		check("%s has words for a special move of his" % id, v.how.fighters[id].moves.values().any(func(s): return s.any(func(n): return not KINDS.has(n[1]))))
 		for move in all:
 			var s: Array = v.shouts(id, move, all[move])

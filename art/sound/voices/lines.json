@@ -259,6 +259,48 @@
 				"hard_3": {"mood": "shout", "say": "Aaargh!", "how": "A loud cry of pain, hit very hard."},
 				"protest_1": {"mood": "shout", "say": "That's malpractice!", "how": "Shouting in pain and outrage."}
 			}
+		},
+		"magnus": {
+			"_personality": "A giant lion who ran away with the circus, whip and all. Grand, vain and theatrical: to him every fight is a show, and he is the star of it. Nobody puts him in a cage again.",
+			"voice": "A gigantic old man with the lowest, deepest bass voice imaginable, rumbling like thunder in an enormous chest, rich and gravelly with a low growl under every word. A theatrical circus ringmaster: grand, slow, velvety, proud and menacing.",
+			"lines": {
+				"gesture_1": {"mood": "talk", "say": "Applause, if you please.", "how": "Velvety, vain and amused, waiting for the crowd."},
+				"gesture_2": {"mood": "talk", "say": "My ring. My rules.", "how": "Slow, low and dangerous."},
+				"gesture_3": {"mood": "talk", "say": "Is that all you brought?", "how": "Amused and bored, looking down at somebody small."},
+				"ko_1": {"mood": "shout", "say": "And down goes the clown!", "how": "Grand and triumphant, to a whole circus tent."},
+				"ko_2": {"mood": "talk", "say": "Next act, please.", "how": "Dry, bored and very pleased with himself."},
+				"ko_3": {"mood": "shout", "say": "The crowd loves it!", "how": "Booming, grand and delighted."},
+				"win_1": {"mood": "shout", "say": "The show belongs to me!", "how": "Booming, grand and triumphant, to a whole circus tent."},
+				"win_2": {"mood": "talk", "say": "Sweep that up, would you?", "how": "Velvety, bored and cruel."},
+				"win_3": {"mood": "shout", "say": "Bow before the king!", "how": "Booming, proud and regal."},
+				"dizzy_1": {"mood": "talk", "say": "Who... turned the tent around?", "how": "Very dazed and slow, hardly able to stand."},
+				"dizzy_2": {"mood": "talk", "say": "So many... clowns...", "how": "Very dazed and slow, hardly able to stand."},
+				"out_1": {"mood": "shout", "say": "This is not in the script!", "how": "A long, furious, unbelieving shout as he is thrown far away."},
+				"out_2": {"mood": "shout", "say": "My show! No!", "sound": "My show! Nooooo!", "how": "A long, falling, furious shout as he is thrown far away."},
+				"rage_1": {"mood": "shout", "say": "Enough! Now you meet the lion!", "how": "Furious, snarling, all manners gone."},
+				"rage_2": {"mood": "shout", "say": "Now I eat you alive!", "how": "Furious, snarling, all manners gone."},
+				"pounce_1": {"mood": "shout", "say": "King of beasts!", "how": "A grand, powerful shout while pouncing."},
+				"pounce_2": {"mood": "shout", "say": "Through the hoop!", "how": "A grand, amused shout while pouncing."},
+				"finale_1": {"mood": "shout", "say": "Grand finale!", "how": "A huge, grand shout while leaping high up."},
+				"finale_2": {"mood": "shout", "say": "From the very top!", "how": "A huge, grand shout while leaping high up."},
+				"hook_1": {"mood": "shout", "say": "Come here!", "how": "A short, commanding, growling shout while throwing a whip."},
+				"hook_2": {"mood": "shout", "say": "Down, boy!", "how": "A short, commanding, mocking shout while throwing a whip."},
+				"light_1": {"mood": "shout", "say": "Hah!", "how": "One very short, deep, scornful shout with a blow."},
+				"light_2": {"mood": "shout", "say": "Hup!", "how": "One very short, deep, commanding shout, like a tamer to his animals."},
+				"light_3": {"mood": "shout", "say": "Hey!", "how": "One very short, deep, commanding shout, like a tamer to his animals."},
+				"heavy_1": {"mood": "shout", "say": "Jump!", "how": "Deep and commanding, with the crack of a whip."},
+				"heavy_2": {"mood": "shout", "say": "Ta-da!", "how": "Deep, grand and mocking, with a huge blow."},
+				"heavy_3": {"mood": "shout", "say": "Rraaargh!", "how": "A deep, savage roar with all his strength."},
+				"heavy_4": {"mood": "shout", "say": "Dance!", "how": "Deep and commanding, with the crack of a whip."},
+				"heavy_5": {"mood": "shout", "say": "Kneel!", "how": "Deep, regal and commanding, with a huge blow."},
+				"hurt_1": {"mood": "shout", "say": "Ugh!", "how": "A very short, deep grunt.", "sound": "Uugh!"},
+				"hurt_2": {"mood": "shout", "say": "Argh!", "how": "A very short, deep, annoyed grunt.", "sound": "Rargh!"},
+				"hurt_3": {"mood": "shout", "say": "Oof!", "how": "A very short, deep grunt, hit in the stomach."},
+				"hard_1": {"mood": "shout", "say": "Gaaah!", "how": "A deep, loud cry of pain, hit very hard."},
+				"hard_2": {"mood": "shout", "say": "Raaargh!", "how": "A deep, loud, savage cry of pain and anger."},
+				"hard_3": {"mood": "shout", "say": "How dare you!", "how": "Deep, shocked and furious, hit very hard."},
+				"protest_1": {"mood": "shout", "say": "Not the hat!", "how": "Deep, horrified and vain."}
+			}
 		}
 	}
 }
