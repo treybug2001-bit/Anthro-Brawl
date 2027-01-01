@@ -105,7 +105,7 @@ func wanted() -> String:
 	var screen: String = main.menus.screen
 	if screen in ON_TOP and current != "":
 		return current
-	if screen in ["select", "stage", "results", "run", "scene", "tally", "finale", "round", "held"]:
+	if screen in ["select", "stage", "results", "run", "scene", "tally", "finale", "round", "held", "course", "cleared"]:
 		return how.select
 	if main.mode == "title":
 		return how.title
@@ -120,6 +120,8 @@ func _process(delta: float) -> void:
 	# A new match begins with the beginning of its song.
 	var again: bool = main.mode in ["versus", "replay"] and _match != main.world and next == main.data.stage.get("music", "")
 	if again:
+		# Whoever starts over on a course goes on with the same song.
+		again = not (next == current and main.world.targets)
 		_match = main.world
 	if next != current or again:
 		_turn_to(next)

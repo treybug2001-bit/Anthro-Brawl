@@ -1,0 +1,10 @@
+{
+	"_note": "Break the Targets, see sim/course.gd. The courses are stages with targets in data/stages/. found is a fast time for every fighter, in frames, as tools/target_times.gd has found it by trying. The medals are that time, times these numbers, and rounded up to half a second.",
+	"levels": {"camp": "Easy", "circus": "Medium", "clock": "Hard"},
+	"medals": {"gold": 1.6, "silver": 2.3, "bronze": 3.6},
+	"found": {
+		"camp": {"flak": 610, "halvard": 664, "talon": 608, "yuzu": 647, "bruno": 548, "trotter": 682},
+		"circus": {"flak": 850, "halvard": 812, "talon": 829, "yuzu": 990, "bruno": 717, "trotter": 964},
+		"clock": {"flak": 1000, "halvard": 1085, "talon": 907, "yuzu": 1178, "bruno": 991, "trotter": 1232}
+	}
+}

@@ -1,0 +1,79 @@
+{
+	"name": "Clockwork",
+	"about": "Up through a clock tower where nothing stands still",
+	"music": "rooftop",
+	"solids": [
+		{"left": -120, "right": 48, "top": 0, "bottom": -140, "ledges": [1]},
+		{"left": -160, "right": -120, "top": 420, "bottom": -140, "ledges": false, "floor": false},
+		{"left": 120, "right": 160, "top": 420, "bottom": -140, "ledges": false, "floor": false},
+		{"left": -120, "right": 8, "top": 112, "bottom": 98, "ledges": [1]},
+		{"left": -14, "right": 120, "top": 216, "bottom": 202, "ledges": [-1]}
+	],
+	"platforms": [
+		{"left": 64, "right": 104, "y": 8, "route": [[0, 0], [0, 88]], "leg_frames": 170, "rest_frames": 40, "start_frame": 0},
+		{"left": -106, "right": -70, "y": 28},
+		{"left": -44, "right": -8, "y": 54},
+		{"left": 26, "right": 60, "y": 136, "swing": {"wide": 44, "deep": 12, "frames": 280}, "start_frame": 0},
+		{"left": 74, "right": 112, "y": 160},
+		{"left": -84, "right": -50, "y": 176, "circle": {"radius": 26, "frames": 360}, "start_frame": 0},
+		{"left": 50, "right": 90, "y": 246},
+		{"left": -100, "right": -60, "y": 262}
+	],
+	"targets": [
+		{"x": -106, "y": 10},
+		{"x": -90, "y": 54},
+		{"x": 86, "y": -24},
+		{"x": -24, "y": 82},
+		{"x": -106, "y": 126},
+		{"x": 96, "y": 186},
+		{"x": 0, "y": 180, "route": [[-34, 0], [34, 0]], "leg_frames": 110, "rest_frames": 10, "start_frame": 0},
+		{"x": 104, "y": 232},
+		{"x": -80, "y": 290},
+		{"x": 6, "y": 290, "route": [[0, 0], [44, 0]], "leg_frames": 90, "rest_frames": 20, "start_frame": 0}
+	],
+	"blast": {"left": -200, "right": 200, "top": 372, "bottom": -104},
+	"spawns": [[-60, 60, 1]],
+	"starts": [[-56, 0, 1]],
+	"revives": [[-56, 46]],
+	"look": {
+		"sky": {
+			"zenith": [0.045, 0.06, 0.16], "middle": [0.13, 0.13, 0.33], "horizon": [0.42, 0.25, 0.46], "below": [0.16, 0.12, 0.30],
+			"sun_dir": [0.20, 0.34, -0.92], "sun_color": [0.95, 0.95, 1.0], "sun_glow": [0.45, 0.50, 0.90], "sun_light": 1.7, "sun_size": 2.7, "glow_light": 0.22,
+			"moon": 1.0, "stars": 1.0, "cloud_lit": [0.45, 0.36, 0.60], "cloud_shade": [0.12, 0.12, 0.28], "cover_most": 0.45
+		},
+		"key": {"angle": [-33, 11], "color": [1.0, 0.92, 0.82], "energy": 1.35},
+		"rim": {"angle": [-14, 206], "color": [0.62, 0.66, 1.0], "energy": 2.0, "only_fighters": true},
+		"fill": {"angle": [-8, -14], "color": [0.86, 0.80, 0.92], "energy": 0.62},
+		"spots": [
+			{"at": [-11.2, 7.4, -1.6], "to": [-8.6, 3.0, -4.4], "color": [1.0, 0.74, 0.46], "energy": 1.9, "wide": 62.0, "soft": 0.9},
+			{"at": [0.2, 8.1, -1.8], "to": [-0.6, 2.0, -4.0], "color": [1.0, 0.74, 0.46], "energy": 1.9, "wide": 62.0, "soft": 0.9},
+			{"at": [11.2, 14.8, -1.8], "to": [9.6, 9.0, -4.2], "color": [1.0, 0.74, 0.46], "energy": 1.9, "wide": 60.0, "soft": 0.9},
+			{"at": [-10.9, 24.4, -1.8], "to": [-8.6, 21.0, -4.2], "color": [1.0, 0.74, 0.46], "energy": 1.7, "wide": 62.0, "soft": 0.9},
+			{"at": [1.2, 16.5, -3.6], "to": [-2.0, 11.2, 0.5], "color": [1.0, 0.84, 0.56], "energy": 2.0, "wide": 52.0, "soft": 0.9}
+		],
+		"ambient": 3.0, "exposure": 1.14, "saturation": 1.15, "contrast": 1.06, "glow": 0.6,
+		"haze": {"color": [0.24, 0.18, 0.40], "begin": 12.0, "end": 130.0, "most": 0.80},
+		"clouds": [[-30.0, -11.0, 120.0, 12.0, 5.3, 0.005], [-60.0, -9.0, 230.0, 18.0, 9.1, 0.003]],
+		"cloud_lit": [0.50, 0.34, 0.60], "cloud_shade": [0.18, 0.14, 0.36],
+		"cables": [
+			{"platform": 0, "at": [-1.90, 0.30], "to": [6.5, 20.3, 0.88], "thick": 0.035, "color": [0.42, 0.42, 0.48]},
+			{"platform": 0, "at": [1.90, 0.30], "to": [10.3, 20.3, 0.88], "thick": 0.035, "color": [0.42, 0.42, 0.48]},
+			{"platform": 3, "at": [0.0, 0.40], "to": [4.3, 20.1, 0.62], "thick": 0.065, "color": [0.85, 0.62, 0.22]}
+		],
+		"turning": [
+			{"node": "TurnA", "at": [1.6, 5.4], "frames": 624},
+			{"node": "TurnB", "at": [-2.159, 4.032], "frames": -336},
+			{"node": "TurnC", "at": [-4.237, 5.232], "frames": 240},
+			{"node": "TurnD", "at": [8.6, 4.2], "frames": -768},
+			{"node": "TurnE", "at": [9.739, 8.450], "frames": 288},
+			{"node": "TurnF", "at": [-9.3, 13.5], "frames": 480},
+			{"node": "TurnG", "at": [-9.856, 16.651], "frames": -288},
+			{"node": "TurnH", "at": [-9.6, 23.6], "frames": -336},
+			{"node": "TurnI", "at": [-7.439, 24.387], "frames": 216},
+			{"node": "TurnJ", "at": [8.4, -6.5], "frames": 1440},
+			{"node": "TurnW", "at": [-6.7, 17.6], "frames": 360},
+			{"node": "TurnM", "at": [1.2, 15.7], "frames": -3600, "start_frame": -300},
+			{"node": "TurnN", "at": [1.2, 15.7], "frames": -43200, "start_frame": -300}
+		]
+	}
+}

@@ -21,6 +21,7 @@
 		"charge": {"strong": [0.0, 0], "weak": [0.08, 0.004], "frames": [2, 0]},
 		"ko": {"strong": [1.0, 0], "weak": [1.0, 0], "frames": [42, 0]},
 		"ko_given": {"strong": [0.35, 0], "weak": [0.50, 0], "frames": [18, 0]},
+		"target": {"strong": [0.15, 0], "weak": [0.45, 0], "frames": [7, 0]},
 		"sample": {"strong": [0.70, 0], "weak": [0.60, 0], "frames": [16, 0]}
 	},
 	"states": {

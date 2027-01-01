@@ -1,11 +1,12 @@
 extends RefCounted
 ## The solo modes as the player sees them: the run he is on, the one he has left, and his best scores.
-## What a run is made of is in sim/arcade.gd and sim/survival.gd. The screens are in view/run_screens.gd and
-## view/survival_screens.gd, and view/main.gd plays the fights.
+## What a run is made of is in sim/arcade.gd, sim/survival.gd and sim/course.gd. The screens are in view/run_screens.gd,
+## view/survival_screens.gd and view/target_screens.gd, and view/main.gd plays the fights.
 
 const GameData := preload("res://sim/game_data.gd")
 const Arcade := preload("res://sim/arcade.gd")
 const Survival := preload("res://sim/survival.gd")
+const Course := preload("res://sim/course.gd")
 const Colors := preload("res://view/colors.gd")
 
 ## The one who sits here and plays. See Menus.KEYS and Menus.CPU.
@@ -31,12 +32,19 @@ var ending := {}
 var survival: Dictionary
 var survival_kept := {}
 var survival_best := {}
+## And for Break the Targets: {fighter: {course: frames}}, and the course he was on last. The ending is {fighter, color,
+## course, frames, falls, medal, record, before}. before is his best time until then, or 0.
+var targets: Dictionary
+var targets_best := {}
+var course := ""
 
 
 func _init(owner_) -> void:
 	main = owner_
 	how = GameData.load_json("res://data/arcade.json")
 	survival = GameData.load_json("res://data/survival.json")
+	targets = GameData.load_json("res://data/targets.json")
+	course = courses()[0]
 
 
 func is_on() -> bool:
@@ -46,6 +54,11 @@ func is_on() -> bool:
 ## Is the run he is on one of Survival?
 func is_survival() -> bool:
 	return run is Survival
+
+
+## Is he breaking targets?
+func is_targets() -> bool:
+	return run is Course
 
 
 ## Its number, 1 for the first, and how many there are.
@@ -102,7 +115,7 @@ func drop_kept() -> void:
 
 ## Those who fight, for view/main.gd: [{id, color, source, level, team, name}].
 func picks() -> Array:
-	if is_survival():
+	if is_survival() or is_targets():
 		return run.sides().map(func(s): return s.merged({"source": KEYS if s.level == 0 else CPU, "name": "P1" if s.level == 0 else "CPU %d" % s.level}))
 	var out: Array = run.sides().map(func(s): return s.merged({"source": KEYS if s.level == 0 else CPU, "name": "P1" if s.level == 0 else "PARTNER" if s.team == 0 else "CPU %d" % s.level}))
 	for i in range(1, out.size()):
@@ -116,6 +129,8 @@ func finish(versus) -> void:
 	outcome = run.finish(versus)
 	if is_survival() and run.state.over:
 		_end_survival()
+	elif is_targets():
+		_end_course()
 	save()
 
 
@@ -192,6 +207,38 @@ func best_survivor() -> String:
 	return survival_best.keys().reduce(func(a, b): return b if a == "" or Survival.is_better(survival_best[b], survival_best[a]) else a, "")
 
 
+# --- Break the Targets ---
+
+func courses() -> Array:
+	return main.data.settings.courses
+
+
+## quick: once more, and at once.
+func begin_course(id: String, fighter: String, color: int, quick := false) -> void:
+	course = id
+	run = Course.start(targets, id, fighter, color, quick)
+
+
+func best_time(fighter: String, id: String) -> int:
+	return targets_best.get(fighter, {}).get(id, 0)
+
+
+## Who has been fastest here, or "".
+func fastest(id: String) -> String:
+	return main.data.settings.roster.reduce(func(a, b): return b if best_time(b, id) > 0 and (a == "" or best_time(b, id) < best_time(a, id)) else a, "")
+
+
+func _end_course() -> void:
+	var s: Dictionary = run.state
+	ending = {"fighter": s.fighter, "color": s.color, "course": s.course, "frames": outcome.frames, "falls": outcome.falls, "before": best_time(s.fighter, s.course), "medal": Course.medal_of(targets, s.course, s.fighter, outcome.frames)}
+	ending.record = ending.before == 0 or ending.frames < ending.before
+	if ending.record:
+		if not targets_best.has(s.fighter):
+			targets_best[s.fighter] = {}
+		targets_best[s.fighter][s.course] = int(outcome.frames)
+	run = null
+
+
 # --- Best scores ---
 
 func best_of(fighter: String, difficulty_: String) -> Dictionary:
@@ -213,10 +260,10 @@ func _note_best(s: Dictionary, done: bool) -> bool:
 func save() -> void:
 	if is_survival():
 		survival_kept = run.state.duplicate(true)
-	elif run:
+	elif run and not is_targets():
 		kept = run.state.duplicate(true)
 	if path != "":
-		GameData.save_json(path, {"run": kept, "best": best, "difficulty": difficulty, "survival": {"run": survival_kept, "best": survival_best}})
+		GameData.save_json(path, {"run": kept, "best": best, "difficulty": difficulty, "survival": {"run": survival_kept, "best": survival_best}, "targets": {"best": targets_best, "course": course}})
 
 
 func recall() -> void:
@@ -233,6 +280,16 @@ func recall() -> void:
 		kept.color = Colors.clean(kept.fighter, kept.color)
 	if from.get("survival") is Dictionary:
 		_recall_survival(from.survival)
+	if from.get("targets") is Dictionary:
+		if from.targets.get("course") in courses():
+			course = from.targets.course
+		for id in main.data.settings.roster:
+			var times: Variant = from.targets.best.get(id) if from.targets.get("best") is Dictionary else null
+			for c in courses() if times is Dictionary else []:
+				if times.get(c) is float and is_finite(times[c]) and times[c] >= 1.0:
+					if not targets_best.has(id):
+						targets_best[id] = {}
+					targets_best[id][c] = int(times[c])
 	if from.get("best") is Dictionary:
 		for id in main.data.settings.roster:
 			for d in how.difficulties:

@@ -9,6 +9,7 @@
 	"bosses": ["magnus"],
 	"stage": "airstrip",
 	"stages": ["airstrip", "springs", "rooftop", "hospital", "arena"],
+	"courses": ["camp", "circus", "clock"],
 	"training_dummy": true,
 	"ko_slow_motion": true,
 	"volume": 7,

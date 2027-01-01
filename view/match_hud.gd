@@ -5,6 +5,8 @@ const Style := preload("res://view/style.gd")
 const FighterView := preload("res://view/fighter_view.gd")
 const Steam := preload("res://view/steam.gd")
 const Knockout := preload("res://view/knockout.gd")
+const Course := preload("res://sim/course.gd")
+const TargetScreens := preload("res://view/target_screens.gd")
 const CARD := Vector2(262, 84)
 ## More stocks than this are written as a number.
 const MOST_ICONS := 5
@@ -27,6 +29,8 @@ const PIECES := [
 	[[Vector2(0.10, 0.22), Vector2(0.28, 0.16)], 26.0, 92.0, 1.10],
 ]
 const CUT_EDGE := Color(0.10, 0.05, 0.09)
+## On a course an arrow points at every target outside the picture. It stays so far from the left, the top, the right and the bottom.
+const ARROWS := [44.0, 128.0, 44.0, 76.0]
 ## For how many frames a stock may be gone before its knockout is certain.
 const MOST_WAIT := 30
 
@@ -47,6 +51,8 @@ var _boss := [-1, 1.0, 1.0, 99]
 var _bar := Control.new()
 ## In Survival the number of the beaten on show, and the frame on which it last went up.
 var _beaten := [0, -99]
+## The frame each target of a course was broken on, for a flash: {target: frame}
+var _struck := {}
 
 
 func _ready() -> void:
@@ -74,6 +80,7 @@ func clear() -> void:
 	_held = range(_cards.size()).map(_stocks_of)
 	_missing = _cards.map(func(_n): return 0)
 	_boss = [-1, 1.0, 1.0, 99]
+	_struck.clear()
 	_beaten = [main.solo.run.state.beaten if main.solo and main.solo.is_survival() else 0, -99]
 
 
@@ -119,12 +126,14 @@ func tick() -> void:
 					_lost[e.victim] = {"age": 0, "size": Knockout.size_of(e, main.world.blast)}
 					_held[e.victim] = _stocks_of(e.victim)
 			"count":
-				_say(str(e.number), 40, Color.WHITE, 170)
+				_say("READY" if main.world.targets and int(main.world.versus.rules.get("count", 3)) == 1 else str(e.number), 40, Color.WHITE, 170)
 			"go":
-				_say("SUDDEN DEATH" if e.sudden else "FIGHT!", 46, Style.HOT if e.sudden else Style.GOLD, 150)
+				_say("SUDDEN DEATH" if e.sudden else "GO!" if main.world.targets else "FIGHT!", 46, Style.HOT if e.sudden else Style.GOLD, 150)
+			"target":
+				_struck[e.target] = main.world.frame
 			"game":
 				var held: bool = main.solo.is_survival() and main.world.versus.has_won(0)
-				_say("SURVIVED!" if held else "GAME!", 999, Style.GOLD, 150 if held else 190)
+				_say("SURVIVED!" if held else "COMPLETE!" if main.world.targets else "GAME!", 999, Style.GOLD, 150 if held or main.world.targets else 190)
 			"sudden":
 				_say("TIE", 40, Style.HOT, 150)
 				_held = range(_cards.size()).map(_stocks_of)
@@ -141,12 +150,13 @@ func _say(text: String, life: int, color: Color, letters: int) -> void:
 
 
 func _process(delta: float) -> void:
-	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "scene", "tally", "finale", "round", "held"]
+	visible = main.mode != "title" and main.world.versus != null and not main.menus.screen in ["results", "learned", "run", "scene", "tally", "finale", "round", "held", "course", "cleared"]
 	if not visible:
 		return
 	queue_redraw()
 	for i in _cards.size():
-		_cards[i].visible = i < _count() and not _is_boss(i)
+		# On a course nobody deals damage.
+		_cards[i].visible = i < _count() and not _is_boss(i) and main.world.targets == null
 		if _cards[i].visible:
 			_cards[i].modulate.a = main.see_through(_cards[i].modulate.a, _card_area(i), delta)
 			if not _lost[i].is_empty() and _lost[i].age < BURST + 16:
@@ -213,6 +223,11 @@ func _draw() -> void:
 	if main.world.versus == null:
 		return
 	_draw_clock()
+	if main.world.targets:
+		_draw_course()
+		if not _word.is_empty():
+			_draw_word()
+		return
 	if main.solo.is_survival() and main.mode == "versus":
 		_draw_survival()
 	elif main.solo.is_on() and main.mode == "versus" and not main.solo.run.is_done():
@@ -277,6 +292,63 @@ func _draw_survival() -> void:
 	var left: int = run.fight().many - out
 	Style.write(self, Vector2(24, 58), "The last one" if left == 1 else "%d to go" % left if left > 0 else "Round survived", 16, Style.GOLD, 0.0, 4, Style.plain())
 	_draw_title(run.fight().title)
+
+
+## On a course: the time so far, what is left to break, and which way it is to those out of sight.
+func _draw_course() -> void:
+	var v = main.world.versus
+	var all: Array = main.world.targets.broken
+	var middle := size.x * 0.5
+	var done: bool = v.phase == "over"
+	Style.bar(self, Rect2(middle - 112, 10, 210, 50), Color(Style.DARK, 0.76))
+	# The digits stand still, so that the eye can read them.
+	var x := middle - 92.0
+	for letter in Course.time_text(v.played):
+		var wide := 12.0 if letter in ":." else 25.0
+		Style.write(self, Vector2(x + wide * 0.5, 49), letter, 38, Style.GOLD if done else Color.WHITE, 0.5, 4)
+		x += wide
+	Style.bar(self, Rect2(middle - 154, 65, 294, 31), Color(Style.DARK, 0.76), 8.0)
+	for i in all.size():
+		var at := Vector2(middle - 7.0 + (i - (all.size() - 1) * 0.5) * 27.0, 80)
+		var fresh: float = clampf(1.0 - (main.world.frame - _struck.get(i, -99)) / 20.0, 0.0, 1.0)
+		TargetScreens.bullseye(self, at, 10.5, all[i] < 0)
+		if fresh > 0.0 and all[i] >= 0:
+			draw_circle(at, 12.0 + 16.0 * (1.0 - fresh), Color(Style.GOLD, fresh), false, 3.0, true)
+	Style.write(self, Vector2(24, 34), main.data.stage.name.to_upper(), 22, Color.WHITE, 0.0, 5)
+	if main.mode == "versus":
+		var id: String = main.world.fighters[0].character.id
+		var best: int = main.solo.best_time(id, main.data.stage.id)
+		Style.write(self, Vector2(24, 58), "Your best  " + Course.time_text(best) if best > 0 else "No time yet", 16, Style.GOLD, 0.0, 4, Style.plain())
+		var next: int = Course.MEDALS.find(Course.medal_of(main.solo.targets, main.data.stage.id, id, best) if best > 0 else "") + 1
+		if next < Course.MEDALS.size():
+			TargetScreens.medal(self, Vector2(33, 78), 6.5, Course.MEDALS[next])
+			Style.write(self, Vector2(48, 82), Course.time_text(Course.time_for(main.solo.targets, main.data.stage.id, id, Course.MEDALS[next])), 16, Color.WHITE, 0.0, 4, Style.plain())
+		if not done and not main.menus.is_open():
+			var text := "{reset}  Start over" if main.prompts.source() == main.prompts.KEYS else "{step}  Start over"
+			main.prompts.write(self, Vector2(size.x - 20, size.y - 16), text, 15, Color(Color.WHITE, 0.75), 1.0)
+	if v.phase == "count" and int(v.rules.get("count", 3)) > 1:
+		draw_set_transform(Vector2(0, 26))
+		_draw_title(main.data.stage.name)
+		draw_set_transform(Vector2.ZERO)
+	if not done:
+		_draw_arrows()
+
+
+func _draw_arrows() -> void:
+	var t = main.world.targets
+	var inside := Rect2(ARROWS[0], ARROWS[1], size.x - ARROWS[0] - ARROWS[2], size.y - ARROWS[1] - ARROWS[3])
+	for i in t.broken.size():
+		var at: Vector2 = t.at(i, main.world.frame)
+		var spot: Vector2 = main.to_screen(at.x, at.y)
+		if t.broken[i] >= 0 or Rect2(Vector2.ZERO, size).grow(-6.0).has_point(spot):
+			continue
+		var edge := spot.clamp(inside.position, inside.end)
+		var way := (spot - edge).normalized()
+		TargetScreens.bullseye(self, edge, 9.0, true, 0.92)
+		var tip := edge + way * 31.0
+		var side := way.orthogonal() * 12.0
+		draw_colored_polygon(PackedVector2Array([edge + way * 34.0, edge + way * 13.0 + side * 1.35, edge + way * 13.0 - side * 1.35]), Color(Style.DARK, 0.85))
+		draw_colored_polygon(PackedVector2Array([tip, edge + way * 15.0 + side, edge + way * 15.0 - side]), Style.GOLD)
 
 
 ## Online: how long news take to the other side and back, and a word when none come.

@@ -48,6 +48,10 @@ const LOOK := {
 	"fill": {},
 	# Ropes that give way (view/ropes.gd), rows of people (view/audience.gd), and those who call the match (view/announcers.gd).
 	"ropes": {}, "audience": {}, "announcers": {},
+	# What platforms hang on: {platform, at: [across, up] from the middle of its top, to: [across, up, behind], thick, color}.
+	"cables": [],
+	# Wheels of the model, by the names of their nodes: {node, at: [across, up], frames for once round (below zero to the left), start_frame}.
+	"turning": [],
 }
 
 var main
@@ -191,12 +195,19 @@ func _build(stage: Dictionary) -> Dictionary:
 	for node in lively:
 		node.main = main
 		root.add_child(node)
+	var cables := []
+	for c in look.cables:
+		cables.append(_add_cable(root, c))
+	var wheels := []
+	for t in look.turning:
+		for node in model.find_children(t.node + "*", "MeshInstance3D"):
+			wheels.append([node, t])
 	var movers := {}
 	for i in stage.solids.size() + stage.platforms.size():
 		var node := model.find_child("Platform%d" % i, true, false)
 		if node:
 			movers[i] = node
-	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "spots": spots, "movers": movers, "lively": lively}
+	return {"root": root, "key": key, "env": env, "look": look, "beacons": beacons, "spots": spots, "movers": movers, "lively": lively, "cables": cables, "wheels": wheels}
 
 
 ## One simulation frame has passed.
@@ -239,6 +250,37 @@ func _place_movers() -> void:
 		var s: Dictionary = main.world.surfaces[main.world.surfaces.size() - on.size() + i]
 		var back: float = 1.0 - main.frame_share()
 		movers[i].position = main.to_world((s.left + s.right) * 0.5 - s.dx * back, s.y - s.dy * back)
+	for c in _built[_shown].cables:
+		var s: Dictionary = main.world.surfaces[main.world.surfaces.size() - on.size() + int(c[1].platform)]
+		var back: float = 1.0 - main.frame_share()
+		_stretch(c[0], main.to_world((s.left + s.right) * 0.5 - s.dx * back, s.y - s.dy * back) + Vector3(c[1].at[0], c[1].at[1], -c[1].to[2]), Vector3(c[1].to[0], c[1].to[1], -c[1].to[2]))
+	var now: float = main.world.frame - 1.0 + main.frame_share()
+	for w in _built[_shown].wheels:
+		var middle := Vector3(w[1].at[0], w[1].at[1], 0.0)
+		var turn := Basis(Vector3.BACK, -TAU * (now + w[1].get("start_frame", 0.0)) / w[1].frames)
+		w[0].transform = Transform3D(turn, middle - turn * middle)
+
+
+func _add_cable(root: Node3D, c: Dictionary) -> Array:
+	var tube := CylinderMesh.new()
+	tube.top_radius = c.thick
+	tube.bottom_radius = c.thick
+	tube.height = 1.0
+	tube.radial_segments = 8
+	tube.rings = 1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = _color(c.color)
+	mat.roughness = 0.7
+	tube.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = tube
+	root.add_child(node)
+	return [node, c]
+
+
+static func _stretch(node: Node3D, from: Vector3, to: Vector3) -> void:
+	var way := to - from
+	node.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1.0, way.length(), 1.0)), (from + to) * 0.5)
 
 
 func _add_sky(root: Node3D, look: Dictionary) -> Environment:

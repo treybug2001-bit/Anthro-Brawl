@@ -34,6 +34,7 @@ const LessonHud := preload("res://view/lesson_hud.gd")
 const Rumble := preload("res://view/rumble.gd")
 const Picture := preload("res://view/picture.gd")
 const FrameCounter := preload("res://view/frame_counter.gd")
+const Targets := preload("res://view/targets.gd")
 const Replays := preload("res://view/replays.gd")
 const Playback := preload("res://view/playback.gd")
 const Solo := preload("res://view/solo.gd")
@@ -60,6 +61,10 @@ const KO_FLIGHT_FRAMES := 8
 const END_PACE := 2
 const END_SLOW_FRAMES := 45
 const END_FRAMES := 150
+## On a course there is nobody to cheer at.
+const END_FRAMES_COURSE := 80
+## How much of a course is in the picture at least, in game units from top to bottom.
+const COURSE_HEIGHT := 156.0
 ## While a lesson shows how something is done, everything goes at half speed.
 const SHOW_PACE := 2
 ## Behind the title two computer players fight, this well.
@@ -129,6 +134,8 @@ var _smooth := false
 var still := false
 
 var stage_view = StageView.new()
+## The targets of a course, which are only there on one.
+var targets = Targets.new()
 var camera := Camera3D.new()
 var camera_rig
 ## Keeps every model loaded, so switching character does not stall.
@@ -172,7 +179,7 @@ func _ready() -> void:
 	rules = data.rules.duplicate()
 	book = GameData.load_json("res://data/lessons.json")
 	stage_choice = data.settings.stage
-	stage_view.prepare(data.settings.stages)
+	stage_view.prepare(data.settings.stages + data.settings.courses)
 	controls = Controls.new(GameData.load_json("res://data/controls.json"))
 	devices.controls = controls
 	prompts.main = self
@@ -181,6 +188,8 @@ func _ready() -> void:
 
 	stage_view.main = self
 	add_child(stage_view)
+	targets.main = self
+	add_child(targets)
 	add_child(camera)
 	portraits.main = self
 	add_child(portraits)
@@ -401,6 +410,13 @@ func begin_fight() -> void:
 	replays.begin()
 
 
+## On a course: back to the start, and the clock to zero.
+func retry() -> void:
+	var s: Dictionary = solo.run.state
+	solo.begin_course(s.course, s.fighter, colors[0], true)
+	begin_fight()
+
+
 func _set_up(stage: String) -> void:
 	mode = "versus"
 	_new_field(stage)
@@ -578,7 +594,7 @@ var _names := {}
 
 ## The match is over and the winner has stood there for a moment.
 func is_match_done() -> bool:
-	return mode == "versus" and world.versus.phase == "over" and world.versus.age >= END_FRAMES
+	return mode == "versus" and world.versus.phase == "over" and world.versus.age >= (END_FRAMES_COURSE if world.targets else END_FRAMES)
 
 
 func finish_match() -> void:
@@ -588,6 +604,9 @@ func finish_match() -> void:
 	if solo.is_on():
 		if solo.is_survival():
 			menus.survival_screens.after_round()
+			return
+		if solo.is_targets():
+			menus.target_screens.after_course()
 			return
 		solo.finish(world.versus)
 		menus.open("tally" if solo.outcome.won else "run")
@@ -870,6 +889,7 @@ func show_frame() -> void:
 	effects.tick()
 	gear.tick()
 	bag.tick()
+	targets.tick()
 	camera_rig.tick(world.events)
 	stage_view.tick()
 	hud.tick()
@@ -942,6 +962,12 @@ func _process(delta: float) -> void:
 			subjects.append(CameraRig.subject(f, draw_position(f)))
 	# Close in only while the hit is frozen. The view opens up again as the launch begins.
 	if sightseeing:
+		if world.targets:
+			var all: Dictionary = world.blast
+			camera_rig.height = minf(all.top - all.bottom, (all.right - all.left) / _aspect())
+			camera_rig.center = Vector2((all.left + all.right) * 0.5, lerpf(all.top - camera_rig.height * 0.5, all.bottom + camera_rig.height * 0.5, 0.5 - 0.5 * cos(Time.get_ticks_msec() * 0.00035)))
+			_aim_camera()
+			return
 		var wide: float = world.surfaces[0].right - world.surfaces[0].left
 		camera_rig.height = wide * SIGHT_HEIGHT
 		camera_rig.center = Vector2(SIGHT_DRIFT * sin(Time.get_ticks_msec() * 0.0004), 0.0)
@@ -952,15 +978,25 @@ func _process(delta: float) -> void:
 	var heroes := _heroes()
 	if heroes:
 		subjects = heroes.map(func(f): return CameraRig.subject(f, draw_position(f)))
+	camera_rig.course = COURSE_HEIGHT if world.targets else 0.0
+	camera_rig.overview = _overview()
 	# One stands large in the picture. Of a team all have to be in it.
 	camera_rig.update(delta, subjects, ko_spot if frozen else null, _aspect(), heroes.size() == 1)
 	_aim_camera()
 
 
+## Before the first try at a course, while it counts down, the picture goes over all of it, and ends with him.
+func _overview() -> float:
+	if world.targets == null or world.versus == null or world.versus.phase != "count" or int(world.versus.rules.get("count", 3)) < 2:
+		return 0.0
+	var whole: float = data.common.match_count_frames * int(world.versus.rules.get("count", 3))
+	return 1.0 - smoothstep(0.25, 0.92, (world.versus.age - 1.0 + frame_share()) / whole)
+
+
 ## Whoever has won and still stands, once one of them shows it and the fire of the last knockout has burned down.
 ## Nobody before that.
 func _heroes() -> Array:
-	if world.versus == null or world.versus.phase != "over" or world.versus.age <= END_SLOW_FRAMES or world.versus.winner < 0:
+	if world.versus == null or world.targets or world.versus.phase != "over" or world.versus.age <= END_SLOW_FRAMES or world.versus.winner < 0:
 		return []
 	var all: Array = world.fighters.filter(func(f): return world.versus.has_won(f.index) and not f.info().get("out_of_play", false))
 	return all if all.any(func(f): return f.pose.cheered and f.state == "wait") else []
@@ -1022,6 +1058,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var what: String = devices.fresh_action()
 	if devices.fresh == "Escape" or what == ("menu" if mode == "training" else "pause"):
 		_open_pause()
+	elif solo.is_targets():
+		if what == ("reset" if devices.last_source == devices.KEYS else "step") and world.versus.phase != "over":
+			retry()
 	elif mode == "lesson":
 		if what in ["menu", "help"]:
 			show_step()

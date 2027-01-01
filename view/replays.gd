@@ -9,6 +9,7 @@ const GameData := preload("res://sim/game_data.gd")
 const Recording := preload("res://sim/recording.gd")
 const Colors := preload("res://view/colors.gd")
 const Style := preload("res://view/style.gd")
+const Course := preload("res://sim/course.gd")
 
 const ENDING := ".replay"
 const HABITS := ["tap_jump", "input_buffer_frames"]
@@ -122,7 +123,7 @@ func end(is_finished: bool) -> void:
 	var it = tape
 	tape = null
 	var v = main.world.versus
-	if folder == "" or it.frames == 0 or not is_finished and v.played < how.least_seconds * 60:
+	if folder == "" or it.frames == 0 or not is_finished and (v.played < how.least_seconds * 60 or is_course(it.head)):
 		return
 	it.head.merge({"frames": it.frames, "played": v.played, "winner": v.winner if is_finished else -1}, true)
 	last = _save(it)
@@ -154,10 +155,12 @@ static func _write(path: String, bytes: PackedByteArray) -> bool:
 
 ## The oldest ones make room, but for those that somebody wanted to keep.
 func _tidy() -> void:
-	if _files().size() <= int(how.keep_last):
+	if _files().size() <= mini(int(how.keep_last), int(how.keep_last_courses)):
 		return
 	var loose := all().filter(func(t): return not t.head.get("kept", false))
-	for t in loose.slice(int(how.keep_last)):
+	# A course is done again and again. Those do not push out the matches.
+	var short := func(t): return not t.head.is_empty() and is_course(t.head)
+	for t in loose.filter(func(q): return not short.call(q)).slice(int(how.keep_last)) + loose.filter(short).slice(int(how.keep_last_courses)):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(t.path))
 
 
@@ -193,7 +196,7 @@ func _trouble_with(head: Dictionary, known := {}) -> String:
 		return "This file cannot be read"
 	var newer := "Made with version %s, which has other fighters or stages" % head.version
 	var all := Recording.everybody(head.fighters, head.rules)
-	if not head.stage in main.data.settings.stages or not all.all(func(id): return id in main.data.settings.roster + main.data.settings.bosses):
+	if not head.stage in main.data.settings.stages + main.data.settings.courses or not all.all(func(id): return id in main.data.settings.roster + main.data.settings.bosses):
 		return newer
 	return "" if head.print == GameData.print_of(head.stage, all, known) else newer
 
@@ -246,12 +249,19 @@ static func is_survival(head: Dictionary) -> bool:
 	return head.rules.get("each", []).any(func(o): return o.has("line"))
 
 
+## Somebody alone with ten targets?
+static func is_course(head: Dictionary) -> bool:
+	return head.rules.get("targets", false)
+
+
 ## "3:41", from frames.
 static func length_text(frames: int) -> String:
 	return "%d:%02d" % [frames / 3600, frames / 60 % 60]
 
 
 static func result_text(head: Dictionary) -> String:
+	if is_course(head):
+		return "All targets in " + Course.time_text(head.played)
 	if is_survival(head):
 		return "Survival, %d beaten" % head.kos.filter(func(k): return k[1] != 0).size()
 	if head.winner < 0:

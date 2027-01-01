@@ -1,7 +1,8 @@
 extends RefCounted
 ## The screens of the solo modes: difficulty and best score in the fighter select, the map of the run between the fights,
 ## the points after one, the end of the run, and the table of best scores. view/menus.gd opens them, hands on what is
-## pressed, and draws the rows. The run itself is in view/solo.gd. Those of Survival alone are in view/survival_screens.gd.
+## pressed, and draws the rows. The run itself is in view/solo.gd. Those of Survival alone are in view/survival_screens.gd,
+## and those of Break the Targets in view/target_screens.gd.
 
 const Style := preload("res://view/style.gd")
 const Colors := preload("res://view/colors.gd")
@@ -20,6 +21,8 @@ const STANDS := {1: [[0.165, 1.0]], 2: [[0.21, 1.0], [0.085, 0.84]], 3: [[0.195,
 var menus
 var scenes
 var _from_kept := false
+## Which page of the best scores: the Arcade and Survival, or the courses.
+var _page := 0
 ## Lines on show, and whether he does not want to wait for the rest.
 var _shown := 0
 var _all_at_once := false
@@ -42,6 +45,8 @@ func rows(screen: String) -> Array:
 	match screen:
 		"pause" when solo.is_survival():
 			return menus.survival_screens.rows(screen)
+		"pause" when solo.is_targets():
+			return menus.target_screens.rows(screen)
 		"solo":
 			var out := []
 			if solo.has_kept():
@@ -54,7 +59,8 @@ func rows(screen: String) -> Array:
 					menus.survival_screens.to_round(), "hint": menus.survival_screens.kept_text()})
 			out.append({"text": "ARCADE", "go": menus.pick_fighters.bind("solo"), "hint": "%d fights in a row, each a little harder" % solo.how.fights.size() + (". The run you have left ends with it" if solo.has_kept() else "")})
 			out.append({"text": "SURVIVAL", "go": menus.pick_fighters.bind("survival"), "hint": "One stock, and one opponent after the other. How many can you beat?" + (" The run you have left ends with it" if solo.survival_kept else "")})
-			out.append({"text": "BEST SCORES", "go": menus.go_to.bind("scores"), "hint": "For every fighter, in the Arcade and in Survival"})
+			out.append({"text": "BREAK THE TARGETS", "go": menus.pick_fighters.bind("targets"), "hint": "Ten targets on an obstacle course, against the clock"})
+			out.append({"text": "BEST SCORES", "go": menus.go_to.bind("scores"), "hint": "For every fighter, and the best times on every course"})
 			out.append({"text": "BACK", "go": menus._back})
 			return out
 		"pause":
@@ -158,6 +164,13 @@ func act(what: String) -> bool:
 		# He knows how to count. The first press shows all of it, the next one goes on.
 		_all_at_once = true
 		age(menus._screen_age)
+		return true
+	if menus.screen == "scores":
+		if what in ["left", "right"]:
+			_page = 1 - _page
+			menus._sound("move")
+		elif what in ["ok", "back"]:
+			menus._back()
 		return true
 	if menus.screen == "run" and what == "back":
 		menus._sound("back")
@@ -450,7 +463,11 @@ func _draw_help() -> void:
 func _draw_scores() -> void:
 	var size: Vector2 = menus.size
 	menus._shade(0.88)
-	Style.write(menus, Vector2(size.x * 0.5, 62), "BEST SCORES", 42, Style.GOLD, 0.5, 8)
+	Style.write(menus, Vector2(size.x * 0.5, 62), "BEST TIMES" if _page == 1 else "BEST SCORES", 42, Style.GOLD, 0.5, 8)
+	if _page == 1:
+		menus.target_screens.draw_times(size.x * 0.5 - 540.0)
+		menus._foot("{turn}  The Arcade and Survival          {back}  Back")
+		return
 	var roster: Array = menus.main.data.settings.roster
 	var levels: Array = _solo().how.difficulties
 	var left := size.x * 0.5 - 540.0
@@ -465,9 +482,7 @@ func _draw_scores() -> void:
 	Style.write(menus, Vector2(last, 126), "BEATEN", 20, Style.DIM.lightened(0.2), 0.5, 5)
 	for i in roster.size():
 		var y := 138.0 + i * 84.0
-		Style.bar(menus, Rect2(left, y, 1070, 76), Color(0.10, 0.11, 0.19, 0.85 if i % 2 == 0 else 0.6))
-		menus.draw_texture_rect(menus.main.portraits.still(roster[i]), Rect2(left + 14, y - 1, 78, 78), false)
-		Style.write(menus, Vector2(left + 100, y + 47), menus.main.fighter_name(roster[i]).to_upper(), 23, Color.WHITE, 0.0, 5)
+		draw_name(roster[i], i, left, y)
 		for k in levels.size():
 			var b: Dictionary = _solo().best_of(roster[i], levels[k].id)
 			var x: float = left + first + k * wide
@@ -488,4 +503,11 @@ func _draw_scores() -> void:
 		else:
 			Style.write(menus, Vector2(last, y + 41), str(held.beaten), 30, Style.GOLD if roster[i] == _solo().best_survivor() else Color.WHITE, 0.5, 5)
 			Style.write(menus, Vector2(last, y + 63), "%d round%s" % [held.rounds, "" if held.rounds == 1 else "s"], 15, Style.DIM, 0.5, 0, Style.plain())
-	menus._foot("One star: all the way through     Two stars: without a continue          {back}  Back")
+	menus._foot("One star: all the way through     Two stars: without a continue          {turn}  Break the Targets     {back}  Back")
+
+
+## His row in the table.
+func draw_name(id: String, i: int, left: float, y: float) -> void:
+	Style.bar(menus, Rect2(left, y, 1070, 76), Color(0.10, 0.11, 0.19, 0.85 if i % 2 == 0 else 0.6))
+	menus.draw_texture_rect(menus.main.portraits.still(id), Rect2(left + 14, y - 1, 78, 78), false)
+	Style.write(menus, Vector2(left + 100, y + 47), menus.main.fighter_name(id).to_upper(), 23, Color.WHITE, 0.0, 5)

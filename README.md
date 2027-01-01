@@ -1,8 +1,8 @@
 # Anthro Brawl
 
 A 2.5D platform fighter: 3D models and stages, with all play on a flat plane. Six characters and a boss, five stages, real matches
-for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run and
-Survival for whoever plays alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
+for two to four, alone or in teams, against friends next to you or the computer, or against up to three friends far away, an Arcade run,
+Survival and Break the Targets for whoever plays alone, nine short lessons for beginners, a training mode with a dummy and every number on screen, a replay of every match, and music for every stage.
 
 | Character | Role | Who |
 |---|---|---|
@@ -70,6 +70,20 @@ It is also set up for the [NWAH Launcher](https://github.com/DunchCraft/Nwah-Lau
 - The best result of every fighter is in the table of best scores: the most opponents, and if they are level, the shorter time.
 - Every round is saved as a replay of its own. Tab, or Y, at the end of a run shows the last one.
 - The rounds are in `data/survival.json`. `sim/survival.gd` explains how to read it.
+
+**Break the Targets**, also under Solo: ten targets on an obstacle course, one fighter, and the clock.
+
+- Three courses: **Boot Camp** (easy), where Marshal Talon drills his recruits, **Big Top** (medium), high up in the tent of Ringmaster Magnus, and **Clockwork**
+  (hard), up through a clock tower. All three are open from the start, for everybody.
+- Any blow breaks a target, and so does whatever you throw. A grab does not. The clock starts at GO and stops with the last one.
+- If you fall, you come back at the start. What is broken stays broken, and the clock runs on.
+- Before the first try the picture shows you the whole course. During the run an arrow at the edge points at every target out of sight, and the row at the top says
+  how many are left.
+- **R, or Back on a controller, starts over at once,** with a short count. So does Start over in the pause menu.
+- Every fighter has his own times to beat on every course, for gold, silver and bronze. Your best times are under Best scores, on the second page (left or right).
+- A run you finish is saved as a replay, and Tab, or Y, on the end screen shows it. The last 20 stay, and they do not push out your matches.
+- A course is a stage file like any other, with `targets` in it, and its id in the list `courses` in `data/settings.json`. `sim/targets.gd` says how a target is
+  written down, and what can move it. The times are in `data/targets.json`.
 
 ## Matches
 
@@ -176,6 +190,8 @@ that to work, the simulation may only depend on its own state and the pads: no `
 - `spots` in `look` are lamps that light one place. `"only_fighters": true` makes `rim` or `fill` a light that falls on nobody and nothing but the
   fighters, so that a stage can be dark without hiding them.
 - The model is `models/<id>.glb`. A platform that moves is a node named `Platform0`, `Platform1` and so on, built around the middle of its top.
+- On the courses for Break the Targets a platform can also `swing` like a trapeze or go round in a `circle`. `cables` in `look` are what it hangs on, and `turning`
+  are wheels of the model that turn by themselves.
 
 ## Music
 
@@ -273,9 +289,9 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `art/blender/` | Scripts that build the models, rigs and animations, plus editable `.blend` files |
 | `music/`, `art/sound/music/` | The songs, and the notes and instruments they are made of |
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
-| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py` and `make_beast.py` |
+| `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py`, `make_beast.py` and `make_targets.py` |
 | `tests/` | Headless mechanic tests |
-| `tools/` | Making a release, matches between computers to judge the balance, and shortcuts to any fight of the Arcade and any round of Survival |
+| `tools/` | Making a release, matches between computers to judge the balance, and shortcuts to any fight of the Arcade and any round of Survival, and a search for the fastest way through a course |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
 
 Opening the project in the Godot editor once imports the models. From the command line:
@@ -322,6 +338,8 @@ replays, online play, random play):
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_solo_tests.gd
     Godot_console.exe --headless --path . --script res://tests/run_survival_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_survival_view_tests.gd
+    Godot_console.exe --headless --path . --script res://tests/run_target_tests.gd
+    Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_target_view_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_color_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_lesson_tests.gd
     Godot_console.exe --headless --fixed-fps 60 --path . --script res://tests/run_feel_tests.gd
@@ -359,6 +377,10 @@ The same for a round of Survival (fighter, number of the round, damage you alrea
 
     Godot.exe --path . --script res://tools/survival_round.gd -- flak 6 40
 
+Find a fast way through a course by trying, after changing it or somebody's movement (course, fighter, and the order of the targets):
+
+    Godot_console.exe --headless --path . --script res://tools/target_times.gd -- camp flak 1,3,4,2,5,6,7,8,10,9
+
 Make a release. It needs Godot's export templates (Editor, Manage Export Templates). First raise `config/version` in `project.godot` and both versions
 in `export_presets.cfg`, or old and new copies would meet online:
 
@@ -369,13 +391,13 @@ Then publish a GitHub release with `build/AnthroBrawl-Windows.zip`. Always keep 
 
     Godot.exe --path . --resolution 1920x1080 --script res://art/launcher_art.gd
 
-Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), or a stage (`airstrip`, `springs`, `rooftop`, `hospital`
-or `arena`):
+Rebuild a model, from `art/blender` (`flak`, `halvard`, `talon`, `yuzu`, `bruno` or `trotter`), a stage (`airstrip`, `springs`, `rooftop`, `hospital`
+or `arena`), or a course for Break the Targets (`camp`, `circus` or `clock`):
 
     blender -b --factory-startup --python export.py -- flak
     blender -b --factory-startup --python stage.py -- springs
 
-Take new pictures of the stages for the menu, then import them:
+Take new pictures of the stages and courses for the menus, then import them. With `-- camp` at the end only of that one:
 
     Godot_console.exe --path . --resolution 1600x900 --script res://art/stage_cards.gd
     Godot_console.exe --headless --path . --import
@@ -1043,6 +1065,17 @@ Your table gives six values for each of the first three characters. Everything e
 - Closing the game in the middle of a round leaves the run where that round began.
 - In the rules of a match, `line` in `each` names those who fill one place one after the other, and `against_tie` the side that loses if the last ones fall together.
 
+**Solo: Break the Targets** (`data/targets.json`)
+- You chose ten targets on small obstacle courses of their own, against the clock. The three courses, their themes and everything on them are mine.
+- All fighters play the same three courses, as in Smash Bros. Brawl, instead of one each as in Melee. The times to beat are different for everybody.
+- The times come from a program that tries its way through the courses. It has broken all ten targets with every fighter on every course. Gold is 1.6 times
+  as long as the best way it has found, silver 2.3 times and bronze 3.6 times. Nobody has played against these numbers yet.
+- A target counts as hit a little beyond its edge, like everything else here that can be hit. Whoever breaks one stands still for three frames, so that it feels like a blow.
+- Falling costs time only: about one and a half seconds, and the way back. There are no stocks.
+- Moving targets and platforms follow from the frame number alone, so a course goes exactly the same way every time.
+- There is no opponent, so nobody has percent, and the cards at the bottom are gone.
+- A run that you break off is not saved as a replay.
+
 **Team battles** (`teams` and `team_damage` in `data/rules.json`)
 - You asked for teams and a setting for team damage. The rest is my choice: two teams, red and blue, of any size, and everybody has his own stocks.
 - Without team damage attacks, grabs, needles, whips and reflectors pass a teammate as if he were not there, and swords of one team do not clash. With
@@ -1368,6 +1401,16 @@ Not in yet: computer fighters online, watching a match online, and finding stran
 ## Checklist
 
 These need your eyes, ears and hands. What can be measured is in the automated tests.
+
+**Break the Targets**
+- [ ] Play all three courses with your favorite fighter. Are they easy, medium and hard, in this order?
+- [ ] Is there a jump that feels unfair, or a target that is only annoying?
+- [ ] How far are you from gold, silver and bronze after a few tries? Are the times too hard or too easy?
+- [ ] Do you always see where to go next? Is the camera close enough, and do the arrows help?
+- [ ] Does breaking a target feel good, in looks and in sound?
+- [ ] Start over with R or Back a few times in a row. Quick enough?
+- [ ] Can you always tell what you can stand on from what is only decoration, above all in the clock tower?
+- [ ] Try somebody slow, like Dr. Trotter, on Clockwork. Hard, or no fun?
 
 **The scenes**
 - [ ] Do they say what you would expect from each of them? Which line would he never say?

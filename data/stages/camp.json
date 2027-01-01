@@ -1,0 +1,47 @@
+{
+	"name": "Boot Camp",
+	"about": "Walls, ramps and a lift. A good first course",
+	"music": "airstrip",
+	"solids": [
+		{"left": -210, "right": -45, "top": 0, "bottom": -140, "ledges": [1]},
+		{"left": 25, "right": 210, "top": 0, "bottom": -140, "ledges": [-1]},
+		{"left": -112, "right": -92, "top": 26, "bottom": 0, "ledges": false},
+		{"left": 96, "right": 132, "top": 58, "bottom": 0, "ledges": true}
+	],
+	"platforms": [
+		{"left": -206, "right": -166, "y": 32},
+		{"left": -160, "right": -122, "y": 64},
+		{"left": 40, "right": 78, "y": 28},
+		{"left": 150, "right": 196, "y": 30},
+		{"left": -30, "right": 10, "y": 10, "route": [[0, 0], [0, 52]], "leg_frames": 130, "rest_frames": 40, "start_frame": 0},
+		{"left": -76, "right": -36, "y": 94}
+	],
+	"targets": [
+		{"x": -188, "y": 54},
+		{"x": -102, "y": 46},
+		{"x": -140, "y": 90},
+		{"x": -56, "y": 120},
+		{"x": -10, "y": -28},
+		{"x": 62, "y": 10},
+		{"x": 58, "y": 54},
+		{"x": 114, "y": 84},
+		{"x": 170, "y": 11},
+		{"x": 186, "y": 72}
+	],
+	"blast": {"left": -262, "right": 262, "top": 236, "bottom": -112},
+	"spawns": [[-150, 70, 1]],
+	"starts": [[-146, 0, 1]],
+	"revives": [[-146, 84]],
+	"look": {
+		"sky": {
+			"zenith": [0.16, 0.40, 0.74], "middle": [0.30, 0.60, 0.90], "horizon": [0.80, 0.88, 0.90], "below": [0.62, 0.66, 0.56],
+			"sun_dir": [0.55, 0.26, -0.80], "sun_color": [1.0, 0.95, 0.84], "sun_glow": [1.0, 0.82, 0.56], "glow_light": 0.40,
+			"cloud_lit": [1.0, 0.98, 0.94], "cloud_shade": [0.78, 0.82, 0.88], "cover_most": 0.34
+		},
+		"key": {"angle": [-46, 24], "color": [1.0, 0.94, 0.82], "energy": 2.0},
+		"rim": {"angle": [-24, 205], "color": [1.0, 0.86, 0.62], "energy": 1.4},
+		"ambient": 0.8, "exposure": 1.10, "saturation": 1.24, "contrast": 1.06, "glow": 0.35,
+		"haze": {"color": [0.66, 0.80, 0.90], "begin": 16.0, "end": 170.0, "most": 0.55},
+		"clouds": []
+	}
+}

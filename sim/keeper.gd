@@ -7,7 +7,7 @@ extends RefCounted
 
 const Pad := preload("res://sim/pad.gd")
 
-const WORLD_OUT := ["data", "report", "fighters", "projectiles", "surfaces", "lift", "solids", "ledges", "blast", "closed", "events", "versus", "training"]
+const WORLD_OUT := ["data", "report", "fighters", "projectiles", "surfaces", "lift", "solids", "ledges", "blast", "closed", "events", "versus", "targets", "training"]
 const FIGHTER_OUT := ["world", "index", "character", "a", "c", "pad", "special", "pose", "history", "errors", "habits"]
 const OTHER_OUT := ["world", "f", "fighter", "c", "raw", "list", "cast"]
 ## Straight out of the data files, and never changed.
@@ -34,6 +34,8 @@ func save() -> Array:
 		out.append([_read(f, FIGHTER_OUT), _read(f.special, OTHER_OUT), _read(f.pose, OTHER_OUT), _read(f.pad, OTHER_OUT), [raw.sx, raw.sy, raw.cx, raw.cy, raw.buttons]])
 	if world.versus:
 		out.append(_read(world.versus, OTHER_OUT))
+	if world.targets:
+		out.append(world.targets.broken.duplicate())
 	return out
 
 
@@ -62,6 +64,8 @@ func restore(kept: Array) -> void:
 		_write(world.versus, OTHER_OUT, kept[4 + world.fighters.size()])
 		for i in world.fighters.size():
 			world.versus.recast(i)
+	if world.targets:
+		world.targets.broken = kept[-1].duplicate()
 	world.place_platforms()
 
 

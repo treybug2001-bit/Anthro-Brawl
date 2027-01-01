@@ -11,6 +11,7 @@ const Colors := preload("res://view/colors.gd")
 const Replays := preload("res://view/replays.gd")
 const RunScreens := preload("res://view/run_screens.gd")
 const SurvivalScreens := preload("res://view/survival_screens.gd")
+const TargetScreens := preload("res://view/target_screens.gd")
 const KEYS := -1
 const MOST_LEVEL := 9
 
@@ -60,7 +61,7 @@ var many := 2
 var _were_two := false
 ## What each one last wore as somebody else: [{fighter id: color}, ...]
 var _wore := [{}, {}, {}, {}]
-## "versus", "training", "online", "solo", which is the Arcade, or "survival".
+## "versus", "training", "online", "solo", which is the Arcade, "survival" or "targets".
 var picking_for := "versus"
 ## Who the lessons are played with, and which are done: their ids, with the fighter behind it if his is a different one.
 var lesson_fighter := "flak"
@@ -69,6 +70,7 @@ var _result := {}
 ## The screens of the solo modes.
 var run_screens = RunScreens.new(self)
 var survival_screens = SurvivalScreens.new(self)
+var target_screens = TargetScreens.new(self)
 
 
 func _ready() -> void:
@@ -135,10 +137,12 @@ func open(which: String) -> void:
 		run_screens.open(which)
 	if which in ["round", "held"]:
 		survival_screens.open(which)
+	if which in ["course", "cleared"]:
+		target_screens.open(which)
 	if which == "title" and main.is_first_time:
 		main.is_first_time = false
 		stand_on("LESSONS")
-	if not which in ["select", "results", "rules", "run", "scene", "tally", "finale", "round", "held"]:
+	if not which in ["select", "results", "rules", "run", "scene", "tally", "finale", "round", "held", "course", "cleared"]:
 		main.portraits.rest()
 
 
@@ -218,6 +222,8 @@ func _process(delta: float) -> void:
 		run_screens.age(_screen_age)
 	if screen in ["round", "held"]:
 		survival_screens.age(_screen_age)
+	if screen == "cleared":
+		target_screens.age(_screen_age)
 	if screen == "scene":
 		run_screens.scenes.age(delta)
 	if screen == "stage" and _stages()[_stage_at] == "":
@@ -291,9 +297,11 @@ func act(who: int, what: String) -> void:
 		"round", "held":
 			if not survival_screens.act(what):
 				_act_in_list(who, what)
+		"course", "cleared":
+			if not target_screens.act(what):
+				_act_in_list(who, what)
 		"scores":
-			if what in ["ok", "back"]:
-				_back()
+			run_screens.act(what)
 		"join":
 			_act_in_entry(what)
 		"select":
@@ -330,7 +338,7 @@ func rows() -> Array:
 		"title":
 			return [
 				{"text": "VERSUS", "go": pick_fighters.bind("versus"), "hint": "A real match for two to four, against friends or the computer"},
-				{"text": "SOLO", "go": go_to.bind("solo"), "hint": "The Arcade and its boss, or Survival: how many can you beat?"},
+				{"text": "SOLO", "go": go_to.bind("solo"), "hint": "The Arcade and its boss, Survival, and Break the Targets"},
 				{"text": "ONLINE", "go": func():
 					main.online.note = ""
 					go_to("online"), "hint": "With up to three friends at their own computers, by a code"},
@@ -346,6 +354,8 @@ func rows() -> Array:
 			return run_screens.rows(screen)
 		"round", "held":
 			return survival_screens.rows(screen)
+		"cleared":
+			return target_screens.rows(screen)
 		"online":
 			var d: int = int(main.data.settings.online_delay_frames)
 			return [
@@ -535,7 +545,7 @@ func _act_in_list(_who: int, what: String) -> void:
 				main.keep_choices()
 				_sound("move")
 		"more":
-			if screen in ["results", "tally"] and _can_watch() or survival_screens.can_watch():
+			if screen in ["results", "tally"] and _can_watch() or survival_screens.can_watch() or target_screens.can_watch():
 				_sound("ok")
 				main.watch(main.replays.last, true)
 		"back":
@@ -980,7 +990,7 @@ func _in_teams() -> bool:
 
 ## Is this for one of the solo modes?
 func _is_alone() -> bool:
-	return picking_for in ["solo", "survival"]
+	return picking_for in ["solo", "survival", "targets"]
 
 
 ## The one with fewer of these on it, or red.
@@ -1136,6 +1146,9 @@ func _act_in_select(who: int, what: String) -> void:
 					_sound("ok")
 					main.solo.begin_survival(p.id, p.color)
 					survival_screens.to_round()
+				elif picking_for == "targets":
+					_sound("ok")
+					go_to("course")
 				elif not _can_begin():
 					_sound("back")
 				elif picking_for != "online" or main.online.is_host():
@@ -1644,6 +1657,8 @@ func _draw() -> void:
 			run_screens.draw(screen, _screen_age)
 		"round", "held":
 			survival_screens.draw(screen, _screen_age)
+		"course", "cleared":
+			target_screens.draw(screen, _screen_age)
 
 
 func _shade(strength: float) -> void:
@@ -1765,7 +1780,7 @@ func _draw_tape(r: Rect2, tape: Dictionary, on: bool) -> void:
 	if teams:
 		title = " vs ".join([0, 1].map(func(t): return " and ".join(order.filter(func(i): return mini(teams[i], 1) == t).map(func(i): return names[i]))))
 	Style.write(self, Vector2(x, r.position.y + 24), title.to_upper(), 21 if title.length() < 48 else 18, Color(ink, fine))
-	var stage: String = _card_of(h.stage).name if h.stage in main.data.settings.stages else h.stage.capitalize()
+	var stage: String = _card_of(h.stage).name if h.stage in main.data.settings.stages + main.data.settings.courses else h.stage.capitalize()
 	Style.write(self, Vector2(x, r.position.y + 43), "%s,  %s,  %s" % [stage, Replays.length_text(h.played), Replays.result_text(h)], 14, Color(soft, soft.a * fine), 0.0, 0, Style.plain())
 	Style.write(self, Vector2(r.end.x - 18, r.position.y + 24), Replays.when_text(h.when), 17, Color(ink, fine), 1.0)
 	Style.write(self, Vector2(r.end.x - 18, r.position.y + 43), "Online" if h.me >= 0 else "At this computer", 14, Color(soft, soft.a * fine), 1.0, 0, Style.plain())
@@ -1785,10 +1800,13 @@ func _draw_select() -> void:
 	var training := picking_for == "training"
 	var alone := _is_alone()
 	var arcade := picking_for == "solo"
-	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "ARCADE" if arcade else "SURVIVAL" if alone else "TEAM BATTLE" if _in_teams() else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
+	var course := picking_for == "targets"
+	Style.write(self, Vector2(size.x * 0.5, 54), "TRAINING" if training else "ARCADE" if arcade else "BREAK THE TARGETS" if course else "SURVIVAL" if alone else "TEAM BATTLE" if _in_teams() else "CHOOSE YOUR FIGHTER", 38, Style.GOLD, 0.5, 6)
 	var online: bool = picking_for == "online"
 	if arcade:
 		run_screens.draw_choice()
+	elif course:
+		target_screens.draw_choice()
 	elif alone:
 		survival_screens.draw_choice()
 	elif not training:
@@ -1804,7 +1822,7 @@ func _draw_select() -> void:
 		var beat := 0.5 + 0.5 * sin(_age * 6.0)
 		Style.bar(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Color(Style.DARK, 0.92))
 		Style.frame(self, Rect2(size.x * 0.5 - 250, size.y * 0.5 - 62, 500, 84), Style.GOLD, 3.0)
-		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY FOR THE RUN" if alone else "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
+		Style.write(self, Vector2(size.x * 0.5, size.y * 0.5), "READY TO GO" if course else "READY FOR THE RUN" if alone else "READY TO FIGHT", 50, Style.GOLD.lerp(Color.WHITE, beat), 0.5, 6)
 	elif _all_ready():
 		# All of them on one side.
 		var box := Rect2(size.x * 0.5 - 300, size.y * 0.5 - 70, 600, 100)
@@ -1815,7 +1833,7 @@ func _draw_select() -> void:
 	if online and main.online.is_together():
 		_draw_lobby_line()
 	var host := "Your friend" if picks.size() == 2 else "P1"
-	var on_ready := host + " picks the stage" if online and not main.online.is_host() else "{ok}  Begin" if alone else "{ok}  Go on to the stage"
+	var on_ready := host + " picks the stage" if online and not main.online.is_host() else "{ok}  Go on to the course" if course else "{ok}  Begin" if alone else "{ok}  Go on to the stage"
 	_foot((on_ready if ready else "{turn}  Choose     {color}  Colors     %s{ok}  Pick" % ("{team}  Team     " if _in_teams() else "{choose}  Difficulty     " if arcade else "")) + "     {back}  %s" % ("Leave the lobby" if online and not picks[main.online.me].ready else "Back"))
 	if picking_for == "versus" and (_is_computer_there() or picks.size() < MOST):
 		# Whoever holds the other controller reads this, so it shows his button.

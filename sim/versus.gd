@@ -17,6 +17,8 @@ extends RefCounted
 ##                  line, for a place that several fill one after the other: [{id, color, level, percent, launch, health}].
 ##                  There are as many stocks as there are names in it. When one is knocked out, the next one comes
 ##   against_clock  the team that has lost when time runs out, whoever is ahead. Only for two sides
+##   targets        true if it is over once all targets of the stage are broken, see sim/targets.gd. For one who is alone
+##   count          how many numbers are counted before it begins, if not three
 ##   against_tie    the team that has lost if the last ones on both sides fall together. Without it there is a sudden death
 
 const Pad := preload("res://sim/pad.gd")
@@ -254,9 +256,10 @@ func begin_frame(pads: Array) -> Array:
 			_go_home(i)
 	if phase == "count":
 		var each: int = c.match_count_frames
-		if age % each == 1 and age < each * 3:
-			_tell("count", {"number": 3 - age / each})
-		if age > each * 3:
+		var numbers := int(rules.get("count", 3))
+		if age % each == 1 and age < each * numbers:
+			_tell("count", {"number": numbers - age / each})
+		if age > each * numbers:
 			phase = "play"
 			age = 1
 			_tell("go", {"sudden": sudden})
@@ -316,6 +319,10 @@ func end_frame() -> void:
 			f.change_state("revive", 0)
 			f.percent = own(f.index, "percent", rules.start_percent)
 			_tell("revive", {"fighter": f.index})
+	if phase == "play" and rules.get("targets", false) and world.targets.left() == 0:
+		places.fill(1)
+		_finish("targets")
+		return
 	if phase == "play" and called:
 		_rank(true)
 		# Nobody plays on for this. The first of those who are level has it.

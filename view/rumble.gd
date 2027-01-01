@@ -93,6 +93,8 @@ func _feel_event(e: Dictionary) -> void:
 			if not e.get("small", false):
 				for i in e.fighters:
 					_feel(i, "clash")
+		"target":
+			_feel(e.fighter, "target")
 		"ko":
 			_feel(e.victim, "ko")
 			# Between two it is always good news for the other one.

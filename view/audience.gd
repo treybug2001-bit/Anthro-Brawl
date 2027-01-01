@@ -87,8 +87,10 @@ func _add_many(mesh: Mesh, mat: Material, spots: Array, shirts: Array, luck: Ran
 func tick() -> void:
 	cheer = maxf(cheer * FADE, CALM)
 	for e in main.world.events:
-		if e.type == "ko":
+		if e.type == "ko" and main.world.targets == null:
 			cheer = KNOCKOUT
+		elif e.type == "target":
+			cheer = maxf(cheer, LAUNCH if e.left > 0 else KNOCKOUT)
 		elif e.type == "hit" and e.tumble:
 			cheer = maxf(cheer, LAUNCH if e.lethal else LAUNCH * 0.7)
 	if main.is_match_done():

@@ -6,6 +6,7 @@ const Fighter := preload("res://sim/fighter.gd")
 const Pad := preload("res://sim/pad.gd")
 const Combat := preload("res://sim/combat.gd")
 const Projectiles := preload("res://sim/projectiles.gd")
+const Targets := preload("res://sim/targets.gd")
 
 var data
 var frame := 0
@@ -44,6 +45,8 @@ var report: Dictionary:
 var training: Dictionary = {}
 ## The match being played, or null in training. See sim/versus.gd.
 var versus = null
+## What there is to break on a course for Break the Targets, or null anywhere else.
+var targets = null
 ## All knockback times this. A match rule. 1 changes nothing.
 var launch_rate := 1.0
 
@@ -57,25 +60,45 @@ func _init(game_data) -> void:
 			# Its top is under another one.
 			continue
 		surfaces.append({"left": float(s.left), "right": float(s.right), "y": float(s.top), "platform": false, "dx": 0.0, "dy": 0.0})
-		if s.ledges:
-			ledges.append({"x": float(s.left), "y": float(s.top), "side": -1, "occupant": -1, "surface": surfaces.size() - 1})
-			ledges.append({"x": float(s.right), "y": float(s.top), "side": 1, "occupant": -1, "surface": surfaces.size() - 1})
+		# Both corners, or only those on the sides that are named: a corner may lie against another block.
+		for side in [-1, 1]:
+			if s.ledges is bool and s.ledges or s.ledges is Array and float(side) in s.ledges:
+				ledges.append({"x": float(s.left if side < 0 else s.right), "y": float(s.top), "side": side, "occupant": -1, "surface": surfaces.size() - 1})
 	for p in data.stage.platforms:
 		var s := {"left": float(p.left), "right": float(p.right), "y": float(p.y), "platform": true, "dx": 0.0, "dy": 0.0}
-		if p.has("route"):
+		if moves(p):
 			s.route = p
-			for i in p.route.size():
-				lift = maxf(lift, 1.5 * (p.route[(i + 1) % p.route.size()][1] - p.route[i][1]) / p.leg_frames)
+			if p.has("swing"):
+				lift = maxf(lift, TAU * p.swing.deep / p.swing.frames)
+			elif p.has("circle"):
+				lift = maxf(lift, TAU * absf(p.circle.radius) / p.circle.frames)
+			else:
+				for i in p.route.size():
+					lift = maxf(lift, 1.5 * (p.route[(i + 1) % p.route.size()][1] - p.route[i][1]) / p.leg_frames)
 			_place(s, 0)
 		surfaces.append(s)
+	if data.stage.has("targets"):
+		targets = Targets.new(self)
 	closed = surfaces.any(func(s): return not s.platform and s.left <= blast.left and s.right >= blast.right)
 
 
 # --- Moving platforms ---
 
+static func moves(p: Dictionary) -> bool:
+	return p.has("route") or p.has("swing") or p.has("circle")
+
+
 ## Where a platform is on this frame, from the frame number alone. Its route is a list of stops, each
 ## counted from the place in the stage file. It rests at every stop, sets off gently, and goes round and round.
+## Without a route it swings like a pendulum, so far to each side and so much higher there, or goes round in a circle,
+## to the right at the top, or to the left if its radius is below zero.
 static func way_along(p: Dictionary, at_frame: int) -> Vector2:
+	if p.has("swing"):
+		var side := sin(TAU * (at_frame + int(p.get("start_frame", 0))) / p.swing.frames)
+		return Vector2(p.swing.wide * side, p.swing.deep * side * side)
+	if p.has("circle"):
+		var turn: float = TAU * (at_frame + int(p.get("start_frame", 0))) / p.circle.frames
+		return Vector2(p.circle.radius * sin(turn), absf(p.circle.radius) * cos(turn))
 	var each: int = int(p.rest_frames) + int(p.leg_frames)
 	var t := posmod(at_frame + int(p.get("start_frame", 0)), each * p.route.size())
 	var from: Array = p.route[t / each]
@@ -149,7 +172,7 @@ func step(pads: Array) -> void:
 			# A boss is not got rid of by a push over the line.
 			f.x = clampf(f.x, blast.left + 1.0, blast.right - 1.0)
 			f.y = minf(f.y, blast.top - 1.0)
-		if is_out(f.x, f.y):
+		if is_out(f.x, f.y) and not (targets and versus and versus.phase == "over"):
 			var at := _exit_point(Vector2(f.prev_x, f.prev_y), Vector2(f.x, f.y))
 			events.append({"type": "ko", "x": at.x, "y": at.y, "victim": i, "by": f.owed_to(),
 				# How fast the launch still was, and whether he has nothing left after this. Only for show.
@@ -180,6 +203,8 @@ func step(pads: Array) -> void:
 	projectiles.resolve()
 	_resolve_grabs(frozen)
 	_run_holds(frozen)
+	if targets:
+		targets.resolve(frozen)
 	if versus:
 		versus.end_frame()
 
@@ -228,7 +253,7 @@ static func is_harmless(box: Dictionary) -> bool:
 ## A charge that runs into somebody, or into their shield, turns into its blow. All are found first
 ## and turned after, so it does not matter who is player one.
 func _resolve_touches(frozen: Array) -> void:
-	var found: Array = fighters.filter(func(f): return not frozen[f.index] and f.move.has("strike") and fighters.any(func(q): return can_hurt(f.index, q.index) and _feels(f, q)))
+	var found: Array = fighters.filter(func(f): return not frozen[f.index] and f.move.has("strike") and (fighters.any(func(q): return can_hurt(f.index, q.index) and _feels(f, q)) or targets and targets.are_felt_by(f)))
 	for f in found:
 		f.special.strike()
 		f.update_shapes()
@@ -904,4 +929,6 @@ func state_hash() -> int:
 	all.append(projectiles.list)
 	if versus:
 		all.append(versus.snapshot())
+	if targets:
+		all.append(targets.broken)
 	return hash(var_to_bytes(all))

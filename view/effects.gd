@@ -286,6 +286,9 @@ func tick() -> void:
 			"vanish_in":
 				# Behind him, so that he steps out of it.
 				_puff(at, 9.0, 30, 0.7, -0.7)
+			"target":
+				_spawn("hit", at, 4.6, 9)
+				_spawn("ring", at, 7.5, 15)
 			"ko":
 				_burn(e, at)
 	for f in main.world.fighters:

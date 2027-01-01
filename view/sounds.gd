@@ -21,7 +21,9 @@ const LOUDER := {"swing_light": -5.0, "swing_heavy": -4.5, "swing_sword": -3.0}
 const RING := -6.0
 ## The boom when somebody is sent flying: this loud for the weakest launch, louder with every point of knockback, up to the most.
 const BOOM := [-9.0, 0.055, -4.0]
-const STEADY := ["count", "go", "game", "revive", "ko_last", "menu_move", "menu_ok", "menu_back", "menu_pick", "ring_bell"]
+const STEADY := ["target_bell", "count", "go", "game", "revive", "ko_last", "menu_move", "menu_ok", "menu_back", "menu_pick", "ring_bell"]
+## The bells of the targets, in semitones over the first.
+const SCALE := [0, 2, 4, 5, 7, 9, 11, 12, 14, 16]
 const STEP_LENGTH := 19.0
 const FEET := {"jump": "jump", "air_jump": "air_jump", "landing": "land", "landing_special": "land", "landing_attack": "land", "knockdown": "knockdown", "dash": "dash", "carry_jump": "jump", "carry_land": "land",
 	"shield_on": "shield_on", "ledge_catch": "grab", "skid": "dash", "roll_forward": "dash", "roll_back": "dash"}
@@ -215,6 +217,10 @@ func _hear_event(e: Dictionary) -> void:
 			_hear("knockdown", -2.0, 1.2)
 		"grab", "escape", "tech", "shield_break", "counter", "shot", "reflect", "quake", "count", "go", "game", "revive":
 			_hear(e.type)
+		"target":
+			_hear("target_break")
+			# Every one a step higher than the one before.
+			_hear("target_bell", -3.0, pow(2.0, SCALE[clampi(main.world.targets.broken.size() - e.left - 1, 0, SCALE.size() - 1)] / 12.0))
 		"ko":
 			_hear(KNOCKOUTS[Knockout.size_of(e, main.world.blast)])
 	if main.world.data.stage.get("look", {}).has("audience"):
@@ -223,7 +229,11 @@ func _hear_event(e: Dictionary) -> void:
 
 ## The hall takes part: a bell where the fight begins and ends, a roar for a knockout.
 func _hear_people(e: Dictionary) -> void:
-	if e.type in ["go", "game"]:
+	if main.world.targets:
+		# Nobody is beaten on a course. They hold their breath when he falls.
+		if e.type in ["ko", "game"]:
+			_hear("crowd_gasp" if e.type == "ko" else "crowd_cheer")
+	elif e.type in ["go", "game"]:
 		_hear("ring_bell", -2.0)
 	elif e.type in ["ko", "staggered"]:
 		_hear("crowd_cheer")

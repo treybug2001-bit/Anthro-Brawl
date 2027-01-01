@@ -137,7 +137,7 @@ func _run() -> void:
 
 func _choosing() -> void:
 	choose("SOLO")
-	check("nothing to go on with yet", names() == ["ARCADE", "SURVIVAL", "BEST SCORES", "BACK"], names())
+	check("nothing to go on with yet", names() == ["ARCADE", "SURVIVAL", "BREAK THE TARGETS", "BEST SCORES", "BACK"], names())
 	choose("SURVIVAL")
 	check("one fighter is chosen", m.screen == "select" and m.picks.size() == 1 and m.picking_for == "survival", [m.screen, m.picks.size()])
 	check("teams do not matter here", not m._in_teams())
@@ -204,7 +204,7 @@ func _leaving() -> void:
 	var was: Dictionary = main.solo.run.state.duplicate(true)
 	await key(KEY_ESCAPE)
 	check("he can leave there", m.screen == "solo" and not main.solo.is_on() and main.mode == "title", [m.screen, main.mode])
-	check("and the run waits", names() == ["GO ON WITH SURVIVAL", "ARCADE", "SURVIVAL", "BEST SCORES", "BACK"] and "round 2" in m.rows()[0].hint and "5 beaten" in m.rows()[0].hint, m.rows()[0])
+	check("and the run waits", names() == ["GO ON WITH SURVIVAL", "ARCADE", "SURVIVAL", "BREAK THE TARGETS", "BEST SCORES", "BACK"] and "round 2" in m.rows()[0].hint and "5 beaten" in m.rows()[0].hint, m.rows()[0])
 	choose("GO ON WITH SURVIVAL")
 	check("just as he left it", m.screen == "round" and main.solo.run.state == was, main.solo.run.state)
 	await frames(25)

@@ -127,7 +127,7 @@ func _run() -> void:
 func _choosing() -> void:
 	check("the title offers it", "SOLO" in names(), names())
 	choose("SOLO")
-	check("nothing to go on with yet", m.screen == "solo" and names() == ["ARCADE", "SURVIVAL", "BEST SCORES", "BACK"], names())
+	check("nothing to go on with yet", m.screen == "solo" and names() == ["ARCADE", "SURVIVAL", "BREAK THE TARGETS", "BEST SCORES", "BACK"], names())
 	await key(KEY_ESCAPE)
 	check("back leads to the title", m.screen == "title", m.screen)
 	choose("SOLO")

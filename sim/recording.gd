@@ -240,7 +240,8 @@ static func _is_fair(h: Dictionary) -> bool:
 		if not h.get(key) is Array:
 			return false
 	var many: int = h.fighters.size()
-	if many < 2 or many > 4 or h.colors.size() != many or h.names.size() != many or h.habits.size() != many:
+	# Only whoever breaks targets is alone.
+	if many < (1 if h.get("rules") is Dictionary and h.rules.get("targets") is bool and h.rules.targets else 2) or many > 4 or h.colors.size() != many or h.names.size() != many or h.habits.size() != many:
 		return false
 	if h.check_every < 1 or h.frames < 1 or h.frames > MOST_FRAMES or h.winner >= many or h.winner < -1 or h.me >= many:
 		return false
@@ -249,10 +250,10 @@ static func _is_fair(h: Dictionary) -> bool:
 	var r: Variant = h.get("rules")
 	if not r is Dictionary or not r.get("tie") is String or not ["stocks", "minutes", "start_percent", "launch_rate"].all(func(key): return is_number(r.get(key)) and r[key] >= 0 and r[key] < 1000):
 		return false
-	for key in ["teams", "team_damage"]:
+	for key in ["teams", "team_damage", "targets"]:
 		if not r.get(key, false) is bool:
 			return false
-	if r.has("each") and not (r.each is Array and r.each.size() == many and r.each.all(_is_own)) or not r.get("against_clock", 0) is int or not r.get("against_tie", 0) is int:
+	if r.has("each") and not (r.each is Array and r.each.size() == many and r.each.all(_is_own)) or not r.get("against_clock", 0) is int or not r.get("against_tie", 0) is int or not r.get("count", 0) is int or r.get("count", 0) < 0 or r.get("count", 0) > 9:
 		return false
 	var teams: Variant = h.get("teams", [])
 	if not teams is Array or not teams.all(func(t): return t is int and t >= 0 and t < many) or teams.size() != (many if r.get("teams", false) else 0) or teams and teams.min() == teams.max():

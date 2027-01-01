@@ -84,7 +84,7 @@ static func fingerprints() -> Dictionary:
 		files.sort()
 		for f in files:
 			out.data = hash([out.data, f, _text("res://data/%s/%s" % [folder, f])])
-	for f in ["combat", "fighter", "game_data", "keeper", "pad", "pad_reader", "pose", "projectiles", "specials", "versus", "world"]:
+	for f in ["combat", "fighter", "game_data", "keeper", "pad", "pad_reader", "pose", "projectiles", "specials", "targets", "versus", "world"]:
 		if FileAccess.file_exists("res://sim/%s.gd" % f):
 			out.code = hash([out.code, _text("res://sim/%s.gd" % f)])
 	return out

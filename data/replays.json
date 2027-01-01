@@ -1,5 +1,6 @@
 {
 	"keep_last": 100,
+	"keep_last_courses": 20,
 	"least_seconds": 20,
 	"check_every_frames": 60,
 	"jump_seconds": 5,

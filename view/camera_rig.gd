@@ -45,6 +45,10 @@ var knockouts: Array = []
 ## The pushes that are not over yet: {way, size, age}
 var _kicks: Array = []
 var _bodies := Rect2()
+## On a course for Break the Targets: how high the picture is at least, and how much of the way from himself to a view of
+## the whole course it is, 0 to 1. Nobody needs room for an opponent there, but wants to see where to go.
+var course := 0.0
+var overview := 0.0
 ## Frames since the floor last shook.
 var _shaken := 99
 
@@ -147,7 +151,13 @@ func update(delta: float, subjects: Array, close_in: Variant, aspect: float, her
 	if hero:
 		goal = minf(c.camera_win_height, goal)
 		look = subjects[0].at + Vector2(0.0, goal * HERO_LOW)
-	look = _keep_inside(_hold(look, need, Vector2(goal * aspect, goal)), Vector2(goal * aspect, goal))
+	if course > 0.0 and not hero:
+		goal = lerpf(minf(maxf(course, goal), _tallest(bodies, aspect)), _tallest(bodies, aspect), overview)
+		look = subjects[0].at + Vector2(0.0, 14.0)
+		if overview > 0.0:
+			# From the top down to him.
+			look = look.lerp(Vector2((blast.left + blast.right) * 0.5, blast.top), overview)
+	look = _keep_inside(_hold(look, need, Vector2(goal * aspect, goal)) if overview == 0.0 else look, Vector2(goal * aspect, goal))
 
 	var pan := 0.10 if close_in != null else (0.16 if hurry else 0.30)
 	var zoom := 0.10 if close_in != null else (0.14 if goal > height else 0.85)
@@ -162,6 +172,12 @@ func update(delta: float, subjects: Array, close_in: Variant, aspect: float, her
 	height = h.x
 	_height_speed = h.y
 
+	if overview > 0.0:
+		height = goal
+		center = look
+		_center_speed = Vector2.ZERO
+		_height_speed = 0.0
+		return
 	_bodies = bodies
 	# Whatever the easing did, both bodies stay on screen, and the view inside the blast lines.
 	height = minf(maxf(height, _height_for(bodies, aspect)), _tallest(bodies, aspect))
