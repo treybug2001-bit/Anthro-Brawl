@@ -255,7 +255,7 @@ special moves, and for blows he deals and takes. His mouth moves with them.
 | `voices/`, `art/sound/voices/` | What the fighters say, and the script, the voices and the program that says it |
 | `sounds/`, `art/sound/` | The sounds, and the scripts that make them: `Godot_console.exe --headless --path . --script res://art/sound/make_sounds.gd`, and for unarmed blows, knockouts, the crowd and the lion `blender -b --factory-startup --python art/sound/make_hits.py`, `make_kos.py`, `make_crowd.py` and `make_beast.py` |
 | `tests/` | Headless mechanic tests |
-| `tools/` | Making a release, and matches between computers to judge the balance |
+| `tools/` | Making a release, matches between computers to judge the balance, and a shortcut to any fight of the Arcade |
 | `.launcher/` | Pictures and text for the NWAH Launcher |
 
 Opening the project in the Godot editor once imports the models. From the command line:
@@ -327,6 +327,10 @@ two names instead, attacker first: `-- flak halvard`. All twenty-five pairs in a
 After changing a move, let the computer play itself (level, seconds, and any number for other matches) and see who wins:
 
     Godot_console.exe --headless --path . --script res://tools/fight.gd -- 9 60 1
+
+Try one fight of the Arcade without winning all those before it (fighter, difficulty, number of the fight). Your own run and best scores stay as they are:
+
+    Godot.exe --path . --script res://tools/arcade_fight.gd -- flak normal 7
 
 Make a release. It needs Godot's export templates (Editor, Manage Export Templates). First raise `config/version` in `project.godot` and both versions
 in `export_presets.cfg`, or old and new copies would meet online:
